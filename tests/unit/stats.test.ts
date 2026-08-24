@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { computeStats, DEFAULT_FILTER, filterEntries } from '../../src/lib/stats'
+import { parseHar } from '../../src/lib/har'
+
+const entry = (status: number, over: Record<string, unknown> = {}) => ({
+  startedDateTime: '2024-01-01T00:00:00.000Z',
+  time: 10,
+  request: { method: 'GET', url: 'https://example.com/api', httpVersion: 'HTTP/2', headers: [], queryString: [], cookies: [], headersSize: 0, bodySize: 0 },
+  response: { status, statusText: '', httpVersion: 'HTTP/2', headers: [], cookies: [], content: { size: 0, mimeType: 'application/json' }, headersSize: 0, bodySize: 0 },
+  cache: {},
+  timings: {},
+  ...over,
+})
+
+function statsFor(...entries: Record<string, unknown>[]) {
+  const har = parseHar(
+    JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries } }),
+    'a.har',
+    100,
+  )
+  return computeStats(har)
+}
+
+describe('computeStats', () => {
+  it('counts totals, ok and failed', () => {
+    const s = statsFor(entry(200), entry(404), entry(500))
+    expect(s.total).toBe(3)
+    expect(s.okCount).toBe(1)
+    expect(s.errCount).toBe(2)
+    expect(s.totalBytes).toBe(0)
+  })
+
+  it('computes time metrics', () => {
+    const s = statsFor(entry(200, { time: 30 }), entry(200, { time: 10 }), entry(200, { time: 20 }))
+    expect(s.totalTime).toBe(60)
+    expect(s.avgTime).toBe(20)
+    expect(s.medianTime).toBe(20)
+    expect(s.maxTime).toBe(30)
+  })
+
+  it('groups by status', () => {
+    const s = statsFor(entry(200), entry(204), entry(500))
+    expect(s.byStatus.map((b) => b.key)).toEqual(['2s', '5s'])
+    expect(s.byStatus[0].count).toBe(2)
+  })})
+
+describe('filterEntries', () => {
+  const har = parseHar(
+    JSON.stringify({
+      log: { version: '1.2', creator: { name: 'c', version: '1' },
+        entries: [entry(200), entry(404, { request: { ...(entry(200).request as object), method: 'POST', url: 'https://api.example.com/x' } })] },
+    }),
+    'a.har',
+    100,
+  )
+
+  it('matches search terms across URL and headers', () => {
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, q: 'api.example.com' })).toHaveLength(1)
+  })
+
+  it('filters by status group', () => {
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, status: '4' })).toHaveLength(1)
+  })
+
+  it('filters by method and errorsOnly', () => {
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, method: 'POST' })).toHaveLength(1)
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, errorsOnly: true })).toHaveLength(1)
+  })
+
+  it('returns all entries with the default filter', () => {
+    expect(filterEntries(har.entries, DEFAULT_FILTER)).toHaveLength(2)
+  })
+
+  it('filters by TTFB, protocol, and cacheStatus', () => {
+    const harAdvanced = parseHar(
+      JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 'c', version: '1' },
+          entries: [
+            entry(200, { timings: { wait: 150 }, response: { status: 200, httpVersion: 'h2', headers: [], cookies: [], content: { size: 100 } } }),
+            entry(304, { timings: { wait: 20 }, response: { status: 304, _transferSize: 0, httpVersion: 'HTTP/1.1', headers: [], cookies: [] } }),
+          ],
+        },
+      }),
+      'b.har',
+      100,
+    )
+    expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, minTtfbMs: '100' })).toHaveLength(1)
+    expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, protocol: 'h2' })).toHaveLength(1)
+    expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, cacheStatus: '304' })).toHaveLength(1)
+  })
+})

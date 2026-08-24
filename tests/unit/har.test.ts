@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { parseHar } from '../../src/lib/har'
+
+const entry = (over: Record<string, unknown> = {}) => ({
+  startedDateTime: '2024-01-01T00:00:00.000Z',
+  time: 10,
+  request: {
+    method: 'GET',
+    url: 'https://example.com/api?q=1',
+    httpVersion: 'HTTP/2',
+    headers: [{ name: 'accept', value: 'application/json' }],
+    queryString: [{ name: 'q', value: '1' }],
+    cookies: [{ name: 'sid', value: 'abc' }],
+    headersSize: 100,
+    bodySize: 0,
+  },
+  response: {
+    status: 200,
+    statusText: 'OK',
+    httpVersion: 'HTTP/2',
+    headers: [{ name: 'content-type', value: 'application/json' }],
+    cookies: [],
+    content: { size: 5, mimeType: 'application/json', text: '{"a":1}' },
+    headersSize: 120,
+    bodySize: 5,
+  },
+  cache: {},
+  timings: { blocked: 1, dns: 2, ssl: 1, connect: 3, send: 1, wait: 8, receive: 1 },
+  ...over,
+})
+
+describe('parseHar', () => {
+  it('normalizes a valid HAR', () => {
+    const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [entry()] } }), 'a.har', 100)
+    expect(har.entries).toHaveLength(1)
+    const e = har.entries[0]
+    expect(e.method).toBe('GET')
+    expect(e.url.host).toBe('example.com')
+    expect(e.url.pathname).toBe('/api')
+    expect(e.status).toBe(200)
+    expect(e.transferSize).toBe(5 + 120)
+    expect(e.hasPostData).toBe(false)
+    expect(e.bodyText).toBe('{"a":1}')
+    expect(e.timings.wait).toBe(8)
+  })
+
+  it('prefers _transferSize when present', () => {
+    const raw = entry({ response: { ...(entry().response as object), _transferSize: 999 } })
+    const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)
+    expect(har.entries[0].transferSize).toBe(999)
+  })
+
+  it('detects post data and mime type', () => {
+    const raw = entry({
+      request: {
+        ...(entry().request as object),
+        postData: { mimeType: 'application/x-www-form-urlencoded', text: 'a=1' },
+      },
+    })
+    const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)
+    expect(har.entries[0].hasPostData).toBe(true)
+    expect(har.entries[0].postDataMimeType).toBe('application/x-www-form-urlencoded')
+  })
+
+  it('throws on invalid JSON', () => {
+    expect(() => parseHar('{nope', 'a.har', 100)).toThrow(/Invalid JSON/)
+  })
+
+  it('throws on missing log.entries', () => {
+    expect(() => parseHar('{"log":{}}', 'a.har', 100)).toThrow(/not a valid HAR/)
+  })
+})

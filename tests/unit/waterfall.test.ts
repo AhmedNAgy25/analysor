@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth } from '../../src/lib/waterfall'
+import { makeEntry } from './helpers'
+
+describe('fitScale', () => {
+  it('scales span to container', () => {
+    expect(fitScale(10_000, 1000)).toBe(10)
+    expect(fitScale(10_000, 0)).toBeGreaterThan(0)
+  })
+})
+
+describe('niceStep', () => {
+  it('picks steps at least 60px apart', () => {
+    expect(niceStep(10)).toBe(1000)
+    expect(niceStep(100)).toBe(10000)
+    expect(niceStep(5000)).toBe(300000)
+    expect(niceStep(100_000)).toBe(300000)
+  })
+})
+
+describe('computeTicks', () => {
+  it('covers the span from 0', () => {
+    const ticks = computeTicks(5000, 10)
+    expect(ticks[0]).toBe(0)
+    expect(ticks[ticks.length - 1]).toBeLessThanOrEqual(5000)
+    expect(ticks.length).toBeGreaterThan(1)
+  })
+})
+
+describe('timelineWidth', () => {
+  it('adds room beyond the span', () => {
+    expect(timelineWidth(1000, 10, 800)).toBe(1400)
+    expect(timelineWidth(100_000, 10, 800)).toBe(10600)
+  })
+})
+
+describe('timelineSpan', () => {
+  it('computes min start and max end', () => {
+    const rows = [
+      makeEntry({ startedAt: 100, time: 50 }),
+      makeEntry({ startedAt: 300, time: 200 }),
+    ]
+    expect(timelineSpan(rows)).toEqual({ startMs: 100, maxSpan: 400 })
+  })
+
+  it('handles empty input', () => {
+    expect(timelineSpan([])).toEqual({ startMs: 0, maxSpan: 0 })
+  })
+})
