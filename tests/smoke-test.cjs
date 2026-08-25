@@ -1,8 +1,6 @@
-const { chromium } = require('playwright-core')
+const { chromium } = require('playwright')
 const fs = require('node:fs')
 const path = require('node:path')
-
-const EXEC = '/usr/bin/google-chrome'
 
 function resolveHar(name) {
   const p1 = path.resolve(__dirname, '..', 'sample-hars', name)
@@ -13,7 +11,7 @@ function resolveHar(name) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ executablePath: EXEC, headless: true })
+  const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -21,10 +19,8 @@ async function main() {
 
   const port = process.env.PORT || 5176
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' })
-
-  const dropText = await page.locator('text=Drop HAR files here').isVisible()
-  console.log('1. DropZone visible:', dropText)
-
+  await page.click('button:has-text("Get Started")')
+  await page.waitForTimeout(300)
   await page.setInputFiles('input[type=file]', resolveHar('nezuko-system.vercel.app-base.har'))
   await page.waitForSelector('text=Summary', { timeout: 30000 })
   await page.waitForFunction(
@@ -57,7 +53,7 @@ async function main() {
 
   await page.click('text=Body')
   await page.waitForTimeout(300)
-  const bodyTab = await page.locator('text=Cache / Initiator').isVisible()
+  const bodyTab = await page.locator('text=Cache / Initiator').first().isVisible()
   console.log('8. Body tab visible:', bodyTab)
 
   await page.click('nav >> text=Waterfall')

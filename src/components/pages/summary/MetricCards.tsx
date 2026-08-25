@@ -12,7 +12,7 @@ export function MetricCards({ stats }: { stats: Stats }) {
     { label: 'Failed', value: stats.errCount.toLocaleString(), sub: `${stats.okCount} succeeded` },
   ]
   return (
-    <div className="grid grid-cols-3 gap-1.5 p-2 lg:grid-cols-6">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-2 lg:grid-cols-6">
       {cards.map((c) => (
         <StatCard key={c.label} label={c.label} value={c.value} sub={c.sub} />
       ))}

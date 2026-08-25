@@ -82,6 +82,7 @@ export function WaterfallView() {
   const [msPerPx, setMsPerPx] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
   const [containerW, setContainerW] = useState(900)
 
   const rows = useMemo(() => {
@@ -122,7 +123,7 @@ export function WaterfallView() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div role="tabpanel" id="tabpanel-waterfall" aria-labelledby="tab-waterfall" className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface px-2 py-1">
         <span className="font-mono text-[10.5px] text-text-faint">
           {rows.length} requests · span {formatRelative(maxSpan)}
@@ -155,25 +156,38 @@ export function WaterfallView() {
         </div>
       </div>
 
-      <div className="grid shrink-0 grid-cols-[250px_1fr] border-b border-border bg-surface-2 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-text-faint">
-        <span className="sticky left-0 border-r border-border bg-surface-2 px-2 py-0.5" style={{ zIndex: 1 }}>
-          Request
-        </span>
-        <span className="relative min-w-[400px] px-2 py-0.5">
-          <span className="absolute left-2 top-0 h-full" style={{ left: 0 }}>
-            <div className="relative" style={{ width: totalPx }}>
-              {ticks.map((t) => (
-                <span key={t} className="absolute top-0" style={{ left: t / scale }}>
-                  {formatRelative(t)}
-                  <span className="absolute left-0 top-[14px] h-[calc(100%+0px)] w-px bg-border/40" />
-                </span>
-              ))}
-            </div>
+      <div
+        ref={headerRef}
+        className="overflow-hidden shrink-0 border-b border-border bg-surface-2 font-mono text-[9.5px] font-semibold uppercase tracking-wide text-text-faint"
+      >
+        <div className="grid grid-cols-[250px_1fr]" style={{ minWidth: totalPx + 250 }}>
+          <span className="sticky left-0 border-r border-border bg-surface-2 px-2 py-0.5" style={{ zIndex: 1 }}>
+            Request
           </span>
-        </span>
+          <span className="relative min-w-[400px] px-2 py-0.5">
+            <span className="absolute left-2 top-0 h-full" style={{ left: 0 }}>
+              <div className="relative" style={{ width: totalPx }}>
+                {ticks.map((t) => (
+                  <span key={t} className="absolute top-0" style={{ left: t / scale }}>
+                    {formatRelative(t)}
+                    <span className="absolute left-0 top-[14px] h-screen w-px bg-border/40 pointer-events-none" />
+                  </span>
+                ))}
+              </div>
+            </span>
+          </span>
+        </div>
       </div>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-auto"
+        onScroll={(e) => {
+          if (headerRef.current) {
+            headerRef.current.scrollLeft = e.currentTarget.scrollLeft
+          }
+        }}
+      >
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize(), minWidth: totalPx + 250 }}>
           {virtualizer.getVirtualItems().map((vi) => {
             const e = rows[vi.index]

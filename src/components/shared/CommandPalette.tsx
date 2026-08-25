@@ -6,6 +6,7 @@ import {
   setTab,
   useActiveHar,
 } from '../../store'
+import { useFocusTrap } from '../../lib/useFocusTrap'
 import { Icon } from './ui'
 import { cx } from '../../lib/cx'
 
@@ -28,6 +29,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
 
+  const ref = useFocusTrap(true)
   const activeHar = useActiveHar()
   const listRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -187,6 +189,10 @@ export function CommandPalette({
     <div
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs pt-[12vh] px-4 select-none animate-fadeIn"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cmd-title"
+      ref={ref}
     >
       <div
         className="flex max-h-[70vh] w-full max-w-xl flex-col rounded-xl border border-border bg-surface shadow-2xl overflow-hidden"
@@ -196,6 +202,7 @@ export function CommandPalette({
         <div className="relative flex items-center border-b border-border px-3 py-2.5 bg-surface-2">
           <Icon name="search" className="h-4 w-4 text-text-faint absolute left-3.5 pointer-events-none" />
           <input
+            id="cmd-title"
             type="text"
             autoFocus
             value={query}

@@ -14,6 +14,7 @@ export interface SelectProps {
   placeholder: string
   className?: string
   id?: string
+  'aria-label'?: string
 }
 
 export function Select({
@@ -23,6 +24,7 @@ export function Select({
   placeholder,
   className = '',
   id,
+  'aria-label': ariaLabel,
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -56,6 +58,9 @@ export function Select({
       <button
         id={id}
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={ariaLabel}
         onClick={() => setIsOpen((prev) => !prev)}
         className={cx(
           'field flex w-full cursor-pointer items-center justify-between gap-1.5 whitespace-nowrap text-left select-none',
@@ -74,9 +79,11 @@ export function Select({
       </button>
 
       {isOpen && (
-        <div className="absolute top-[calc(100%+4px)] left-0 z-50 min-w-full max-w-[280px] rounded border border-border bg-surface-2 p-1 shadow-lg max-h-60 overflow-y-auto">
+        <div role="listbox" className="absolute top-[calc(100%+4px)] left-0 z-50 min-w-full max-w-[280px] rounded border border-border bg-surface-2 p-1 shadow-lg max-h-60 overflow-y-auto">
           <button
             type="button"
+            role="option"
+            aria-selected={value === ''}
             onClick={() => {
               onChange('')
               setIsOpen(false)
@@ -95,6 +102,8 @@ export function Select({
               <button
                 key={opt.value}
                 type="button"
+                role="option"
+                aria-selected={isSelected}
                 onClick={() => {
                   onChange(opt.value)
                   setIsOpen(false)

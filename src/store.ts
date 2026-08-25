@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { parseHar, type NormalizedHar } from './lib/har'
+import { showToast } from './lib/toast'
 import { computeStats, DEFAULT_FILTER, type FilterState, type Stats } from './lib/stats'
+import { loadPreferences, savePreferences } from './lib/preferences'
 import type { SortKey } from './lib/requests'
+import { COLUMNS } from './lib/columns'
 import { parseInWorker } from './lib/parseClient'
 import { redactHarDoc, scanHarForSecrets } from './lib/security'
 import {
@@ -10,6 +13,7 @@ import {
   getAllHarFilesFromStorage,
   saveHarFileToStorage,
 } from './lib/storage'
+import { decompressFile } from './lib/decompress'
 
 export type Tab = 'summary' | 'requests' | 'waterfall' | 'diff'
 
@@ -35,7 +39,7 @@ export interface HarFile {
 
 interface AppState {
   files: HarFile[]
-  loading: { id: string; name: string; stage: 'reading' | 'parsing' | 'restoring' } | null
+  loading: { id: string; name: string; stage: 'reading' | 'parsing' | 'hydrating'; progress?: number } | null
   activeId: string | null
   compareId: string | null
   tab: Tab
@@ -48,6 +52,9 @@ interface AppState {
   hoveredEntry: number | null
   cursor: number | null
   storageHydrated: boolean
+  visibleColumns: string[]
+  columnWidths: Record<string, number>
+  tourCompleted: boolean
 }
 
 interface AppActions {
@@ -73,6 +80,9 @@ interface AppActions {
   clearError: () => void
   dismissSecurityNotice: () => void
   sanitizeFile: (fileId: string, options?: { inPlace?: boolean; download?: boolean }) => Promise<void>
+  setVisibleColumns: (cols: string[]) => void
+  setColumnWidth: (id: string, width: number) => void
+  resetColumns: () => void
 }
 
 let uid = 0
@@ -92,11 +102,17 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
   hoveredEntry: null,
   cursor: null,
   storageHydrated: false,
+  visibleColumns: ['index', 'method', 'status', 'resource', 'size', 'time', 'timeline'],
+  columnWidths: {},
+  tourCompleted: false,
 
   async initStorage() {
     if (get().storageHydrated) return
+    set({ loading: { id: 'init', name: 'Saved Captures', stage: 'hydrating' } })
     try {
       const persistedFiles = await getAllHarFilesFromStorage()
+      const prefs = loadPreferences()
+      
       if (persistedFiles.length > 0) {
         const firstFile = persistedFiles[0]
         const security = scanHarForSecrets(firstFile.har.entries)
@@ -110,46 +126,77 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
           activeId: firstFile.id,
           securityNotice,
           storageHydrated: true,
+          loading: null,
+          tab: prefs.lastTab as Tab,
+          sort: { key: prefs.sortKey as SortKey, dir: prefs.sortDir as 1 | -1 },
+          visibleColumns: prefs.visibleColumns,
+          columnWidths: prefs.columnWidths,
         })
       } else {
-        set({ storageHydrated: true })
+        set({
+          storageHydrated: true,
+          loading: null,
+          tab: prefs.lastTab as Tab,
+          sort: { key: prefs.sortKey as SortKey, dir: prefs.sortDir as 1 | -1 },
+          visibleColumns: prefs.visibleColumns,
+          columnWidths: prefs.columnWidths,
+        })
       }
     } catch {
-      set({ storageHydrated: true })
+      const prefs = loadPreferences()
+      set({
+        storageHydrated: true,
+        loading: null,
+        tab: prefs.lastTab as Tab,
+        sort: { key: prefs.sortKey as SortKey, dir: prefs.sortDir as 1 | -1 },
+        visibleColumns: prefs.visibleColumns,
+        columnWidths: prefs.columnWidths,
+        tourCompleted: prefs.tourCompleted,
+      })
     }
   },
 
   async loadFiles(files) {
-    const list = Array.from(files).filter((f) => f.name.toLowerCase().endsWith('.har'))
+    const list = Array.from(files).filter((f) =>
+      /\.(har|har\.gz|gz|zip)$/i.test(f.name.toLowerCase())
+    )
     if (!list.length) {
-      set({ error: 'Please choose .har files' })
+      set({ error: 'Please choose .har, .har.gz, or .zip files' })
       return
     }
     for (const file of list) {
-      const id = `${Date.now()}-${uid++}`
-      set({ loading: { id, name: file.name, stage: 'reading' }, error: null })
+      const parentId = `${Date.now()}-${uid++}`
+      set({ loading: { id: parentId, name: file.name, stage: 'reading' }, error: null })
       try {
-        const text = await file.text()
-        set({ loading: { id, name: file.name, stage: 'parsing' } })
-        const { har, stats, parseMs } = await parseInWorker(text, file.name, file.size)
-        const hf: HarFile = { id, name: file.name, size: file.size, har, stats, parseMs }
+        const harTexts = await decompressFile(file)
+        
+        for (const { name, text } of harTexts) {
+          const id = harTexts.length > 1 ? `${Date.now()}-${uid++}` : parentId
+          set({ loading: { id, name, stage: 'parsing' } })
+          
+          // Approximate size from text length since original size might be compressed
+          const size = new Blob([text]).size
+          const { har, stats, parseMs } = await parseInWorker(text, name, size)
+          const hf: HarFile = { id, name, size, har, stats, parseMs }
 
-        // Save to IndexedDB asynchronously
-        await saveHarFileToStorage(hf)
+          // Save to IndexedDB asynchronously
+          await saveHarFileToStorage(hf)
 
-        const { files, activeId } = get()
-        const security = scanHarForSecrets(har.entries)
-        const nextNotice =
-          security.totalFindings > 0
-            ? { fileId: id, fileName: file.name, totalFindings: security.totalFindings }
-            : get().securityNotice
+          const { files: currentFiles, activeId } = get()
+          const security = scanHarForSecrets(har.entries)
+          const nextNotice =
+            security.totalFindings > 0
+              ? { fileId: id, fileName: name, totalFindings: security.totalFindings }
+              : get().securityNotice
 
-        set({
-          files: [...files, hf],
-          activeId: activeId ?? id,
-          loading: null,
-          securityNotice: nextNotice,
-        })
+          set({
+            files: [...currentFiles, hf],
+            activeId: activeId ?? id,
+            loading: null,
+            securityNotice: nextNotice,
+          })
+          showToast(`✓ Loaded ${name}`, 'success')
+        }
       } catch (e) {
         set({
           error: e instanceof Error ? e.message : `Failed to parse ${file.name}`,
@@ -170,15 +217,20 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
     if (nextCompare === id) nextCompare = null
     const nextNotice = securityNotice?.fileId === id ? null : securityNotice
     set({ files: next, activeId: nextActive, compareId: nextCompare, securityNotice: nextNotice })
+    showToast('File removed', 'info')
   },
 
   clearAll() {
     clearAllHarFilesFromStorage()
     set({ files: [], activeId: null, compareId: null, error: null, securityNotice: null })
+    showToast('All files cleared', 'info')
   },
 
   setActive(id) {
-    set({ activeId: id })
+    const prev = get().activeId
+    if (prev !== id) {
+      set({ activeId: id, filter: DEFAULT_FILTER })
+    }
   },
 
   setCompare(id) {
@@ -191,6 +243,7 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
   },
 
   setTab(tab) {
+    savePreferences({ lastTab: tab })
     set({ tab })
   },
 
@@ -211,6 +264,7 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
   },
 
   setSort(key, dir) {
+    savePreferences({ sortKey: key, sortDir: dir })
     set({ sort: { key, dir } })
   },
 
@@ -282,20 +336,44 @@ export const useStore = create<AppState & AppActions>()((set, get) => ({
 
         await saveHarFileToStorage(updatedFile)
 
-        const { files, securityNotice } = get()
-        const nextFiles = files.map((f) => (f.id === fileId ? updatedFile : f))
-        const nextNotice = securityNotice?.fileId === fileId ? null : securityNotice
-
         set({
-          files: nextFiles,
-          securityNotice: nextNotice,
+          files: get().files.map((f) => (f.id === fileId ? updatedFile : f)),
         })
-      } catch (err) {
-        console.error('Failed to update sanitized file in memory / storage:', err)
+        if (download) {
+          showToast('✓ Sanitized copy downloaded', 'success')
+        } else {
+          showToast('✓ File sanitized', 'success')
+        }
+      } catch (e) {
+        console.error('Failed to sanitize file in place:', e)
       }
+    } else if (download) {
+      showToast('✓ Sanitized copy downloaded', 'success')
     }
   },
+
+  setVisibleColumns(cols) {
+    savePreferences({ visibleColumns: cols })
+    set({ visibleColumns: cols })
+  },
+
+  setColumnWidth(id, width) {
+    const next = { ...get().columnWidths, [id]: width }
+    savePreferences({ columnWidths: next })
+    set({ columnWidths: next })
+  },
+
+  resetColumns() {
+    const defaultCols = COLUMNS.map((c) => c.id)
+    savePreferences({ visibleColumns: defaultCols, columnWidths: {} })
+    set({ visibleColumns: defaultCols, columnWidths: {} })
+  },
 }))
+
+export function completeTour() {
+  savePreferences({ tourCompleted: true })
+  useStore.setState({ tourCompleted: true })
+}
 
 export function useActiveHar(): HarFile | null {
   return useStore((s) => s.files.find((f) => f.id === s.activeId) ?? null)
@@ -389,3 +467,37 @@ export function sanitizeFile(fileId: string, options?: { inPlace?: boolean; down
   return useStore.getState().sanitizeFile(fileId, options)
 }
 
+export function setVisibleColumns(cols: string[]) {
+  useStore.getState().setVisibleColumns(cols)
+}
+
+export function setColumnWidth(id: string, width: number) {
+  useStore.getState().setColumnWidth(id, width)
+}
+
+export function resetColumns() {
+  useStore.getState().resetColumns()
+}
+
+// ── Hash routing ──
+const TAB_FROM_HASH: Record<string, Tab> = {
+  '#/summary': 'summary',
+  '#/requests': 'requests',
+  '#/waterfall': 'waterfall',
+  '#/diff': 'diff',
+}
+
+const HASH_FROM_TAB: Record<Tab, string> = {
+  summary: '#/summary',
+  requests: '#/requests',
+  waterfall: '#/waterfall',
+  diff: '#/diff',
+}
+
+export function tabFromHash(): Tab | null {
+  return TAB_FROM_HASH[location.hash] ?? null
+}
+
+export function hashFromTab(tab: Tab): string {
+  return HASH_FROM_TAB[tab]
+}

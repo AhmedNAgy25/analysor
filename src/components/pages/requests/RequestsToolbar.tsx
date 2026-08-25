@@ -1,5 +1,16 @@
 import type { NormalizedEntry } from '../../../lib/har'
 import { exportCsv, exportJson } from '../../../lib/export'
+import { useStore, setSort } from '../../../store'
+import { Select } from '../../shared/Select'
+
+const SORT_OPTIONS = [
+  { value: 'time_desc', label: 'Time (slowest)' },
+  { value: 'time_asc', label: 'Time (fastest)' },
+  { value: 'size_desc', label: 'Size (largest)' },
+  { value: 'size_asc', label: 'Size (smallest)' },
+  { value: 'status_desc', label: 'Status (highest)' },
+  { value: 'status_asc', label: 'Status (lowest)' },
+]
 
 export function RequestsToolbar({
   entries,
@@ -12,8 +23,24 @@ export function RequestsToolbar({
   expandedCount: number
   onCollapseAll: () => void
 }) {
+  const sort = useStore((s) => s.sort)
+  
+  const handleSortChange = (val: string) => {
+    const [key, dir] = val.split('_')
+    setSort(key as any, dir === 'desc' ? -1 : 1)
+  }
+
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface-2 px-1">
+    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface-2 px-1 py-1">
+      <div className="md:hidden">
+        <Select
+          value={`${sort.key}_${sort.dir === -1 ? 'desc' : 'asc'}`}
+          onChange={handleSortChange}
+          options={SORT_OPTIONS}
+          placeholder="Sort requests"
+          className="w-[130px] h-7"
+        />
+      </div>
       <button
         type="button"
         onClick={() => exportCsv(entries, fileName)}
@@ -28,7 +55,7 @@ export function RequestsToolbar({
       >
         JSON
       </button>
-      <span className="px-1 text-[10px] text-text-faint">
+      <span className="px-1 text-[10px] text-text-faint hidden sm:inline">
         exports the filtered &amp; sorted list
       </span>
       {expandedCount > 0 && (

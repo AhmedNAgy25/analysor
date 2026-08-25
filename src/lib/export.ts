@@ -1,4 +1,5 @@
 import type { NormalizedEntry } from './har'
+import { showToast } from './toast'
 
 export function buildCurl(e: NormalizedEntry): string {
   const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
@@ -70,6 +71,7 @@ export function exportFilteredHar(entries: NormalizedEntry[], originalFilename: 
   }
   const jsonStr = JSON.stringify(harDoc, null, 2)
   downloadBlob(jsonStr, 'application/json', originalFilename.replace(/\.har$/i, '') + '.filtered.har')
+  showToast('✓ Filtered HAR exported', 'success')
 }
 
 export function exportJson(entries: NormalizedEntry[], filename: string) {
@@ -85,6 +87,7 @@ export function exportJson(entries: NormalizedEntry[], filename: string) {
     mimeType: e.mimeType,
   }))
   downloadBlob(JSON.stringify(data, null, 2), 'application/json', filename.replace(/\.har$/i, '') + '.json')
+  showToast('✓ JSON exported', 'success')
 }
 
 export function exportCsv(entries: NormalizedEntry[], filename: string) {
@@ -101,6 +104,7 @@ export function exportCsv(entries: NormalizedEntry[], filename: string) {
   ])
   const csvStr = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
   downloadBlob(csvStr, 'text/csv', filename.replace(/\.har$/i, '') + '.csv')
+  showToast('✓ CSV exported', 'success')
 }
 
 function downloadBlob(content: string, type: string, name: string) {

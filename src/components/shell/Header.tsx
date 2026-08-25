@@ -1,9 +1,12 @@
-import { Shield } from 'lucide-react'
+import { Shield, Moon, Sun } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { getStoredTheme, cycleTheme, applyTheme, resolveTheme, type Theme } from '../../lib/theme'
 import { clearAll, loadFiles, removeFile, setActive, toggleCompare, useStore } from '../../store'
 import { formatBytes, formatRelative } from '../../lib/format'
 import { cx } from '../../lib/cx'
 import { Icon } from '../shared/ui'
 import { UploadButton } from '../shared/UploadButton'
+import { ConfirmDialog } from '../shared/ConfirmDialog'
 
 export function Header({
   onOpenSecurityAudit,
@@ -19,6 +22,16 @@ export function Header({
   const compareId = useStore((s) => s.compareId)
   const loading = useStore((s) => s.loading)
 
+  const [themeMode, setThemeMode] = useState<Theme>('system')
+  const [confirmAction, setConfirmAction] = useState<null | 'removeFile' | 'clearAll'>(null)
+  const [pendingFileId, setPendingFileId] = useState<string | null>(null)
+
+  useEffect(() => {
+    setThemeMode(getStoredTheme())
+  }, [])
+
+  const resolvedTheme = resolveTheme(themeMode)
+
   const active = files.find((f) => f.id === activeId)
   const compare = files.find((f) => f.id === compareId)
 
@@ -29,7 +42,7 @@ export function Header({
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-accent-dim to-accent text-xs font-bold text-white shadow-sm">
           A
         </span>
-        <span className="text-xs font-semibold tracking-tight text-text">Analysor</span>
+        <span className="hidden sm:inline text-xs font-semibold tracking-tight text-text">Analysor</span>
       </div>
 
       <UploadButton label={loading ? loading.name : 'Upload HAR'} disabled={!!loading} onSelect={loadFiles} />
@@ -37,26 +50,21 @@ export function Header({
       {files.length > 1 && (
         <button
           type="button"
-          onClick={clearAll}
-          className="btn-sm flex items-center gap-1 hover:border-err/60 hover:text-err text-text-faint"
+          onClick={() => setConfirmAction('clearAll')}
+          className="btn-sm touch-target flex items-center gap-1 hover:border-err/60 hover:text-err text-text-faint"
         >
           <Icon name="trash" className="w-3 h-3" />
           Clear all
         </button>
       )}
 
-      {loading && (
-        <span className="flex items-center gap-1.5 text-xs text-accent animate-pulse font-mono">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-          {loading.stage === 'reading' ? 'Reading' : 'Parsing'} {loading.name}...
-        </span>
-      )}
+
 
       <div className="mx-1 h-4 w-px bg-border/60" />
 
       {/* Loaded Files Tabs */}
       {files.length > 0 && (
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5">
+        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-hide py-0.5">
           {files.map((f) => {
             const isActive = f.id === activeId
             const isCompare = f.id === compareId
@@ -107,8 +115,12 @@ export function Header({
 
                 <button
                   type="button"
-                  onClick={() => removeFile(f.id)}
-                  className="text-text-faint hover:text-err transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setPendingFileId(f.id)
+                    setConfirmAction('removeFile')
+                  }}
+                  className="btn-sm touch-target h-6 w-6 justify-center p-0 text-text-faint hover:bg-err/10 hover:text-err shrink-0 ml-1"
                   title="Remove file"
                 >
                   ×
@@ -144,6 +156,20 @@ export function Header({
           </button>
         )}
 
+        {/* Theme Toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            const next = cycleTheme(themeMode)
+            setThemeMode(next)
+            applyTheme(next)
+          }}
+          className="btn-sm h-7 w-7 justify-center p-0 text-text-dim hover:text-text"
+          title={`Theme: ${themeMode} (click to change)`}
+        >
+          {resolvedTheme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+        </button>
+
         {onOpenShortcuts && (
           <button
             type="button"
@@ -174,6 +200,31 @@ export function Header({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction === 'clearAll' ? 'Clear all files' : 'Remove file'}
+        message={
+          confirmAction === 'clearAll'
+            ? 'Are you sure you want to remove all files? This will clear them from memory and storage.'
+            : 'Are you sure you want to remove this file? It will be deleted from memory and storage.'
+        }
+        variant="danger"
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirmAction === 'clearAll') {
+            clearAll()
+          } else if (confirmAction === 'removeFile' && pendingFileId) {
+            removeFile(pendingFileId)
+          }
+          setConfirmAction(null)
+          setPendingFileId(null)
+        }}
+        onCancel={() => {
+          setConfirmAction(null)
+          setPendingFileId(null)
+        }}
+      />
     </header>
   )
 }

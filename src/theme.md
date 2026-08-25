@@ -4,11 +4,18 @@ This document codifies the design system architecture, color token registry, com
 
 ---
 
-## 1. Zero-Hex Rule & Token Registry
+## 1. Zero-Hex Rule & Dual-Palette System
 
 All colors in the application are strictly tokenized. **No raw hex values (e.g. `#1e293b`) are permitted anywhere outside of `src/index.css`.**
 
 Automated verification is enforced via `npm run check:theme` (`tests/check-tokens.cjs`).
+
+### Dual-Palette CSS Variables
+
+The app supports a dual-palette light/dark mode system driven by CSS variables:
+1. `:root` contains the light mode palette (default).
+2. `.dark` contains the dark mode overrides.
+3. `@theme` registers Tailwind tokens mapping to these CSS variables (`var(--color-bg)`).
 
 ### Semantic Color Tokens (`@theme` block in `src/index.css`)
 
@@ -69,7 +76,25 @@ Shared components located in `src/components/shared/` (`RowList`, `UploadButton`
 
 ---
 
-## 4. Page & Layout Directory Structure
+## 4. Typography & Fonts
+
+The application uses self-hosted fonts for privacy and offline support:
+- **Inter** (`--font-sans`): Used for all UI text, labels, and standard typography.
+- **JetBrains Mono** (`--font-mono`): Used for code blocks, URLs, HTTP headers, and data grids.
+
+Font files are served from `public/fonts/` and registered via `@font-face` in `src/index.css`.
+
+---
+
+## 5. Preferences & State Persistence
+
+User preferences (theme, last active tab, sorting choices) are persisted to `localStorage`.
+- **Theme Preferences**: Handled by `src/lib/theme.ts` which runs before React mounts to prevent unstyled flashes. Supports `light`, `dark`, and `system` modes.
+- **UI Preferences**: Handled by `src/lib/preferences.ts` and synced with the Zustand store.
+
+---
+
+## 6. Page & Layout Directory Structure
 
 Components are strictly segregated into three architectural tiers:
 
@@ -87,7 +112,7 @@ src/components/
 
 ---
 
-## 5. Automated Verification
+## 7. Automated Verification
 
 To check theme compliance and full project integrity:
 

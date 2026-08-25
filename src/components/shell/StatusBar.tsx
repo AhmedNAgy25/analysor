@@ -9,17 +9,18 @@ export function StatusBar() {
   if (!active) return null
   const { stats, har } = active
   return (
-    <footer className="flex items-center gap-3 border-t border-border bg-surface px-2 py-1 text-[10.5px] text-text-dim shrink-0 font-mono">
+    <footer className="flex items-center gap-3 border-t border-border bg-surface px-2 py-1 text-[10.5px] text-text-dim shrink-0 font-mono overflow-x-auto scrollbar-hide whitespace-nowrap">
       <span>
-        {stats.total} requests
+        {stats.total} reqs
       </span>
-      <span>{formatBytes(stats.totalBytes)} transferred</span>
-      <span>
-        {stats.okCount} ok · {stats.errCount} failed
+      <span>{formatBytes(stats.totalBytes)}</span>
+      <span className="hidden sm:inline">
+        {stats.okCount} ok · {stats.errCount} err
       </span>
-      <span>{har.creator.name} {har.creator.version} · HAR {har.version}</span>
+      <span className="hidden md:inline">{har.creator.name} {har.creator.version}</span>
       <span className="ml-auto">
-        {har.fileName} · parsed in {active.parseMs}ms
+        <span className="hidden sm:inline">{har.fileName} · </span>
+        {active.parseMs}ms
       </span>
     </footer>
   )

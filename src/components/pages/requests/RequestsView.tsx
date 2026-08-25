@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { buildGridTemplate } from '../../../lib/columns'
 import { DEFAULT_FILTER, filterEntries } from '../../../lib/stats'
 import { sortEntries, type SortKey } from '../../../lib/requests'
 import {
@@ -21,6 +22,7 @@ import { UploadButton } from '../../shared/UploadButton'
 import { FilterBar } from './FilterBar'
 import { RequestsHeader } from './RequestsHeader'
 import { RequestsRow } from './RequestsRow'
+import { RequestCard } from './RequestCard'
 import { RequestsToolbar } from './RequestsToolbar'
 
 const clearHover = () => setHoveredEntry(null)
@@ -33,6 +35,9 @@ export function RequestsView() {
   const expanded = useStore((s) => s.expanded)
   const hoveredEntry = useStore((s) => s.hoveredEntry)
   const cursor = useStore((s) => s.cursor)
+  const visibleColumns = useStore((s) => s.visibleColumns)
+  const columnWidths = useStore((s) => s.columnWidths)
+  const gridTemplate = useMemo(() => buildGridTemplate(visibleColumns, columnWidths), [visibleColumns, columnWidths])
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const filtered = useMemo(
@@ -125,7 +130,7 @@ export function RequestsView() {
     setSort(key, sort.key === key && sort.dir === 1 ? -1 : 1)
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" className="flex h-full min-h-0 flex-col">
       <FilterBar
         entries={active.har.entries}
         filter={filter}
@@ -138,11 +143,15 @@ export function RequestsView() {
         expandedCount={expanded.size}
         onCollapseAll={collapseAll}
       />
-      <RequestsHeader
-        sortKey={sort.key}
-        sortDir={sort.dir}
-        onToggleSort={toggleSort}
-      />
+      <div className="hidden md:block">
+        <RequestsHeader
+          sortKey={sort.key}
+          sortDir={sort.dir}
+          onToggleSort={toggleSort}
+          visibleColumns={visibleColumns}
+          gridTemplate={gridTemplate}
+        />
+      </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
         {sorted.length === 0 ? (
@@ -159,15 +168,30 @@ export function RequestsView() {
                   className={cx('absolute left-0 top-0 w-full', expanded.has(e.index) && 'pb-px')}
                   style={{ transform: `translateY(${vi.start}px)` }}
                 >
-                  <RequestsRow
-                    e={e}
-                    isExpanded={expanded.has(e.index)}
-                    isHovered={hoveredEntry === e.index}
-                    isCursor={cursor === e.index}
-                    onOpen={openEntry}
-                    onHoverEnter={setHoveredEntry}
-                    onHoverLeave={clearHover}
-                  />
+                  <div className="hidden md:block">
+                    <RequestsRow
+                      e={e}
+                      isExpanded={expanded.has(e.index)}
+                      isHovered={hoveredEntry === e.index}
+                      isCursor={cursor === e.index}
+                      onOpen={openEntry}
+                      onHoverEnter={setHoveredEntry}
+                      onHoverLeave={clearHover}
+                      visibleColumns={visibleColumns}
+                      gridTemplate={gridTemplate}
+                    />
+                  </div>
+                  <div className="block md:hidden">
+                    <RequestCard
+                      e={e}
+                      isExpanded={expanded.has(e.index)}
+                      isHovered={hoveredEntry === e.index}
+                      isCursor={cursor === e.index}
+                      onOpen={openEntry}
+                      onHoverEnter={setHoveredEntry}
+                      onHoverLeave={clearHover}
+                    />
+                  </div>
                 </div>
               )
             })}

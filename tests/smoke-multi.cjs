@@ -1,15 +1,15 @@
-const { chromium } = require('playwright-core')
+const { chromium } = require('playwright')
 const path = require('node:path')
 
 async function main() {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true })
+  const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
-  const port = process.env.PORT || 5175
+  const port = process.env.PORT || 5176
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' })
-
+  await page.click('button:has-text("Get Started")')
   await page.setInputFiles('input[type=file]', [
     path.resolve(__dirname, '..', 'sample-hars/nezuko-system.vercel.app-base.har'),
     path.resolve(__dirname, '..', 'sample-hars/nezuko-system.vercel.app-baseEmp.har'),

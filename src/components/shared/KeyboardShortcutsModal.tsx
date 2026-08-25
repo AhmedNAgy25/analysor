@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useFocusTrap } from '../../lib/useFocusTrap'
 
 const SHORTCUTS = [
   { key: 'Cmd + K / Ctrl + K', label: 'Open Command Palette' },
@@ -14,10 +15,16 @@ const SHORTCUTS = [
 ]
 
 export function KeyboardShortcutsModal({ onClose }: { onClose: () => void }) {
+  const ref = useFocusTrap(true)
+  
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 select-none animate-fadeIn"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shortcuts-title"
+      ref={ref}
     >
       <div
         className="flex max-h-[80vh] w-full max-w-md flex-col rounded-xl border border-border bg-surface shadow-2xl overflow-hidden"
@@ -28,7 +35,7 @@ export function KeyboardShortcutsModal({ onClose }: { onClose: () => void }) {
             <span className="flex h-6 w-6 items-center justify-center rounded bg-accent/15 text-accent font-bold text-xs">
               ?
             </span>
-            <h2 className="text-sm font-semibold text-text">Keyboard Shortcuts</h2>
+            <h2 id="shortcuts-title" className="text-sm font-semibold text-text">Keyboard Shortcuts</h2>
           </div>
           <button
             type="button"

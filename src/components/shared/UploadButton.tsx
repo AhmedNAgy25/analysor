@@ -18,7 +18,7 @@ export function UploadButton({
       <input
         ref={inputRef}
         type="file"
-        accept=".har,application/json"
+        accept=".har,.har.gz,.gz,.zip"
         multiple
         className="hidden"
         onChange={(e) => {

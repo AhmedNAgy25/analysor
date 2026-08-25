@@ -12,7 +12,10 @@ import { CommandPalette } from './components/shared/CommandPalette'
 import { KeyboardShortcutsModal } from './components/shared/KeyboardShortcutsModal'
 import { SecurityAuditModal } from './components/shared/SecurityAuditModal'
 import { DevToolsModal } from './components/shared/DevToolsModal'
-import { clearError, dismissSecurityNotice, setCursor, setTab, useActiveHar, useStore } from './store'
+import { ToastContainer } from './components/shared/Toast'
+import { LoadingOverlay } from './components/shared/LoadingOverlay'
+import { TourModal } from './components/shared/TourModal'
+import { clearError, dismissSecurityNotice, setCursor, setTab, useActiveHar, useStore, tabFromHash, hashFromTab } from './store'
 import { Icon } from './components/shared/ui'
 
 function focusSearch() {
@@ -36,6 +39,25 @@ function App() {
   useEffect(() => {
     useStore.getState().initStorage()
   }, [])
+
+  // Hash routing: sync hash → tab on mount and hashchange
+  useEffect(() => {
+    const syncFromHash = () => {
+      const t = tabFromHash()
+      if (t && t !== useStore.getState().tab) setTab(t)
+    }
+    syncFromHash() // initial load
+    window.addEventListener('hashchange', syncFromHash)
+    return () => window.removeEventListener('hashchange', syncFromHash)
+  }, [])
+
+  // Hash routing: sync tab → hash on tab change
+  useEffect(() => {
+    const newHash = hashFromTab(tab)
+    if (location.hash !== newHash) {
+      history.replaceState(null, '', newHash)
+    }
+  }, [tab])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -97,7 +119,15 @@ function App() {
   }, [activeHar, tab])
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden" role="application" aria-label="Analysor HAR Viewer">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-accent focus:text-white focus:px-4 focus:py-2 focus:rounded"
+      >
+        Skip to main content
+      </a>
+      {/* Screen reader announcements */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only" id="announcements"></div>
       <Header
         onOpenSecurityAudit={() => setShowSecurityAuditModal(true)}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
@@ -154,7 +184,7 @@ function App() {
         </div>
       )}
 
-      <main className="min-h-0 flex-1">
+      <main id="main-content" className="min-h-0 flex-1" role="main" aria-label="Content area">
         {files.length === 0 ? (
           <DropZone />
         ) : tab === 'summary' ? (
@@ -189,6 +219,10 @@ function App() {
           onClose={() => setShowSecurityAuditModal(false)}
         />
       )}
+
+      <TourModal />
+      <ToastContainer />
+      <LoadingOverlay />
     </div>
   )
 }

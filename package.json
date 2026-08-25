@@ -6,10 +6,15 @@
   "scripts": {
     "dev": "vite --port 5176",
     "build": "tsc -b && vite build",
+    "test:theme": "node tests/smoke-theme.cjs",
+    "test:ux": "node tests/smoke-ux.cjs",
+    "test:mobile": "node tests/smoke-mobile.cjs",
+    "test:a11y": "node tests/smoke-a11y.cjs",
+    "test:all": "npm run test:theme && npm run test:ux && npm run test:mobile && npm run test:a11y",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verify": "tsx tests/verify-hars.ts",
-    "verify:all": "npm run check:theme && npm run lint && npm run build && npm run test:unit && npm run verify",
+    "verify": "node tests/smoke-test.cjs && node tests/smoke-multi.cjs",
+    "verify:all": "npm run check:theme && npm run lint && npm run build && npm run verify && npm run test:all",
     "check:theme": "node tests/check-tokens.cjs",
     "test": "node tests/smoke-test.cjs",
     "test:unit": "vitest run"
@@ -17,6 +22,7 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-virtual": "^3.14.9",
+    "fflate": "^0.8.3",
     "lucide-react": "^1.31.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -30,6 +36,7 @@
     "@vitejs/plugin-react": "^6.0.4",
     "jsdom": "^29.1.1",
     "oxlint": "^1.75.0",
+    "playwright": "^1.62.1",
     "playwright-core": "^1.62.1",
     "tsx": "^4.23.12",
     "typescript": "~6.0.2",

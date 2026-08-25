@@ -1,6 +1,87 @@
 @import "tailwindcss";
 
-@theme {
+/* ── Self-hosted fonts ── */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/Inter-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Light palette (default) ── */
+:root {
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f3f6;
+  --color-surface-3: #e5e9ed;
+  --color-border: #d1d9e0;
+  --color-border-2: #bbc3cc;
+  --color-text: #1f2328;
+  --color-text-dim: #59636e;
+  --color-text-faint: #636d7a;
+  --color-accent: #0969da;
+  --color-accent-dim: #0550ae;
+  --color-ok: #1a7f37;
+  --color-warn: #9a6700;
+  --color-err: #d1242f;
+  --color-purple: #8250df;
+  --color-cyan: #0e7a86;
+
+  /* badge surfaces */
+  --color-ok-bg: #dafbe1;
+  --color-err-bg: #ffebe9;
+  --color-warn-bg: #fff8c5;
+  --color-accent-bg: #ddf4ff;
+  --color-purple-bg: #fbefff;
+
+  /* timing segments */
+  --color-timing-blocked: #818b98;
+  --color-timing-dns: #0e7a86;
+  --color-timing-ssl: #8250df;
+  --color-timing-connect: #9a6700;
+  --color-timing-send: #0969da;
+  --color-timing-wait: #1a7f37;
+  --color-timing-receive: #d1242f;
+}
+
+/* ── Dark palette ── */
+.dark {
   --color-bg: #0d1117;
   --color-surface: #151b23;
   --color-surface-2: #1c232d;
@@ -8,8 +89,8 @@
   --color-border: #2b3646;
   --color-border-2: #3a4656;
   --color-text: #d6dde6;
-  --color-text-dim: #8b98a9;
-  --color-text-faint: #5d6b7d;
+  --color-text-dim: #9ba8b8;
+  --color-text-faint: #8793a3;
   --color-accent: #58a6ff;
   --color-accent-dim: #1f6feb;
   --color-ok: #3fb950;
@@ -33,9 +114,40 @@
   --color-timing-send: #58a6ff;
   --color-timing-wait: #3fb950;
   --color-timing-receive: #f85149;
+}
 
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas,
-    'Liberation Mono', monospace;
+@theme {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-2);
+  --color-surface-3: var(--color-surface-3);
+  --color-border: var(--color-border);
+  --color-border-2: var(--color-border-2);
+  --color-text: var(--color-text);
+  --color-text-dim: var(--color-text-dim);
+  --color-text-faint: var(--color-text-faint);
+  --color-accent: var(--color-accent);
+  --color-accent-dim: var(--color-accent-dim);
+  --color-ok: var(--color-ok);
+  --color-warn: var(--color-warn);
+  --color-err: var(--color-err);
+  --color-purple: var(--color-purple);
+  --color-cyan: var(--color-cyan);
+  --color-ok-bg: var(--color-ok-bg);
+  --color-err-bg: var(--color-err-bg);
+  --color-warn-bg: var(--color-warn-bg);
+  --color-accent-bg: var(--color-accent-bg);
+  --color-purple-bg: var(--color-purple-bg);
+  --color-timing-blocked: var(--color-timing-blocked);
+  --color-timing-dns: var(--color-timing-dns);
+  --color-timing-ssl: var(--color-timing-ssl);
+  --color-timing-connect: var(--color-timing-connect);
+  --color-timing-send: var(--color-timing-send);
+  --color-timing-wait: var(--color-timing-wait);
+  --color-timing-receive: var(--color-timing-receive);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html,
@@ -89,6 +201,21 @@ input[type='number'] {
   appearance: textfield;
 }
 
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @layer components {
   .btn-sm {
     @apply inline-flex items-center h-7 rounded border border-border bg-surface-2 px-2 text-[11px] font-medium text-text-dim hover:bg-surface-3 hover:text-text transition-colors select-none;
@@ -97,6 +224,25 @@ input[type='number'] {
     @apply inline-flex items-center h-7 rounded border border-accent-dim/50 bg-surface px-2 text-[10.5px] text-accent hover:bg-surface-3 transition-colors select-none;
   }
   .field {
-    @apply inline-flex items-center h-7 rounded border border-border bg-surface-2 px-2 text-[11px] text-text-dim outline-none focus:border-accent transition-colors;
+    @apply h-7 rounded border border-border bg-surface-2 px-2 text-[11px] text-text-dim outline-none focus:border-accent transition-colors;
   }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

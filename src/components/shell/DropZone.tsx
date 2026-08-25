@@ -23,7 +23,7 @@ export function DropZone() {
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={cx(
-          'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-10 transition-all text-center max-w-md w-full',
+          'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-6 sm:p-10 transition-all text-center max-w-md w-full mx-4 sm:mx-0',
           over ? 'border-accent bg-accent-dim/15 scale-[1.01]' : 'border-border bg-surface shadow-lg',
         )}
       >
@@ -32,9 +32,9 @@ export function DropZone() {
         </div>
 
         <div className="flex flex-col items-center gap-1">
-          <h3 className="text-base font-semibold text-text">Drop HAR files here</h3>
+          <h3 className="text-base font-semibold text-text">Drop files here</h3>
           <p className="text-xs text-text-dim max-w-xs leading-relaxed">
-            Drag &amp; drop one or more <span className="font-mono text-text font-medium">.har</span> files to analyze and compare network performance.
+            Drag &amp; drop one or more <span className="font-mono text-text font-medium">.har</span>, <span className="font-mono text-text font-medium">.har.gz</span>, or <span className="font-mono text-text font-medium">.zip</span> files to analyze and compare network performance.
           </p>
         </div>
 
@@ -44,11 +44,25 @@ export function DropZone() {
           <div className="h-[1px] flex-1 bg-border" />
         </div>
 
-        <UploadButton
-          label="Browse HAR Files"
-          onSelect={loadFiles}
-          className="btn-sm-accent h-8 px-4 text-xs font-semibold shadow-md hover:brightness-110 cursor-pointer"
-        />
+        <div className="flex flex-col items-center gap-3">
+          <UploadButton
+            label="Browse Files"
+            onSelect={loadFiles}
+            className="btn-sm-accent h-8 px-4 text-xs font-semibold shadow-md hover:brightness-110 cursor-pointer"
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await fetch('/sample.har')
+              const text = await res.text()
+              const file = new File([text], 'sample.har', { type: 'application/json' })
+              loadFiles([file] as unknown as FileList)
+            }}
+            className="btn-sm text-xs text-text-dim hover:text-accent mt-2"
+          >
+            <Icon name="play" className="h-3 w-3" /> Try with sample data
+          </button>
+        </div>
       </div>
     </div>
   )

@@ -46,7 +46,7 @@ export function SummaryView() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
+    <div role="tabpanel" id="tabpanel-summary" aria-labelledby="tab-summary" className="flex h-full flex-col overflow-y-auto">
       {/* Executive Actions & Performance Score Bar */}
       <div className="flex flex-wrap items-center justify-between border-b border-border bg-surface-2 px-3 py-2 shrink-0 gap-2">
         <div className="flex items-center gap-2.5">
@@ -122,7 +122,7 @@ export function SummaryView() {
         <Breakout title="By MIME type" stats={stats} group="mime" onJump={(k) => jump('mime', k)} />
       </div>
 
-      <div className="grid grid-cols-1 gap-0 border-t border-border md:grid-cols-2 divide-x divide-border">
+      <div className="grid grid-cols-1 gap-0 border-t border-border md:grid-cols-2 md:divide-x divide-y md:divide-y-0 divide-border">
         <RowList
           title="Slowest requests"
           entries={stats.slowest}

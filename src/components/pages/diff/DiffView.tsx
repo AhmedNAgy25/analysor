@@ -46,14 +46,14 @@ function DiffRow({
           + added
         </span>
       ) : other ? (
-        <div className="shrink-0 flex items-center gap-2 font-mono text-[10.5px]">
+        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center items-end gap-0.5 sm:gap-2 font-mono text-[10.5px]">
           {other.status !== e.status && (
             <span className="text-warn">
               {other.status} → {e.status}
             </span>
           )}
           {other.transferSize !== e.transferSize && (
-            <span className="text-text-dim">
+            <span className="text-text-dim hidden sm:inline">
               {formatBytes(other.transferSize)} → {formatBytes(e.transferSize)}
             </span>
           )}
@@ -148,17 +148,17 @@ export function DiffView() {
   const reqDiff = compare.stats.total - active.stats.total
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-bg overflow-hidden select-none">
+    <div role="tabpanel" id="tabpanel-diff" aria-labelledby="tab-diff" className="flex h-full flex-col overflow-hidden bg-bg animate-fadeIn">
       {/* Top Capture Selection Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-text-faint">Base (A):</span>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 border-b border-border bg-surface px-3 py-2 shrink-0">
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <span className="text-[11px] font-medium text-text-faint w-16 sm:w-auto">Base:</span>
           <Select
             value={active.id}
             onChange={(id) => setActive(id)}
             options={fileOptions}
             placeholder="Select Base File"
-            className="w-[180px]"
+            className="flex-1 sm:flex-none sm:w-[180px]"
           />
         </div>
 
@@ -170,20 +170,20 @@ export function DiffView() {
               setCompare(active.id)
             }
           }}
-          className="btn-sm h-7 w-7 justify-center p-0 text-text-dim hover:text-text"
+          className="btn-sm hidden sm:flex h-7 w-7 items-center justify-center p-0 text-text-dim hover:text-text"
           title="Swap Base and Compare capture"
         >
           ⇄
         </button>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-text-faint">Compare (B):</span>
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <span className="text-[11px] font-medium text-text-faint w-16 sm:w-auto">Compare:</span>
           <Select
             value={compare.id}
             onChange={(id) => setCompare(id)}
             options={fileOptions}
             placeholder="Select Compare File"
-            className="w-[180px]"
+            className="flex-1 sm:flex-none sm:w-[180px]"
           />
         </div>
 
@@ -236,8 +236,8 @@ export function DiffView() {
       </div>
 
       {/* Diff Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-1.5 shrink-0">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 border-b border-border bg-surface px-2 py-1.5 shrink-0">
+        <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide w-full sm:w-auto pb-1 sm:pb-0">
           <button
             type="button"
             onClick={() => setKindFilter('all')}
@@ -280,14 +280,14 @@ export function DiffView() {
           </button>
         </div>
 
-        <div className="relative flex items-center ml-auto">
+        <div className="relative flex items-center w-full sm:w-auto sm:ml-auto">
           <Icon name="search" className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-text-faint z-10" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search diff entries…"
-            className="field w-[200px] pl-7 pr-2 font-mono text-text placeholder:text-text-faint"
+            className="field w-full sm:w-[200px] pl-7 pr-2 font-mono text-text placeholder:text-text-faint"
           />
         </div>
       </div>

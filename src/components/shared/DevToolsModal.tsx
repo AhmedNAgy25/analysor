@@ -17,6 +17,7 @@ import { clearAllHarFilesFromStorage } from '../../lib/storage'
 import { formatBytes } from '../../lib/format'
 import { clearAll, useStore } from '../../store'
 import { cx } from '../../lib/cx'
+import { ConfirmDialog } from './ConfirmDialog'
 
 type DevTab = 'indexeddb' | 'localstorage' | 'worker' | 'store'
 
@@ -27,6 +28,7 @@ export function DevToolsModal() {
   const [activeTab, setActiveTab] = useState<DevTab>('indexeddb')
   const [diag, setDiag] = useState<SystemDiagnostics | null>(null)
   const [loading, setLoading] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<null | 'purgeIndexedDb' | 'clearLocalStorage'>(null)
 
   const storeState = useStore()
 
@@ -51,18 +53,11 @@ export function DevToolsModal() {
   }
 
   const handlePurgeIndexedDb = async () => {
-    if (window.confirm('Purge all HAR captures from IndexedDB and memory?')) {
-      await clearAllHarFilesFromStorage()
-      clearAll()
-      await refreshDiagnostics()
-    }
+    setConfirmAction('purgeIndexedDb')
   }
 
   const handleClearLocalStorage = () => {
-    if (window.confirm('Clear all items from localStorage?')) {
-      localStorage.clear()
-      refreshDiagnostics()
-    }
+    setConfirmAction('clearLocalStorage')
   }
 
   return (
@@ -95,13 +90,13 @@ export function DevToolsModal() {
                   <Wrench className="h-4 w-4 text-accent" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-text flex flex-wrap items-center gap-1 sm:gap-2">
                     Developer Diagnostics Panel
                     <span className="rounded bg-accent/15 border border-accent/30 px-1.5 py-0.2 font-mono text-[10px] text-accent uppercase">
                       Dev Mode
                     </span>
                   </h2>
-                  <p className="text-[10.5px] text-text-dim">
+                  <p className="text-[10.5px] text-text-dim hidden sm:block">
                     Inspect IndexedDB, LocalStorage, Web Worker, and Zustand state without opening dev tools.
                   </p>
                 </div>
@@ -127,7 +122,7 @@ export function DevToolsModal() {
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-1 border-b border-border bg-surface-2/60 px-3 py-1.5 shrink-0">
+            <div className="flex items-center gap-1 border-b border-border bg-surface-2/60 px-3 py-1.5 shrink-0 overflow-x-auto scrollbar-hide">
               <button
                 type="button"
                 onClick={() => setActiveTab('indexeddb')}
@@ -181,7 +176,7 @@ export function DevToolsModal() {
               </button>
 
               {diag?.timestamp && (
-                <span className="ml-auto font-mono text-[10px] text-text-faint">
+                <span className="ml-auto font-mono text-[10px] text-text-faint pl-2">
                   Refreshed: {diag.timestamp}
                 </span>
               )}
@@ -192,7 +187,7 @@ export function DevToolsModal() {
               {/* TAB 1: IndexedDB */}
               {activeTab === 'indexeddb' && (
                 <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
                       <span className="text-[10px] uppercase font-semibold text-text-faint">Database Name</span>
                       <span className="font-mono text-xs font-bold text-accent">{diag?.indexedDb.dbName}</span>
@@ -307,7 +302,7 @@ export function DevToolsModal() {
               {/* TAB 3: Worker & RAM */}
               {activeTab === 'worker' && (
                 <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
                       <span className="text-[10px] uppercase font-semibold text-text-faint">Worker Script</span>
                       <span className="font-mono text-xs font-bold text-accent">{diag?.worker.workerScript}</span>
@@ -395,6 +390,30 @@ export function DevToolsModal() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction === 'purgeIndexedDb' ? 'Purge IndexedDB' : 'Clear LocalStorage'}
+        message={
+          confirmAction === 'purgeIndexedDb'
+            ? 'Are you sure you want to purge all HAR captures from IndexedDB and memory?'
+            : 'Are you sure you want to clear all items from LocalStorage?'
+        }
+        variant="danger"
+        confirmLabel="Confirm"
+        onConfirm={async () => {
+          if (confirmAction === 'purgeIndexedDb') {
+            await clearAllHarFilesFromStorage()
+            clearAll()
+            await refreshDiagnostics()
+          } else if (confirmAction === 'clearLocalStorage') {
+            localStorage.clear()
+            refreshDiagnostics()
+          }
+          setConfirmAction(null)
+        }}
+        onCancel={() => setConfirmAction(null)}
+      />
     </>
   )
 }

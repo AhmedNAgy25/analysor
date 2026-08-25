@@ -1,18 +1,19 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import {
-  Check,
-  CheckCircle2,
+  ShieldAlert,
   ChevronDown,
   Download,
   HardDrive,
-  ShieldAlert,
   Sparkles,
   X,
+  Check,
+  CheckCircle2,
   Zap,
 } from 'lucide-react'
 import { sanitizeFile, type HarFile } from '../../store'
 import { scanHarForSecrets } from '../../lib/security'
 import { cx } from '../../lib/cx'
+import { useFocusTrap } from '../../lib/useFocusTrap'
 
 export function SecurityAuditModal({
   activeFile,
@@ -25,6 +26,7 @@ export function SecurityAuditModal({
   const [isProcessing, setIsProcessing] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const ref = useFocusTrap(true)
 
   const audit = useMemo(
     () => scanHarForSecrets(activeFile.har.entries),
@@ -81,8 +83,18 @@ export function SecurityAuditModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 select-none animate-fadeIn">
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-surface shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 select-none animate-fadeIn"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="security-title"
+      ref={ref}
+    >
+      <div
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl border border-border bg-surface shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -99,7 +111,7 @@ export function SecurityAuditModal({
               )}
             </span>
             <div className="flex flex-col">
-              <h2 className="text-sm font-semibold text-text flex items-center gap-2">
+              <h2 id="security-title" className="text-sm font-semibold text-text flex items-center gap-2">
                 Security &amp; Privacy Audit
                 {audit.totalFindings === 0 && (
                   <span className="rounded bg-ok/15 border border-ok/30 px-1.5 py-0.2 font-mono text-[10px] text-ok">
@@ -123,7 +135,7 @@ export function SecurityAuditModal({
         </div>
 
         {/* Audit Metrics */}
-        <div className="grid grid-cols-4 gap-2 border-b border-border bg-surface-2/40 p-3 shrink-0">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-border bg-surface-2/40 p-3 shrink-0">
           <div className="flex flex-col gap-0.5 rounded border border-border bg-surface p-2">
             <span className="text-[9.5px] uppercase font-semibold text-text-faint">Auth Headers</span>
             <span className="font-mono text-base font-bold text-warn">{audit.authHeadersCount}</span>
@@ -195,12 +207,12 @@ export function SecurityAuditModal({
         </div>
 
         {/* Footer Actions & In-Place Redaction Options */}
-        <div className="relative flex flex-wrap items-center justify-between border-t border-border bg-surface px-4 py-2.5 shrink-0 gap-2">
-          <span className="text-[11px] text-text-faint">
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between border-t border-border bg-surface px-4 py-3 shrink-0 gap-3 sm:gap-2">
+          <span className="text-[11px] text-text-faint w-full sm:w-auto text-center sm:text-left mb-1 sm:mb-0">
             Redacting replaces sensitive credentials with <code className="text-text-dim">[REDACTED]</code>.
           </span>
 
-          <div className="flex items-center gap-2 relative">
+          <div className="flex items-center gap-2 relative w-full sm:w-auto justify-between sm:justify-start">
             <button type="button" onClick={onClose} className="btn-sm text-text-dim cursor-pointer">
               Close
             </button>

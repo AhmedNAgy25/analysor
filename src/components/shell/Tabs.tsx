@@ -11,16 +11,22 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 export function Tabs() {
   const tab = useStore((s) => s.tab)
-  const filesCount = useStore((s) => s.files.length)
+  const files = useStore((s) => s.files)
+  const filesCount = files.length
   const activeFile = useStore((s) => s.files.find((f) => f.id === s.activeId))
 
   return (
-    <nav className="flex items-center gap-1 border-b border-border bg-surface px-3 pt-1 shrink-0 select-none">
+    <nav role="tablist" aria-label="Analysis views" className="flex items-center gap-1 border-b border-border bg-surface px-3 pt-1 shrink-0 select-none overflow-x-auto scrollbar-hide">
       {TABS.map((t) => {
         const isActive = tab === t.id
         return (
           <button
             key={t.id}
+            role="tab"
+            aria-selected={isActive}
+            aria-controls={`tabpanel-${t.id}`}
+            id={`tab-${t.id}`}
+            disabled={t.id !== 'summary' && files.length === 0}
             type="button"
             onClick={() => setTab(t.id)}
             className={cx(
