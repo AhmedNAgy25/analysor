@@ -15,14 +15,10 @@ import { DevToolsModal } from './components/shared/DevToolsModal'
 import { ToastContainer } from './components/shared/Toast'
 import { LoadingOverlay } from './components/shared/LoadingOverlay'
 import { TourModal } from './components/shared/TourModal'
-import { clearError, dismissSecurityNotice, setCursor, setTab, useActiveHar, useStore, tabFromHash, hashFromTab } from './store'
+import { clearError, dismissSecurityNotice, useActiveHar, useStore } from './store/index'
 import { Icon } from './components/shared/ui'
-
-function focusSearch() {
-  requestAnimationFrame(() => {
-    ;(document.getElementById('request-search') as HTMLInputElement | null)?.focus()
-  })
-}
+import { useHashRouter } from './hooks/useHashRouter'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 
 function App() {
   const files = useStore((s) => s.files)
@@ -40,83 +36,11 @@ function App() {
     useStore.getState().initStorage()
   }, [])
 
-  // Hash routing: sync hash → tab on mount and hashchange
-  useEffect(() => {
-    const syncFromHash = () => {
-      const t = tabFromHash()
-      if (t && t !== useStore.getState().tab) setTab(t)
-    }
-    syncFromHash() // initial load
-    window.addEventListener('hashchange', syncFromHash)
-    return () => window.removeEventListener('hashchange', syncFromHash)
-  }, [])
-
-  // Hash routing: sync tab → hash on tab change
-  useEffect(() => {
-    const newHash = hashFromTab(tab)
-    if (location.hash !== newHash) {
-      history.replaceState(null, '', newHash)
-    }
-  }, [tab])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // Cmd+K or Ctrl+K -> Command Palette
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setShowCommandPalette((v) => !v)
-        return
-      }
-
-      // Cmd+F or Ctrl+F -> Search
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        e.preventDefault()
-        setTab('requests')
-        focusSearch()
-        return
-      }
-
-      const tag = (document.activeElement as HTMLElement | null)?.tagName
-      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-      if (typing) return
-
-      if (e.key === '?') {
-        e.preventDefault()
-        setShowShortcutsModal((v) => !v)
-        return
-      }
-
-      if (e.key === '/') {
-        e.preventDefault()
-        setTab('requests')
-        focusSearch()
-        return
-      }
-
-      if (e.key === '1') setTab('summary')
-      if (e.key === '2') setTab('requests')
-      if (e.key === '3') setTab('waterfall')
-      if (e.key === '4') setTab('diff')
-
-      if (tab === 'requests' && activeHar) {
-        const state = useStore.getState()
-        const maxIndex = activeHar.har.entries.length - 1
-        const current = state.cursor ?? 0
-        if (e.key === 'j' || e.key === 'ArrowDown') {
-          e.preventDefault()
-          const next = Math.min(maxIndex, current + 1)
-          setCursor(next)
-        } else if (e.key === 'k' || e.key === 'ArrowUp') {
-          e.preventDefault()
-          const prev = Math.max(0, current - 1)
-          setCursor(prev)
-        }
-      }
-    }
-
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [activeHar, tab])
+  useHashRouter()
+  useKeyboardShortcuts({
+    onOpenCommandPalette: () => setShowCommandPalette(true),
+    onOpenShortcutsModal: () => setShowShortcutsModal(true),
+  })
 
   return (
     <div className="flex h-full flex-col overflow-hidden" role="application" aria-label="Analysor HAR Viewer">

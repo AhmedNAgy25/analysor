@@ -5,7 +5,6 @@ import {
   HardDrive,
   Layers,
   RefreshCw,
-  Trash2,
   Wrench,
   X,
 } from 'lucide-react'
@@ -14,10 +13,13 @@ import {
   type SystemDiagnostics,
 } from '../../lib/diagnostics'
 import { clearAllHarFilesFromStorage } from '../../lib/storage'
-import { formatBytes } from '../../lib/format'
-import { clearAll, useStore } from '../../store'
+import { clearAll } from '../../store'
 import { cx } from '../../lib/cx'
 import { ConfirmDialog } from './ConfirmDialog'
+import { IndexedDbTab } from './devtools/IndexedDbTab'
+import { LocalStorageTab } from './devtools/LocalStorageTab'
+import { WorkerTab } from './devtools/WorkerTab'
+import { StoreTab } from './devtools/StoreTab'
 
 type DevTab = 'indexeddb' | 'localstorage' | 'worker' | 'store'
 
@@ -29,8 +31,6 @@ export function DevToolsModal() {
   const [diag, setDiag] = useState<SystemDiagnostics | null>(null)
   const [loading, setLoading] = useState(false)
   const [confirmAction, setConfirmAction] = useState<null | 'purgeIndexedDb' | 'clearLocalStorage'>(null)
-
-  const storeState = useStore()
 
   const refreshDiagnostics = useCallback(async () => {
     setLoading(true)
@@ -52,13 +52,8 @@ export function DevToolsModal() {
     return null
   }
 
-  const handlePurgeIndexedDb = async () => {
-    setConfirmAction('purgeIndexedDb')
-  }
-
-  const handleClearLocalStorage = () => {
-    setConfirmAction('clearLocalStorage')
-  }
+  const handlePurgeIndexedDb = () => setConfirmAction('purgeIndexedDb')
+  const handleClearLocalStorage = () => setConfirmAction('clearLocalStorage')
 
   return (
     <>
@@ -184,194 +179,10 @@ export function DevToolsModal() {
 
             {/* Tab Body Content */}
             <div className="flex-1 min-h-0 overflow-y-auto p-4">
-              {/* TAB 1: IndexedDB */}
-              {activeTab === 'indexeddb' && (
-                <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase font-semibold text-text-faint">Database Name</span>
-                      <span className="font-mono text-xs font-bold text-accent">{diag?.indexedDb.dbName}</span>
-                    </div>
-                    <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase font-semibold text-text-faint">Persisted Files</span>
-                      <span className="font-mono text-xs font-bold text-text">{diag?.indexedDb.fileCount} file(s)</span>
-                    </div>
-                    <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase font-semibold text-text-faint">Total Size</span>
-                      <span className="font-mono text-xs font-bold text-purple">
-                        {formatBytes(diag?.indexedDb.totalBytes ?? 0)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {diag?.indexedDb.estimate.quotaBytes && (
-                    <div className="flex flex-col gap-1 rounded border border-border bg-surface-2/40 p-2.5 text-xs">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-text-dim font-medium">Browser Storage Quota</span>
-                        <span className="font-mono text-text-faint">
-                          {formatBytes(diag.indexedDb.estimate.usageBytes ?? 0)} / {formatBytes(diag.indexedDb.estimate.quotaBytes)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-surface-3 overflow-hidden">
-                        <div
-                          className="h-full bg-accent transition-all"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              ((diag.indexedDb.estimate.usageBytes ?? 0) / (diag.indexedDb.estimate.quotaBytes || 1)) * 100,
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-text">Stored HAR Files in IndexedDB</span>
-                    <button
-                      type="button"
-                      onClick={handlePurgeIndexedDb}
-                      className="btn-sm text-err hover:bg-err/10 border-err/30 flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3 text-err" /> Purge IndexedDB
-                    </button>
-                  </div>
-
-                  {!diag?.indexedDb.files.length ? (
-                    <div className="rounded border border-border bg-surface-2/30 p-6 text-center text-xs text-text-faint">
-                      No HAR files currently saved in IndexedDB.
-                    </div>
-                  ) : (
-                    <div className="rounded border border-border divide-y divide-border/60 overflow-hidden font-mono text-xs">
-                      {diag.indexedDb.files.map((f) => (
-                        <div key={f.id} className="flex items-center justify-between px-3 py-2 bg-surface hover:bg-surface-2 transition-colors">
-                          <span className="font-semibold text-text">{f.name}</span>
-                          <div className="flex items-center gap-3 text-[11px] text-text-dim">
-                            <span>{f.entryCount} entries</span>
-                            <span>{formatBytes(f.size)}</span>
-                            <span className="text-accent">{f.parseMs}ms parse</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* TAB 2: LocalStorage */}
-              {activeTab === 'localstorage' && (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-text">LocalStorage Entries</span>
-                      <span className="text-xs text-text-faint font-mono">
-                        ({diag?.localStorage.itemCount} items, {formatBytes(diag?.localStorage.totalBytes ?? 0)})
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleClearLocalStorage}
-                      className="btn-sm text-err hover:bg-err/10 border-err/30 flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3 text-err" /> Clear LocalStorage
-                    </button>
-                  </div>
-
-                  {!diag?.localStorage.items.length ? (
-                    <div className="rounded border border-border bg-surface-2/30 p-6 text-center text-xs text-text-faint">
-                      LocalStorage is currently empty.
-                    </div>
-                  ) : (
-                    <div className="rounded border border-border divide-y divide-border/60 overflow-hidden font-mono text-xs">
-                      {diag.localStorage.items.map((item, idx) => (
-                        <div key={idx} className="flex flex-col gap-1 p-2.5 bg-surface hover:bg-surface-2 transition-colors">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-accent">{item.key}</span>
-                            <span className="text-text-faint">{formatBytes(item.sizeBytes)}</span>
-                          </div>
-                          <pre className="max-h-20 overflow-x-auto rounded bg-surface-3 p-1.5 text-[10.5px] text-text-dim whitespace-pre-wrap">
-                            {item.value}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* TAB 3: Worker & RAM */}
-              {activeTab === 'worker' && (
-                <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase font-semibold text-text-faint">Worker Script</span>
-                      <span className="font-mono text-xs font-bold text-accent">{diag?.worker.workerScript}</span>
-                    </div>
-                    <div className="rounded border border-border bg-surface-2 p-2.5 flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase font-semibold text-text-faint">Worker Status</span>
-                      <span className="font-mono text-xs font-bold text-ok">{diag?.worker.status}</span>
-                    </div>
-                  </div>
-
-                  <div className="rounded border border-border bg-surface-2/40 p-3 flex flex-col gap-2">
-                    <span className="text-xs font-semibold text-text">JavaScript RAM Heap Memory</span>
-                    {diag?.worker.usedJSHeapSize ? (
-                      <div className="flex flex-col gap-1 font-mono text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-text-dim">Used JS Heap</span>
-                          <span className="text-accent font-semibold">{formatBytes(diag.worker.usedJSHeapSize)}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-text-dim">Total Allocated JS Heap</span>
-                          <span className="text-text font-semibold">{formatBytes(diag.worker.totalJSHeapSize ?? 0)}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-text-dim">JS Heap Limit</span>
-                          <span className="text-text-faint">{formatBytes(diag.worker.jsHeapSizeLimit ?? 0)}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-text-faint">
-                        Memory API is restricted by your browser vendor (`performance.memory` non-standard).
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="rounded border border-border bg-surface-2/40 p-3 flex flex-col gap-1 text-xs">
-                    <span className="font-semibold text-text">Environment Diagnostics</span>
-                    <span className="font-mono text-[11px] text-text-dim">
-                      Viewport Resolution: {window.innerWidth}x{window.innerHeight} px
-                    </span>
-                    <span className="font-mono text-[11px] text-text-dim truncate" title={navigator.userAgent}>
-                      User Agent: {navigator.userAgent}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: Store State */}
-              {activeTab === 'store' && (
-                <div className="flex flex-col gap-2">
-                  <span className="text-xs font-semibold text-text">Live Zustand App State</span>
-                  <pre className="max-h-[350px] overflow-auto rounded border border-border bg-surface-3 p-3 font-mono text-[11px] text-accent select-text">
-                    {JSON.stringify(
-                      {
-                        fileCount: storeState.files.length,
-                        activeId: storeState.activeId,
-                        compareId: storeState.compareId,
-                        tab: storeState.tab,
-                        filter: storeState.filter,
-                        sort: storeState.sort,
-                        securityNotice: storeState.securityNotice,
-                        storageHydrated: storeState.storageHydrated,
-                        error: storeState.error,
-                      },
-                      null,
-                      2,
-                    )}
-                  </pre>
-                </div>
-              )}
+              {activeTab === 'indexeddb' && <IndexedDbTab diag={diag} onPurge={handlePurgeIndexedDb} />}
+              {activeTab === 'localstorage' && <LocalStorageTab diag={diag} onClear={handleClearLocalStorage} />}
+              {activeTab === 'worker' && <WorkerTab diag={diag} />}
+              {activeTab === 'store' && <StoreTab />}
             </div>
 
             {/* Footer */}
@@ -407,7 +218,12 @@ export function DevToolsModal() {
             clearAll()
             await refreshDiagnostics()
           } else if (confirmAction === 'clearLocalStorage') {
-            localStorage.clear()
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+              const key = localStorage.key(i)
+              if (key && key.startsWith('analysor-')) {
+                localStorage.removeItem(key)
+              }
+            }
             refreshDiagnostics()
           }
           setConfirmAction(null)

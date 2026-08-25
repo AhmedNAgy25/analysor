@@ -1,0 +1,123 @@
+import { create } from 'zustand'
+import type { StoreState, HarFile, Tab } from './types'
+import { createFileSlice } from './slices/fileSlice'
+import { createUISlice } from './slices/uiSlice'
+import { createFilterSlice } from './slices/filterSlice'
+import type { FilterState } from '../lib/stats'
+import type { SortKey } from '../lib/requests'
+
+export const useStore = create<StoreState>()((...a) => ({
+  ...createFileSlice(...a),
+  ...createUISlice(...a),
+  ...createFilterSlice(...a),
+}))
+
+export function completeTour() {
+  useStore.getState().completeTour()
+}
+
+export function useActiveHar(): HarFile | null {
+  return useStore((s) => s.files.find((f) => f.id === s.activeId) ?? null)
+}
+
+export function useCompareHar(): HarFile | null {
+  return useStore((s) => (s.compareId ? s.files.find((f) => f.id === s.compareId) ?? null : null))
+}
+
+export function loadFiles(files: FileList | File[]) {
+  return useStore.getState().loadFiles(files)
+}
+
+export function removeFile(id: string) {
+  useStore.getState().removeFile(id)
+}
+
+export function clearAll() {
+  useStore.getState().clearAll()
+}
+
+export function setActive(id: string) {
+  useStore.getState().setActive(id)
+}
+
+export function setCompare(id: string | null) {
+  useStore.getState().setCompare(id)
+}
+
+export function toggleCompare(id: string) {
+  useStore.getState().toggleCompare(id)
+}
+
+export function setTab(tab: Tab) {
+  useStore.getState().setTab(tab)
+}
+
+export function selectEntry(index: number) {
+  useStore.getState().selectEntry(index)
+}
+
+export function selectEntryInFile(fileId: string, index: number) {
+  useStore.getState().selectEntryInFile(fileId, index)
+}
+
+export function setFilter(filter: FilterState) {
+  useStore.getState().setFilter(filter)
+}
+
+export function jumpToFilter(partial: Partial<FilterState>) {
+  useStore.getState().jumpToFilter(partial)
+}
+
+export function setSort(key: SortKey, dir: 1 | -1) {
+  useStore.getState().setSort(key, dir)
+}
+
+export function toggleExpand(index: number) {
+  useStore.getState().toggleExpand(index)
+}
+
+export function openEntry(index: number) {
+  useStore.getState().openEntry(index)
+}
+
+export function collapseAll() {
+  useStore.getState().collapseAll()
+}
+
+export function setHoveredEntry(index: number | null) {
+  useStore.getState().setHoveredEntry(index)
+}
+
+export function setCursor(index: number | null) {
+  useStore.getState().setCursor(index)
+}
+
+export function clearPendingSelect() {
+  useStore.getState().clearPendingSelect()
+}
+
+export function clearError() {
+  useStore.getState().clearError()
+}
+
+export function dismissSecurityNotice() {
+  useStore.getState().dismissSecurityNotice()
+}
+
+export function sanitizeFile(fileId: string, options?: { inPlace?: boolean; download?: boolean }) {
+  return useStore.getState().sanitizeFile(fileId, options)
+}
+
+export function setVisibleColumns(cols: string[]) {
+  useStore.getState().setVisibleColumns(cols)
+}
+
+export function setColumnWidth(id: string, width: number) {
+  useStore.getState().setColumnWidth(id, width)
+}
+
+export function resetColumns() {
+  useStore.getState().resetColumns()
+}
+
+export * from './types'

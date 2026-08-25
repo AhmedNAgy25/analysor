@@ -96,7 +96,7 @@ export async function getSystemDiagnostics(): Promise<SystemDiagnostics> {
     try {
       for (let i = 0; i < window.localStorage.length; i++) {
         const key = window.localStorage.key(i)
-        if (key) {
+        if (key && key.startsWith('analysor-')) {
           const value = window.localStorage.getItem(key) || ''
           const sizeBytes = (key.length + value.length) * 2
           lsItems.push({ key, value, sizeBytes })

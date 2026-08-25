@@ -5,7 +5,10 @@ import { formatClock } from '../../../lib/format'
 import { cx } from '../../../lib/cx'
 import { CopyButton, MethodBadge, StatusBadge } from '../../shared/ui'
 import { BodyViewer } from './BodyViewer'
-import { CacheTab, OverviewTab, RequestTab, ResponseTab } from './EntryDetailTabs'
+import { OverviewTab } from './tabs/OverviewTab'
+import { RequestTab } from './tabs/RequestTab'
+import { ResponseTab } from './tabs/ResponseTab'
+import { CacheTab } from './tabs/CacheTab'
 
 type TabId = 'overview' | 'request' | 'response' | 'body' | 'cache'
 
