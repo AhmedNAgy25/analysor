@@ -9,8 +9,9 @@ import { PresetPills } from './filter/PresetPills'
 import { SelectFilters } from './filter/SelectFilters'
 import { NumericFilters } from './filter/NumericFilters'
 import { ToggleFilters } from './filter/ToggleFilters'
+import { memo } from 'react'
 
-export function FilterBar({
+export const FilterBar = memo(function FilterBar({
   entries,
   filter,
   onChange,
@@ -89,3 +90,4 @@ export function FilterBar({
     </div>
   )
 }
+)

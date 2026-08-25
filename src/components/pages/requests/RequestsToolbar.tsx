@@ -1,5 +1,6 @@
 import type { NormalizedEntry } from '../../../lib/har'
 import { exportCsv, exportJson } from '../../../lib/export'
+import { memo } from 'react'
 import { useStore, setSort } from '../../../store'
 import { Select } from '../../shared/Select'
 
@@ -12,7 +13,7 @@ const SORT_OPTIONS = [
   { value: 'status_asc', label: 'Status (lowest)' },
 ]
 
-export function RequestsToolbar({
+export const RequestsToolbar = memo(function RequestsToolbar({
   entries,
   fileName,
   expandedCount,
@@ -69,4 +70,4 @@ export function RequestsToolbar({
       )}
     </div>
   )
-}
+})

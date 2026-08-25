@@ -63,22 +63,7 @@ export function useKeyboardShortcuts({
       if (e.key === '3') useStore.getState().setTab('waterfall')
       if (e.key === '4') useStore.getState().setTab('diff')
 
-      const { tab, activeId, files, cursor, setCursor } = useStore.getState()
-      const activeHar = files.find((f) => f.id === activeId)
-
-      if (tab === 'requests' && activeHar) {
-        const maxIndex = activeHar.har.entries.length - 1
-        const current = cursor ?? 0
-        if (e.key === 'j' || e.key === 'ArrowDown') {
-          e.preventDefault()
-          const next = Math.min(maxIndex, current + 1)
-          setCursor(next)
-        } else if (e.key === 'k' || e.key === 'ArrowUp') {
-          e.preventDefault()
-          const prev = Math.max(0, current - 1)
-          setCursor(prev)
-        }
-      }
+      // Cursor navigation is handled by useRequestShortcuts in RequestsView
     }
 
     window.addEventListener('keydown', onKey)

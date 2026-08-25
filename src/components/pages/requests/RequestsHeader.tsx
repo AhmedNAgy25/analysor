@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { SortKey } from '../../../lib/requests'
 import { COLUMNS } from '../../../lib/columns'
 import { cx } from '../../../lib/cx'
@@ -44,7 +45,7 @@ function ColumnResizer({ id, minWidth, defaultWidth }: { id: string; minWidth: n
   )
 }
 
-export function RequestsHeader({
+export const RequestsHeader = memo(function RequestsHeader({
   sortKey,
   sortDir,
   onToggleSort,
@@ -114,4 +115,4 @@ export function RequestsHeader({
       </div>
     </div>
   )
-}
+})

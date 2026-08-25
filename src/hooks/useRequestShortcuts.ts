@@ -32,15 +32,15 @@ export function useRequestShortcuts(
         return
       }
       if (!sorted.length) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'j' || e.key === 'k') {
         e.preventDefault()
         const cur = cursor !== null ? indexOfEntry.get(cursor) : null
         if (cur === undefined || cur === null) {
           setCursor(sorted[0].index)
           return
         }
-        const next =
-          e.key === 'ArrowDown' ? Math.min(cur + 1, sorted.length - 1) : Math.max(cur - 1, 0)
+        const isDown = e.key === 'ArrowDown' || e.key === 'j'
+        const next = isDown ? Math.min(cur + 1, sorted.length - 1) : Math.max(cur - 1, 0)
         setCursor(sorted[next].index)
       } else if (e.key === 'Enter' && cursor !== null) {
         openEntry(cursor)

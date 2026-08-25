@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { buildGridTemplate } from '../../../lib/columns'
 import { DEFAULT_FILTER, filterEntries } from '../../../lib/stats'
@@ -88,6 +88,10 @@ export function RequestsView() {
     virtualizer.scrollToIndex(pos, { align: 'auto' })
   }, [cursor, indexOfEntry, virtualizer])
 
+  const toggleSort = useCallback((key: SortKey) => {
+    setSort(key, sort.key === key && sort.dir === 1 ? -1 : 1)
+  }, [sort.key, sort.dir])
+
   useRequestShortcuts(sorted, indexOfEntry)
 
   if (!active) {
@@ -97,9 +101,6 @@ export function RequestsView() {
       </Empty>
     )
   }
-
-  const toggleSort = (key: SortKey) =>
-    setSort(key, sort.key === key && sort.dir === 1 ? -1 : 1)
 
   return (
     <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" className="flex h-full min-h-0 flex-col">
