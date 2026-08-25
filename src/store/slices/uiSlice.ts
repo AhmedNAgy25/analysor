@@ -16,8 +16,8 @@ export const createUISlice: StateCreator<StoreState, [], [], UIState & UIActions
       visibleColumns: prefs.visibleColumns,
       columnWidths: prefs.columnWidths,
       tourCompleted: prefs.tourCompleted,
+      sort: { key: prefs.sortKey as any, dir: prefs.sortDir as 1 | -1 },
     })
-    get().setSort(prefs.sortKey as any, prefs.sortDir as 1 | -1)
   },
 
   setTab(tab: Tab) {

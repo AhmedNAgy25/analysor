@@ -56,14 +56,14 @@ export function redactHarDoc(rawHar: HarDoc): HarDoc {
       const mime = entry.request.postData.mimeType || ''
       const text = entry.request.postData.text
 
-      if (mime.includes('x-www-form-urlencoded') || text.includes('&') && text.includes('=')) {
-        entry.request.postData.text = redactFormUrlEncoded(text)
-      } else {
-        try {
-          const bodyObj = JSON.parse(text) as Record<string, unknown>
-          redactObject(bodyObj)
-          entry.request.postData.text = JSON.stringify(bodyObj, null, 2)
-        } catch {
+      try {
+        const bodyObj = JSON.parse(text) as Record<string, unknown>
+        redactObject(bodyObj)
+        entry.request.postData.text = JSON.stringify(bodyObj, null, 2)
+      } catch {
+        if (mime.includes('x-www-form-urlencoded') || (text.includes('&') && text.includes('='))) {
+          entry.request.postData.text = redactFormUrlEncoded(text)
+        } else {
           // Regex fallback
           entry.request.postData.text = text.replace(
             /("(?:password|secret|token|accessToken|client_secret|privateKey)"\s*:\s*")[^"]+"/gi,

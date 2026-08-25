@@ -11,16 +11,21 @@ export function useRequestShortcuts(
   sorted: NormalizedEntry[],
   indexOfEntry: Map<number, number>
 ) {
-  const cursor = useStore((s) => s.cursor)
-  const expanded = useStore((s) => s.expanded)
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Do not apply shortcuts if a modal is open
+      if (document.querySelector('[role="dialog"]')) return
+
       const tag = (document.activeElement as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
         if (e.key === 'Escape') (document.activeElement as HTMLElement)?.blur()
         return
       }
+
+      const state = useStore.getState()
+      const cursor = state.cursor
+      const expanded = state.expanded
+
       if (e.key === 'Escape') {
         if (expanded.size) collapseAll()
         else setCursor(null)
@@ -43,5 +48,5 @@ export function useRequestShortcuts(
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sorted, indexOfEntry, cursor, expanded])
+  }, [sorted, indexOfEntry])
 }
