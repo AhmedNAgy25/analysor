@@ -1,24 +1,58 @@
-# Analysor
+<div align="center">
+  <h1>Analysor</h1>
+  <p><strong>A fast, offline-first viewer for HAR (HTTP Archive) files.</strong></p>
 
-A fast, offline-first viewer for [HAR (HTTP Archive)](https://en.wikipedia.org/wiki/HAR_(file_format)) files. Load one or more captures and inspect requests, timings, and traffic patterns without uploading anything anywhere.
+  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+  [![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
+  [![Vite](https://img.shields.io/badge/Vite-8-blue.svg)](https://vitejs.dev/)
+  [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-blue.svg)](https://tailwindcss.com/)
+  
+  <p>
+    Load one or more captures and inspect requests, timings, and traffic patterns without uploading anything anywhere.
+  </p>
+</div>
 
-## Features
+---
 
-- **Drag & drop** one or more `.har` files (or use the Upload button) — everything stays in your browser
-- **Summary view** — request/byte/latency metrics, status/method/domain/resource-type breakouts, slowest/largest/failed request lists
-- **Requests view** — virtualized table with search (URL, headers, query, body), status/method/type/domain filters, sorting, and CSV/JSON export
-- **Entry inspector** — per-request timings bar, headers, cookies, query string, POST data, response body (JSON tree, raw, or image), curl export, cache & initiator info
-- **Waterfall view** — sequential phase timing bars with zoom and fit-to-capture
-- **Compare** — load two HARs and compare headline metrics side by side
+## ✨ Features
 
-## Getting started
+- **🛡️ 100% Offline-First:** Drag & drop one or more `.har` files (or use the Upload button) — everything stays directly in your browser. No data ever hits a server.
+- **📊 Summary View:** Request/byte/latency metrics, status/method/domain/resource-type breakouts, and fastest/slowest/largest/failed request analysis.
+- **🔍 Advanced Requests View:** Fully virtualized table with search (URL, headers, query, body), rich status/method/type/domain filtering, sorting, and CSV/JSON export.
+- **🔬 Deep Entry Inspector:** Per-request timings bar, headers, cookies, query string, POST data, response body (JSON tree, raw, or image), curl export, cache & initiator info.
+- **🌊 Waterfall View:** Sequential phase timing bars with zoom, pan, and fit-to-capture scaling.
+- **⚖️ Side-by-Side Compare:** Load two HAR captures and contrast their headline metrics simultaneously.
+- **🌗 Beautiful Theming:** Gorgeous Light & Dark modes, strictly built using HSL color tokens (Zero-Hex constraint) for seamless aesthetics.
+- **⌨️ Keyboard Navigation:** Vim-style (`j`/`k`) and arrow key navigation, global shortcuts (`?`), and a robust Command Palette (`Cmd/Ctrl + K`).
 
-```bash
-npm install
-npm run dev      # start the dev server
-```
+## 🚀 Getting Started
 
-## Scripts
+To get a local copy up and running, follow these simple steps.
+
+### Prerequisites
+- Node.js (v20+ recommended)
+- npm or pnpm
+
+### Installation
+
+1. Clone the repo
+   ```sh
+   git clone https://github.com/AhmedNAgy25/analysor.git
+   ```
+2. Navigate to the project directory
+   ```sh
+   cd analysor
+   ```
+3. Install NPM packages
+   ```sh
+   npm install
+   ```
+4. Start the development server
+   ```sh
+   npm run dev
+   ```
+
+## 🛠️ Scripts & Tooling
 
 | Command             | Description                                    |
 | ------------------- | ---------------------------------------------- |
@@ -27,28 +61,39 @@ npm run dev      # start the dev server
 | `npm run preview`   | Preview the production build                   |
 | `npm run lint`      | Lint with oxlint                               |
 | `npm run check:theme` | Check for zero raw hex values outside `index.css` |
-| `npm run verify`    | Parse every sample HAR and print stats         |
-| `npm run verify:all`| Run theme check, lint, build, unit tests, and HAR verification |
-| `npm test`          | Playwright smoke test against a running server |
-| `npm run test:unit` | Run vitest unit tests for `src/lib` logic      |
+| `npm run verify`    | Run the Playwright E2E smoke tests |
+| `npm run verify:all`| Run theme check, lint, build, unit tests, and E2E verification |
 
-## Project structure
+## 🏗️ Project Architecture
 
-```
+Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS 4**, and **Zustand**.
+HAR parsing runs asynchronously in a **Web Worker** (`src/lib/parseWorker.ts`) so large 100MB+ captures never block or freeze the main UI thread.
+
+```text
 src/
   components/
     shell/        App-level layout containers (Header, Tabs, StatusBar, DropZone)
-    shared/       Reusable UI kit — 100% props-driven, store-decoupled
+    shared/       Reusable UI kit — props-driven, store-decoupled
     pages/        Page feature view containers (summary/, requests/, detail/, waterfall/, diff/)
-  lib/            Pure logic: har normalization, stats/filtering, formatting,
-                  curl/prettify, export, waterfall math, parse worker plumbing
-  store.ts        App state (files, tabs, compare) built on zustand
-  types/har.ts    HAR 1.2 type definitions
-  theme.md        Design tokens and governance specification
-tests/            Smoke test, token enforcer script, HAR verification script, vitest unit tests
+  lib/            Pure logic: har normalization, stats/filtering, export, Web Worker parsing
+  store/          Zustand state management
+    slices/       Modular state slices (fileSlice, uiSlice, filterSlice)
+  index.css       Strict CSS variable foundation (Zero-Hex)
+tests/            Playwright smoke tests, token enforcer, and accessibility audits
 ```
 
-## Stack
+## 🤝 Contributing
 
-React 19, TypeScript, Vite, Tailwind CSS 4, zustand, @tanstack/react-virtual.
-HAR parsing runs in a Web Worker (`src/lib/parseWorker.ts`) so large captures don't block the UI.
+Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+
+Please see our [CONTRIBUTING.md](./CONTRIBUTING.md) for detailed guidelines on architectural constraints (like Single Responsibility and Zero-Hex).
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
