@@ -30,10 +30,10 @@ export function UploadButton({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={disabled}
-        className={`flex items-center gap-1 rounded border border-border bg-surface-2 px-2 py-1 text-[11px] font-medium hover:bg-surface-3 transition-colors disabled:opacity-50 ${className}`}
+        className={`inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-surface-2 px-2.5 text-[11px] font-medium text-text-dim hover:bg-surface-3 hover:text-text hover:border-border-2 transition-colors disabled:opacity-50 ${className}`}
       >
-        <Icon name="upload" className="w-3 h-3" />
-        {label}
+        <Icon name="upload" className="w-3 h-3 shrink-0" />
+        <span className="leading-none">{label}</span>
       </button>
     </>
   )

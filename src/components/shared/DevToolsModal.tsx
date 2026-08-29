@@ -61,11 +61,11 @@ export function DevToolsModal() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 rounded-full border border-accent/40 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-accent shadow-xl hover:bg-surface-3 hover:border-accent cursor-pointer transition-all animate-fadeIn"
+        className="fixed bottom-4 right-4 z-40 inline-flex items-center justify-center gap-1.5 rounded-full border border-accent/40 bg-surface-2 px-3 py-1.5 text-xs font-semibold text-accent shadow-xl hover:bg-surface-3 hover:border-accent cursor-pointer transition-all animate-fadeIn"
         title="Open Developer Diagnostics Panel (VITE_ENABLE_DEVTOOLS)"
       >
-        <Wrench className="h-3.5 w-3.5 text-accent animate-pulse" />
-        <span className="font-mono text-[11px] uppercase tracking-wider">Dev Inspector</span>
+        <Wrench className="h-3.5 w-3.5 shrink-0 text-accent animate-pulse" />
+        <span className="font-mono text-[11px] uppercase tracking-wider leading-none">Dev Inspector</span>
       </button>
 
       {/* Modal Dialog */}
@@ -87,7 +87,7 @@ export function DevToolsModal() {
                 <div>
                   <h2 className="text-sm font-semibold text-text flex flex-wrap items-center gap-1 sm:gap-2">
                     Developer Diagnostics Panel
-                    <span className="rounded bg-accent/15 border border-accent/30 px-1.5 py-0.2 font-mono text-[10px] text-accent uppercase">
+                    <span className="inline-flex h-4 shrink-0 items-center justify-center rounded border border-accent/30 bg-accent/15 px-1.5 font-mono text-[10px] font-semibold leading-none tracking-wide text-accent uppercase select-none">
                       Dev Mode
                     </span>
                   </h2>

@@ -22,37 +22,41 @@ export function Header({
   const [pendingFileId, setPendingFileId] = useState<string | null>(null)
 
   return (
-    <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-1.5 shrink-0 select-none">
+    <header className="flex h-10 items-center gap-2 border-b border-border bg-surface px-3 shrink-0 select-none overflow-hidden">
       {/* Brand Header */}
-      <div className="flex items-center gap-2 pr-1">
+      <div className="flex items-center gap-2 pr-1 shrink-0">
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-accent-dim to-accent text-xs font-bold text-white shadow-sm">
           A
         </span>
         <span className="hidden sm:inline text-xs font-semibold tracking-tight text-text">Analysor</span>
       </div>
 
-      <UploadButton label={loading ? loading.name : 'Upload HAR'} disabled={!!loading} onSelect={loadFiles} />
+      <div className="flex items-center gap-1.5 shrink-0">
+        <UploadButton label={loading ? loading.name : 'Upload HAR'} disabled={!!loading} onSelect={loadFiles} />
 
-      {files.length > 1 && (
-        <button
-          type="button"
-          onClick={() => setConfirmAction('clearAll')}
-          className="btn-sm touch-target flex items-center gap-1 hover:border-err/60 hover:text-err text-text-faint"
-        >
-          <Icon name="trash" className="w-3 h-3" />
-          Clear all
-        </button>
-      )}
+        {files.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setConfirmAction('clearAll')}
+            className="btn-sm h-7 gap-1.5 px-2.5 hover:border-err/60 hover:text-err text-text-faint shrink-0"
+          >
+            <Icon name="trash" className="w-3 h-3 shrink-0" />
+            <span className="leading-none">Clear all</span>
+          </button>
+        )}
+      </div>
 
-      <div className="mx-1 h-4 w-px bg-border/60" />
+      <div className="mx-1 h-4 w-px bg-border/60 shrink-0" />
 
-      {/* Loaded Files Tabs */}
-      <FileTabs
-        onRemoveFile={(id) => {
-          setPendingFileId(id)
-          setConfirmAction('removeFile')
-        }}
-      />
+      {/* Loaded Files Tabs — flex-1 so it shrinks and scrolls, header never wraps */}
+      <div className="flex min-w-0 flex-1 items-center overflow-hidden">
+        <FileTabs
+          onRemoveFile={(id) => {
+            setPendingFileId(id)
+            setConfirmAction('removeFile')
+          }}
+        />
+      </div>
 
       {/* Tools & Shortcuts Actions */}
       <HeaderActions

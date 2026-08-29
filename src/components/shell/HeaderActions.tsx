@@ -18,10 +18,8 @@ export function HeaderActions({
   
   const files = useStore((s) => s.files)
   const activeId = useStore((s) => s.activeId)
-  const compareId = useStore((s) => s.compareId)
   
   const active = files.find((f) => f.id === activeId)
-  const compare = files.find((f) => f.id === compareId)
 
   useEffect(() => {
     setThemeMode(getStoredTheme())
@@ -79,22 +77,17 @@ export function HeaderActions({
         </button>
       )}
 
-      {/* Active Capture Quick Metrics */}
+      {/* Active Capture Quick Metrics — subtle, no yellow compare badge (compare is visible in tabs/diff) */}
       {active && (
-        <div className="hidden lg:flex items-center gap-2 pl-1 font-mono text-[10.5px]">
+        <div className="hidden lg:flex items-center gap-2 pl-1 font-mono text-[10.5px] shrink-0 whitespace-nowrap">
           {active.har.browser && (
             <span className="text-text-faint">
               {active.har.browser.name} {active.har.browser.version}
             </span>
           )}
-          <span className="text-text-dim">
+          <span className="text-text-dim tabular-nums">
             {formatBytes(active.size)} · {formatRelative(active.har.endTime - active.har.startTime)}
           </span>
-          {compare && (
-            <span className="text-warn font-semibold">
-              Compare: <span className="max-w-[100px] truncate">{compare.name}</span>
-            </span>
-          )}
         </div>
       )}
     </div>
