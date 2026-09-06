@@ -37,3 +37,13 @@ Execute directly in terminal via `npx tsx bin/analysor.ts <command>`:
    ```bash
    npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit
    ```
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for AhmedNAgy25/analysor. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context layout (`CONTEXT.md` + `docs/adr/`). See `docs/agents/domain.md`.
