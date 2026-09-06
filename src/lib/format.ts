@@ -14,6 +14,20 @@ export function formatMs(ms: number, digits = 0): string {
   return `${(ms / 1000).toFixed(2)} s`
 }
 
+export function formatDeltaBytes(bytes: number): string {
+  if (!Number.isFinite(bytes)) return '-'
+  if (bytes === 0) return '0 B'
+  const sign = bytes > 0 ? '+' : '-'
+  return `${sign}${formatBytes(Math.abs(bytes))}`
+}
+
+export function formatDeltaMs(ms: number, digits = 0): string {
+  if (!Number.isFinite(ms)) return '-'
+  if (ms === 0) return '0 ms'
+  const sign = ms > 0 ? '+' : '-'
+  return `${sign}${formatMs(Math.abs(ms), digits)}`
+}
+
 export function formatClock(ts: number): string {
   if (!ts) return '-'
   return new Date(ts).toLocaleString('en-GB', { hour12: false })

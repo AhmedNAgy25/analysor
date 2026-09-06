@@ -109,6 +109,13 @@ export interface HarInitiator {
   columnNumber?: number
 }
 
+export interface HarWebSocketMessage {
+  type: 'send' | 'receive' | string
+  time: number
+  opcode: number
+  data: string
+}
+
 export interface HarEntry {
   pageref?: string
   startedDateTime: string
@@ -125,7 +132,7 @@ export interface HarEntry {
   _resourceType?: string
   _connectionId?: string
   _servedFromCache?: boolean
-  _webSocketMessages?: unknown[]
+  _webSocketMessages?: HarWebSocketMessage[]
 }
 
 export interface HarPage {

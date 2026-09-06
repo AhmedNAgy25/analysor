@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Analysor Capture</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-card">
+    <div class="popup-header">
+      <div class="brand">
+        <div class="logo-icon">A</div>
+        <span class="brand-name">Analysor</span>
+      </div>
+      <div id="status-pill" class="status-pill idle">
+        <span class="status-dot"></span>
+        <span id="status-text">Idle</span>
+      </div>
+    </div>
+
+    <div class="metrics-panel">
+      <div class="metric">
+        <div id="req-count" class="metric-value">0</div>
+        <div class="metric-label">Requests</div>
+      </div>
+      <div class="metric">
+        <div id="size-count" class="metric-value">0 B</div>
+        <div class="metric-label">Transferred</div>
+      </div>
+    </div>
+
+    <div id="active-url" class="active-url">
+      Ready to capture current tab
+    </div>
+
+    <div class="action-buttons">
+      <button id="btn-start" class="btn btn-start">
+        <span class="btn-icon">▶</span> Start Recording
+      </button>
+      <button id="btn-stop" class="btn btn-stop hidden">
+        <span class="btn-icon">■</span> Stop & Save HAR
+      </button>
+      <button id="btn-cancel" class="btn btn-cancel hidden">
+        Cancel
+      </button>
+    </div>
+
+    <div class="popup-footer">
+      <span>Auto-downloads to your Downloads folder</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

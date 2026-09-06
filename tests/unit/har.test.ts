@@ -69,4 +69,29 @@ describe('parseHar', () => {
   it('throws on missing log.entries', () => {
     expect(() => parseHar('{"log":{}}', 'a.har', 100)).toThrow(/not a valid HAR/)
   })
+
+  it('normalizes _webSocketMessages when present', () => {
+    const wsMessages = [
+      { type: 'send', time: 1710000000.1, opcode: 1, data: '{"event":"subscribe"}' },
+      { type: 'receive', time: 1710000000.2, opcode: 1, data: '{"event":"subscribed"}' },
+    ]
+    const raw = entry({
+      response: { ...(entry().response as object), status: 101, statusText: 'Switching Protocols' },
+      _resourceType: 'websocket',
+      _webSocketMessages: wsMessages,
+    })
+    const har = parseHar(
+      JSON.stringify({
+        log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] },
+      }),
+      'ws.har',
+      200,
+    )
+    expect(har.entries[0].status).toBe(101)
+    expect(har.entries[0].resourceType).toBe('websocket')
+    expect(har.entries[0].webSocketMessages).toHaveLength(2)
+    expect(har.entries[0].webSocketMessages?.[0].type).toBe('send')
+    expect(har.entries[0].webSocketMessages?.[0].data).toBe('{"event":"subscribe"}')
+    expect(har.entries[0].webSocketMessages?.[1].type).toBe('receive')
+  })
 })

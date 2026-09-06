@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import type { NormalizedEntry } from '../../../lib/har'
+import type { RoiTarget } from '../../../lib/roi'
 import { formatBytes, formatMs } from '../../../lib/format'
 import { cx } from '../../../lib/cx'
 import { typeColor, statusColor } from '../../../lib/colors'
@@ -10,6 +11,7 @@ const ANIM_MS = 200
 
 interface RequestCardProps {
   e: NormalizedEntry
+  roiTarget?: RoiTarget
   isExpanded: boolean
   isHovered: boolean
   isCursor: boolean
@@ -20,6 +22,7 @@ interface RequestCardProps {
 
 export const RequestCard = memo(function RequestCard({
   e,
+  roiTarget,
   isExpanded,
   isHovered,
   isCursor,
@@ -83,6 +86,21 @@ export const RequestCard = memo(function RequestCard({
             <span className="text-text-faint">{e.url.host}</span>
             {e.url.pathname}
           </span>
+          {roiTarget && (
+            <span
+              className={cx(
+                'ml-1 inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-mono font-bold shrink-0 border',
+                roiTarget.roiScore >= 80
+                  ? 'bg-err/15 text-err border-err/30'
+                  : roiTarget.roiScore >= 50
+                    ? 'bg-warn/15 text-warn border-warn/30'
+                    : 'bg-ok/15 text-ok border-ok/30',
+              )}
+              title={`ROI Score: ${roiTarget.roiScore}/100 — ${roiTarget.category}`}
+            >
+              ROI {roiTarget.roiScore}
+            </span>
+          )}
         </div>
       </div>
       

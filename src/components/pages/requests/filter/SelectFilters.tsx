@@ -29,9 +29,10 @@ interface SelectFiltersProps {
   entries: NormalizedEntry[]
   filter: FilterState
   onChange: (f: FilterState) => void
+  pages?: { id: string; title: string }[]
 }
 
-export function SelectFilters({ entries, filter, onChange }: SelectFiltersProps) {
+export function SelectFilters({ entries, filter, onChange, pages }: SelectFiltersProps) {
   const domains = useMemo(() => [...new Set(entries.map((e) => e.url.host))].sort(), [entries])
   const methods = useMemo(() => [...new Set(entries.map((e) => e.method))].sort(), [entries])
   const types = useMemo(
@@ -50,9 +51,23 @@ export function SelectFilters({ entries, filter, onChange }: SelectFiltersProps)
     () => initiators.map((i) => ({ value: i, label: i })),
     [initiators],
   )
+  const pageOptions = useMemo(
+    () => (pages ?? []).map((p) => ({ value: p.id, label: p.title || p.id })),
+    [pages],
+  )
 
   return (
     <>
+      {pages && pages.length > 1 && (
+        <Select
+          value={filter.pageRef}
+          onChange={(pageRef) => onChange({ ...filter, pageRef })}
+          options={pageOptions}
+          placeholder="All pages"
+          aria-label="Filter by page"
+          className="w-[130px]"
+        />
+      )}
       <Select
         value={filter.status}
         onChange={(status) => onChange({ ...filter, status })}

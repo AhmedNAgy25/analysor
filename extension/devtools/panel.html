@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Analysor DevTools Panel</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="panel-container">
+    <div class="panel-toolbar">
+      <div class="toolbar-brand">
+        <span class="logo">A</span>
+        <span class="title">Analysor Network Capture</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <button id="btn-record" class="btn btn-record">
+          <span class="record-dot"></span> Record
+        </button>
+        <button id="btn-export" class="btn btn-export" disabled>
+          Export HAR
+        </button>
+        <button id="btn-clear" class="btn btn-clear">
+          Clear
+        </button>
+      </div>
+
+      <div class="toolbar-stats">
+        <span id="stat-count" class="stat-badge">0 requests</span>
+      </div>
+    </div>
+
+    <div class="panel-content">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">⚡</div>
+        <h3>Ready to Capture Network Activity</h3>
+        <p>Click <strong>Record</strong> and browse the page to capture complete network requests, timing bars, and headers.</p>
+      </div>
+
+      <div id="request-list" class="request-list hidden">
+        <div class="table-header">
+          <span class="col-status">Status</span>
+          <span class="col-method">Method</span>
+          <span class="col-url">URL</span>
+          <span class="col-time">Time</span>
+          <span class="col-size">Size</span>
+        </div>
+        <div id="table-rows" class="table-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

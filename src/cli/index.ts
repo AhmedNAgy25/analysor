@@ -1,0 +1,92 @@
+import { bold, red } from './formatters'
+
+export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const [cmd, ...args] = argv
+
+  switch (cmd) {
+    case 'import': {
+      const { run } = await import('./commands/import')
+      await run(args)
+      break
+    }
+    case 'list':
+    case 'ls': {
+      const { run } = await import('./commands/list')
+      await run(args)
+      break
+    }
+    case 'summary': {
+      const { run } = await import('./commands/summary')
+      await run(args)
+      break
+    }
+    case 'roi': {
+      const { run } = await import('./commands/roi')
+      await run(args)
+      break
+    }
+    case 'diff': {
+      const { run } = await import('./commands/diff')
+      await run(args)
+      break
+    }
+    case 'scan': {
+      const { run } = await import('./commands/scan')
+      await run(args)
+      break
+    }
+    case 'view': {
+      const { run } = await import('./commands/view')
+      await run(args)
+      break
+    }
+    case 'delete':
+    case 'rm': {
+      const { run } = await import('./commands/delete')
+      await run(args)
+      break
+    }
+    case 'tag':
+    case 'untag': {
+      const { run } = await import('./commands/tag')
+      await run(args)
+      break
+    }
+    case 'prune': {
+      const { run } = await import('./commands/prune')
+      await run(args)
+      break
+    }
+    case 'mcp': {
+      const { runServer } = await import('../mcp/server')
+      await runServer()
+      break
+    }
+    case 'version':
+    case '-v':
+    case '--version': {
+      console.log('analysor v1.0.0')
+      break
+    }
+    case 'help':
+    case '-h':
+    case '--help':
+    case undefined: {
+      const { run } = await import('./commands/help')
+      await run()
+      break
+    }
+    default: {
+      console.error(`\n  ${red('Error:')} Unknown command ${bold(cmd)}`)
+      console.error(`  Run ${bold('analysor help')} for a list of available commands.\n`)
+      process.exit(1)
+    }
+  }
+}
+
+if (process.argv[1]?.endsWith('index.ts') || process.argv[1]?.endsWith('index.js')) {
+  main().catch((err) => {
+    console.error(`\n  ${red('Fatal error:')} ${err instanceof Error ? err.message : String(err)}\n`)
+    process.exit(1)
+  })
+}

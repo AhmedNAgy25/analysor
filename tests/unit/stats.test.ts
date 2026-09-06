@@ -90,4 +90,30 @@ describe('filterEntries', () => {
     expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, protocol: 'h2' })).toHaveLength(1)
     expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, cacheStatus: '304' })).toHaveLength(1)
   })
+
+  it('filters entries by pageRef across multi-page captures', () => {
+    const multiPageHar = parseHar(
+      JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 'c', version: '1' },
+          pages: [
+            { id: 'page_1', title: 'Step 1: Login', startedDateTime: '2024-01-01T00:00:00.000Z' },
+            { id: 'page_2', title: 'Step 2: Dashboard', startedDateTime: '2024-01-01T00:01:00.000Z' },
+          ],
+          entries: [
+            entry(200, { pageref: 'page_1', request: { method: 'POST', url: 'https://example.com/api/login', httpVersion: 'HTTP/2', headers: [], queryString: [], cookies: [], headersSize: 0, bodySize: 0 } }),
+            entry(200, { pageref: 'page_2', request: { method: 'GET', url: 'https://example.com/api/user', httpVersion: 'HTTP/2', headers: [], queryString: [], cookies: [], headersSize: 0, bodySize: 0 } }),
+            entry(200, { pageref: 'page_2', request: { method: 'GET', url: 'https://example.com/api/dashboard', httpVersion: 'HTTP/2', headers: [], queryString: [], cookies: [], headersSize: 0, bodySize: 0 } }),
+          ],
+        },
+      }),
+      'multipage.har',
+      200,
+    )
+    expect(filterEntries(multiPageHar.entries, { ...DEFAULT_FILTER, pageRef: 'page_1' })).toHaveLength(1)
+    expect(filterEntries(multiPageHar.entries, { ...DEFAULT_FILTER, pageRef: 'page_2' })).toHaveLength(2)
+    expect(filterEntries(multiPageHar.entries, DEFAULT_FILTER)).toHaveLength(3)
+  })
 })
+

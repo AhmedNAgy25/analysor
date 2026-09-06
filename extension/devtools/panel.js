@@ -1,0 +1,89 @@
+// Analysor DevTools Panel Controller
+let recording = false
+let capturedCount = 0
+
+const btnRecord = document.getElementById('btn-record')
+const btnExport = document.getElementById('btn-export')
+const btnClear = document.getElementById('btn-clear')
+const statCount = document.getElementById('stat-count')
+const emptyState = document.getElementById('empty-state')
+const requestList = document.getElementById('request-list')
+const tableRows = document.getElementById('table-rows')
+
+function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB']
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
+  return `${(bytes / 1024 ** i).toFixed(1)} ${units[i]}`
+}
+
+function handleRequestFinished(request) {
+  if (!recording) return
+
+  capturedCount++
+  statCount.textContent = `${capturedCount} requests`
+  btnExport.disabled = false
+
+  emptyState.classList.add('hidden')
+  requestList.classList.remove('hidden')
+
+  const row = document.createElement('div')
+  row.className = 'table-row'
+
+  const status = request.response?.status || 0
+  let statusClass = 'status-ok'
+  if (status >= 400) statusClass = 'status-err'
+  else if (status >= 300) statusClass = 'status-warn'
+
+  const time = Math.round(request.time || 0)
+  const size = formatBytes(request.response?.bodySize || request.response?._transferSize || 0)
+
+  row.innerHTML = `
+    <span class="${statusClass}">${status || 'ERR'}</span>
+    <span>${request.request?.method || 'GET'}</span>
+    <span class="col-url" title="${request.request?.url || ''}">${request.request?.url || ''}</span>
+    <span>${time} ms</span>
+    <span>${size}</span>
+  `
+
+  tableRows.appendChild(row)
+  row.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+btnRecord.addEventListener('click', () => {
+  if (!recording) {
+    recording = true
+    btnRecord.classList.add('recording')
+    btnRecord.innerHTML = '<span class="record-dot"></span> Stop'
+    chrome.devtools.network.onRequestFinished.addListener(handleRequestFinished)
+  } else {
+    recording = false
+    btnRecord.classList.remove('recording')
+    btnRecord.innerHTML = '<span class="record-dot"></span> Record'
+    chrome.devtools.network.onRequestFinished.removeListener(handleRequestFinished)
+  }
+})
+
+btnExport.addEventListener('click', () => {
+  chrome.devtools.network.getHAR((harLog) => {
+    const harDoc = { log: harLog }
+    const jsonStr = JSON.stringify(harDoc, null, 2)
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
+    const filename = `analysor-devtools-${timestamp}.har`
+
+    chrome.runtime.sendMessage({
+      action: 'downloadHar',
+      data: jsonStr,
+      filename,
+    })
+  })
+})
+
+btnClear.addEventListener('click', () => {
+  capturedCount = 0
+  statCount.textContent = '0 requests'
+  tableRows.innerHTML = ''
+  btnExport.disabled = true
+  requestList.classList.add('hidden')
+  emptyState.classList.remove('hidden')
+})

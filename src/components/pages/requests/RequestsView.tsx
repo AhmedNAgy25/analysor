@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { buildGridTemplate } from '../../../lib/columns'
 import { DEFAULT_FILTER, filterEntries } from '../../../lib/stats'
 import { sortEntries, type SortKey } from '../../../lib/requests'
+import { computeRoi } from '../../../lib/roi'
 import {
   clearPendingSelect,
   collapseAll,
@@ -33,6 +34,7 @@ export function RequestsView() {
   const pendingSelect = useStore((s) => s.pendingSelect)
   const filter = useStore((s) => s.filter)
   const sort = useStore((s) => s.sort)
+  const roiMode = useStore((s) => s.roiMode)
   const expanded = useStore((s) => s.expanded)
   const hoveredEntry = useStore((s) => s.hoveredEntry)
   const cursor = useStore((s) => s.cursor)
@@ -41,14 +43,30 @@ export function RequestsView() {
   const gridTemplate = useMemo(() => buildGridTemplate(visibleColumns, columnWidths), [visibleColumns, columnWidths])
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  const roiAnalysis = useMemo(
+    () => (active && roiMode ? computeRoi(active.har) : null),
+    [active, roiMode],
+  )
+  const roiMap = useMemo(() => {
+    if (!roiAnalysis) return null
+    return new Map(roiAnalysis.topRoiTargets.map((t) => [t.entryIndex, t]))
+  }, [roiAnalysis])
+
   const filtered = useMemo(
     () => (active ? filterEntries(active.har.entries, filter) : []),
     [active, filter],
   )
-  const sorted = useMemo(
-    () => sortEntries(filtered, sort.key, sort.dir),
-    [filtered, sort],
-  )
+  const sorted = useMemo(() => {
+    if (roiMode && roiMap) {
+      return [...filtered].sort((a, b) => {
+        const scoreA = roiMap.get(a.index)?.roiScore ?? -1
+        const scoreB = roiMap.get(b.index)?.roiScore ?? -1
+        if (scoreB !== scoreA) return scoreB - scoreA
+        return b.time - a.time
+      })
+    }
+    return sortEntries(filtered, sort.key, sort.dir)
+  }, [filtered, sort, roiMode, roiMap])
   const indexOfEntry = useMemo(
     () => new Map(sorted.map((e, i) => [e.index, i])),
     [sorted],
@@ -144,6 +162,7 @@ export function RequestsView() {
                   <div className="hidden md:block">
                     <RequestsRow
                       e={e}
+                      roiTarget={roiMap?.get(e.index)}
                       isExpanded={expanded.has(e.index)}
                       isHovered={hoveredEntry === e.index}
                       isCursor={cursor === e.index}
@@ -157,6 +176,7 @@ export function RequestsView() {
                   <div className="block md:hidden">
                     <RequestCard
                       e={e}
+                      roiTarget={roiMap?.get(e.index)}
                       isExpanded={expanded.has(e.index)}
                       isHovered={hoveredEntry === e.index}
                       isCursor={cursor === e.index}

@@ -5,6 +5,7 @@ import type {
   HarHeader,
   HarQueryString,
   HarTimings,
+  HarWebSocketMessage,
 } from '../types/har'
 import { splitUrl, type UrlParts } from './url'
 import { guessResourceType } from './mime'
@@ -46,6 +47,7 @@ export interface NormalizedEntry {
   redirectURL: string
   encoding: string
   initiatorUrl: string
+  webSocketMessages?: HarWebSocketMessage[]
 }
 
 export interface NormalizedHar {
@@ -178,6 +180,9 @@ export function parseHar(rawText: string, fileName: string, fileSize: number): N
       redirectURL: toStr(response.redirectURL),
       encoding: toStr(content.encoding),
       initiatorUrl: toStr(initiator?.url),
+      webSocketMessages: Array.isArray(rawEntry._webSocketMessages)
+        ? (rawEntry._webSocketMessages as HarWebSocketMessage[])
+        : undefined,
     }
   })
 

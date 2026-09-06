@@ -19,6 +19,7 @@ import { clearError, dismissSecurityNotice, useActiveHar, useStore } from './sto
 import { Icon } from './components/shared/ui'
 import { useHashRouter } from './hooks/useHashRouter'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useAutoLoadArchive } from './hooks/useAutoLoad'
 
 function App() {
   const files = useStore((s) => s.files)
@@ -37,6 +38,7 @@ function App() {
   }, [])
 
   useHashRouter()
+  useAutoLoadArchive()
   useKeyboardShortcuts({
     onOpenCommandPalette: () => setShowCommandPalette(true),
     onOpenShortcutsModal: () => setShowShortcutsModal(true),

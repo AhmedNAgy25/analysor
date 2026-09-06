@@ -18,12 +18,36 @@ interface PresetPillsProps {
   onChange: (f: FilterState) => void
   resultCount: number
   totalCount: number
+  roiMode?: boolean
+  onToggleRoi?: () => void
 }
 
-export function PresetPills({ filter, onChange, resultCount, totalCount }: PresetPillsProps) {
+export function PresetPills({
+  filter,
+  onChange,
+  resultCount,
+  totalCount,
+  roiMode,
+  onToggleRoi,
+}: PresetPillsProps) {
   return (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+        {onToggleRoi && (
+          <button
+            type="button"
+            onClick={onToggleRoi}
+            className={cx(
+              'h-6 rounded px-2 text-[11px] font-semibold transition-colors select-none whitespace-nowrap cursor-pointer flex items-center gap-1',
+              roiMode
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm'
+                : 'bg-surface-2 text-text-dim hover:bg-surface-3 hover:text-text border border-transparent',
+            )}
+            title="Hunt big bottleneck requests (ROI Mode)"
+          >
+            <span>⚡</span> High ROI
+          </button>
+        )}
         {CATEGORY_PRESETS.map((preset) => {
           const isActive = filter.type.toLowerCase() === preset.id.toLowerCase()
           return (

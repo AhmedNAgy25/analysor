@@ -32,3 +32,9 @@ dist-ssr
 plans/
 opencode/
 .opencode/
+
+# Analysor local archives
+.analysor/*
+!.analysor/archives/
+.analysor/archives/*
+!.analysor/archives/.gitkeep

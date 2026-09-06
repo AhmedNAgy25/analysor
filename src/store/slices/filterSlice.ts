@@ -7,6 +7,7 @@ import type { SortKey } from '../../lib/requests'
 export const createFilterSlice: StateCreator<StoreState, [], [], FilterStateData & FilterActions> = (set, get) => ({
   filter: DEFAULT_FILTER,
   sort: { key: 'index', dir: 1 },
+  roiMode: false,
   expanded: new Set(),
   hoveredEntry: null,
   cursor: null,
@@ -14,6 +15,10 @@ export const createFilterSlice: StateCreator<StoreState, [], [], FilterStateData
 
   setFilter(filter: FilterState) {
     set({ filter })
+  },
+
+  setRoiMode(roiMode: boolean) {
+    set({ roiMode })
   },
 
   jumpToFilter(partial: Partial<FilterState>) {

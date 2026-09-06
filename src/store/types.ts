@@ -66,6 +66,7 @@ export interface UIActions {
 export interface FilterStateData {
   filter: FilterState
   sort: SortState
+  roiMode: boolean
   expanded: Set<number>
   hoveredEntry: number | null
   cursor: number | null
@@ -74,6 +75,7 @@ export interface FilterStateData {
 
 export interface FilterActions {
   setFilter: (filter: FilterState) => void
+  setRoiMode: (enabled: boolean) => void
   jumpToFilter: (partial: Partial<FilterState>) => void
   setSort: (key: SortKey, dir: 1 | -1) => void
   toggleExpand: (index: number) => void

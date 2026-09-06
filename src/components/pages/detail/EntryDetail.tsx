@@ -9,19 +9,34 @@ import { OverviewTab } from './tabs/OverviewTab'
 import { RequestTab } from './tabs/RequestTab'
 import { ResponseTab } from './tabs/ResponseTab'
 import { CacheTab } from './tabs/CacheTab'
+import { WebSocketTab } from './tabs/WebSocketTab'
 
-type TabId = 'overview' | 'request' | 'response' | 'body' | 'cache'
-
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'request', label: 'Request' },
-  { id: 'response', label: 'Response' },
-  { id: 'body', label: 'Body' },
-  { id: 'cache', label: 'Cache / Initiator' },
-]
+type TabId = 'overview' | 'request' | 'response' | 'body' | 'cache' | 'ws'
 
 export function EntryDetail({ e }: { e: NormalizedEntry }) {
   const [tab, setTab] = useState<TabId>('overview')
+
+  const isWebSocket = Boolean(
+    (e.webSocketMessages && e.webSocketMessages.length > 0) ||
+      e.resourceType === 'websocket' ||
+      e.status === 101,
+  )
+
+  const tabs: { id: TabId; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'request', label: 'Request' },
+    { id: 'response', label: 'Response' },
+    { id: 'body', label: 'Body' },
+    ...(isWebSocket
+      ? [
+          {
+            id: 'ws' as const,
+            label: `Messages${e.webSocketMessages && e.webSocketMessages.length > 0 ? ` (${e.webSocketMessages.length})` : ''}`,
+          },
+        ]
+      : []),
+    { id: 'cache', label: 'Cache / Initiator' },
+  ]
 
   return (
     <div className="flex flex-col border-t border-border bg-surface">
@@ -38,7 +53,7 @@ export function EntryDetail({ e }: { e: NormalizedEntry }) {
       </div>
 
       <div className="flex items-center gap-0.5 border-b border-border/60 bg-surface-2 px-2">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -62,6 +77,7 @@ export function EntryDetail({ e }: { e: NormalizedEntry }) {
       {tab === 'request' && <RequestTab e={e} />}
       {tab === 'response' && <ResponseTab e={e} />}
       {tab === 'body' && <BodyViewer e={e} />}
+      {tab === 'ws' && <WebSocketTab e={e} />}
       {tab === 'cache' && <CacheTab e={e} />}
     </div>
   )

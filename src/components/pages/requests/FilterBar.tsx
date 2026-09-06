@@ -3,7 +3,7 @@ import type { NormalizedEntry } from '../../../lib/har'
 import type { FilterState } from '../../../lib/stats'
 import { DEFAULT_FILTER } from '../../../lib/stats'
 import { exportFilteredHar } from '../../../lib/export'
-import { useActiveHar } from '../../../store'
+import { useActiveHar, useStore } from '../../../store'
 import { Icon } from '../../shared/ui'
 import { PresetPills } from './filter/PresetPills'
 import { SelectFilters } from './filter/SelectFilters'
@@ -23,9 +23,12 @@ export const FilterBar = memo(function FilterBar({
   resultCount: number
 }) {
   const activeHar = useActiveHar()
+  const roiMode = useStore((s) => s.roiMode)
+  const setRoiMode = useStore((s) => s.setRoiMode)
 
   const hasActiveFilters =
     filter.q !== '' ||
+    filter.pageRef !== '' ||
     filter.status !== '' ||
     filter.method !== '' ||
     filter.type !== '' ||
@@ -42,7 +45,14 @@ export const FilterBar = memo(function FilterBar({
 
   return (
     <div className="flex flex-col gap-1.5 border-b border-border bg-surface px-2 py-1.5 shrink-0 select-none">
-      <PresetPills filter={filter} onChange={onChange} resultCount={resultCount} totalCount={entries.length} />
+      <PresetPills
+        filter={filter}
+        onChange={onChange}
+        resultCount={resultCount}
+        totalCount={entries.length}
+        roiMode={roiMode}
+        onToggleRoi={() => setRoiMode(!roiMode)}
+      />
 
       {/* Main Filter Controls Row */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-1.5 w-full">
@@ -60,7 +70,7 @@ export const FilterBar = memo(function FilterBar({
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide w-full pb-1 sm:pb-0 sm:w-auto sm:overflow-visible sm:flex-wrap">
-          <SelectFilters entries={entries} filter={filter} onChange={onChange} />
+          <SelectFilters entries={entries} filter={filter} onChange={onChange} pages={activeHar?.har.pages} />
           <NumericFilters filter={filter} onChange={onChange} />
           <ToggleFilters filter={filter} onChange={onChange} />
 
@@ -69,7 +79,7 @@ export const FilterBar = memo(function FilterBar({
               {activeHar && (
                 <button
                   type="button"
-                  onClick={() => exportFilteredHar(entries, activeHar.name)}
+                  onClick={() => exportFilteredHar(entries, activeHar.name, activeHar.har.pages)}
                   className="btn-sm hover:border-accent/60 hover:text-accent text-text font-semibold flex items-center gap-1 cursor-pointer"
                   title="Download filtered HAR capture"
                 >

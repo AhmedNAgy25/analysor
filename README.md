@@ -16,6 +16,10 @@
 
 ## ✨ Features
 
+- **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Cursor**, **Claude Desktop**) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
+- **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `view`, and `mcp` with `--json` support for CI/CD and scripting.
+- **🌐 Chrome Extension (Manifest V3):** Capture complete network traffic with cookies and auth headers on localhost or production with 1-click Toolbar recording or DevTools Panel. ([Extension Guide](./docs/chrome-extension.md))
+- **⚡ ROI Optimization Hunter:** Automatically detects duration outliers (e.g. 22-second backend TTFB stalls, uncompressed text payloads, and duplicate requests) and calculates actionable ROI scores.
 - **🛡️ 100% Offline-First:** Drag & drop one or more `.har` files (or use the Upload button) — everything stays directly in your browser. No data ever hits a server.
 - **📊 Summary View:** Request/byte/latency metrics, status/method/domain/resource-type breakouts, and fastest/slowest/largest/failed request analysis.
 - **🔍 Advanced Requests View:** Fully virtualized table with search (URL, headers, query, body), rich status/method/type/domain filtering, sorting, and CSV/JSON export.
@@ -62,7 +66,12 @@ To get a local copy up and running, follow these simple steps.
 | `npm run lint`      | Lint with oxlint                               |
 | `npm run check:theme` | Check for zero raw hex values outside `index.css` |
 | `npm run verify`    | Run the Playwright E2E smoke tests |
-| `npm run verify:all`| Run theme check, lint, build, unit tests, and E2E verification |
+| `npm run analysor`  | Run the Analysor CLI tool                      |
+| `npm run mcp`       | Start the Model Context Protocol (MCP) server  |
+| `npm run test:unit` | Run Vitest unit tests                          |
+| `npm run test:cli`  | Run CLI smoke tests                            |
+| `npm run test:mcp`  | Run MCP server integration smoke tests         |
+| `npm run verify:all`| Run theme check, lint, build, unit tests, CLI smoke, and MCP smoke tests |
 
 ## 🏗️ Project Architecture
 

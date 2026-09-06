@@ -46,6 +46,22 @@ export const SENSITIVE_PARAM_NAMES = new Set([
 
 export const JWT_REGEX = /^eyJ[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_=]*$/
 
+export const SECRET_REGEXES: RegExp[] = [
+  /ghp_[A-Za-z0-9]{36,}/,
+  /gho_[A-Za-z0-9]{36,}/,
+  /github_pat_[A-Za-z0-9_]{22,}/,
+  /sk-(proj-)?[A-Za-z0-9]{20,}/,
+  /sk_live_[A-Za-z0-9]{24,}/,
+  /AKIA[0-9A-Z]{16}/,
+  /AIza[0-9A-Za-z-_]{35}/,
+  /xox[bpras]-[0-9A-Za-z-]{10,}/,
+]
+
+export function containsSecret(value: string): boolean {
+  if (!value || isAlreadyRedacted(value)) return false
+  return SECRET_REGEXES.some((r) => r.test(value)) || JWT_REGEX.test(value.trim())
+}
+
 export function isAlreadyRedacted(val?: string): boolean {
   if (!val) return false
   return (
@@ -60,6 +76,7 @@ export function isSensitiveHeader(name: string, value?: string): boolean {
   if (isAlreadyRedacted(value)) return false
   const lower = name.toLowerCase()
   if (SENSITIVE_HEADER_EXACT.has(lower)) return true
+  if (lower === ':authority' || lower === 'access-control-allow-credentials') return false
   if (
     lower.includes('auth') ||
     lower.includes('token') ||
@@ -69,7 +86,10 @@ export function isSensitiveHeader(name: string, value?: string): boolean {
   ) {
     return true
   }
-  if (value && (value.startsWith('Bearer ') || value.startsWith('Basic ') || JWT_REGEX.test(value.trim()))) {
+  if (value && (value.startsWith('Bearer ') || value.startsWith('Basic ') || containsSecret(value))) {
+    return true
+  }
+  if (value && containsSecret(value)) {
     return true
   }
   return false
@@ -79,11 +99,17 @@ export function isSensitiveParam(name: string, value?: string): boolean {
   if (isAlreadyRedacted(value)) return false
   const lower = name.toLowerCase()
   if (SENSITIVE_PARAM_NAMES.has(lower)) return true
-  return (
+  if (
     lower.includes('token') ||
     lower.includes('secret') ||
     lower.includes('password') ||
     lower.includes('auth') ||
     lower.includes('key')
-  )
+  ) {
+    return true
+  }
+  if (value && containsSecret(value)) {
+    return true
+  }
+  return false
 }

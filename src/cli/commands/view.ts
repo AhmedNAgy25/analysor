@@ -1,0 +1,80 @@
+import { parseArgs, getFlagNum, hasFlag } from '../args'
+import { resolveArchive, getArchivesDir } from '../storage'
+import { startServer } from '../server'
+import { exec, execSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { bold, dim, cyan, green } from '../formatters'
+
+export async function run(args: string[]): Promise<void> {
+  const { positional, flags } = parseArgs(args)
+
+  if (hasFlag(flags, 'help') || hasFlag(flags, 'h')) {
+    console.log('Usage: analysor view [archive-id | file.har] [--port <port>]')
+    return
+  }
+
+  const target = positional[0]
+  const port = getFlagNum(flags, 'port') || 5176
+
+  const distDir = path.join(process.cwd(), 'dist')
+  if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+    console.log(`\n  ${dim('Building Analysor web assets for viewing...')}`)
+    execSync('npm run build', { stdio: 'inherit', cwd: process.cwd() })
+  }
+
+  const archivesDir = getArchivesDir()
+
+  let archiveId: string | undefined
+  if (target) {
+    const resolved = resolveArchive(target)
+    archiveId = resolved.id
+  }
+
+  let server: Awaited<ReturnType<typeof startServer>>
+  try {
+    server = await startServer({ port, distDir, archivesDir })
+  } catch {
+    // If port in use, try next port
+    const nextPort = port + 1
+    server = await startServer({ port: nextPort, distDir, archivesDir })
+  }
+
+  const addr = server.address()
+  const actualPort = typeof addr === 'object' && addr ? addr.port : port
+
+  let url = `http://localhost:${actualPort}`
+  if (archiveId) {
+    url += `?archive=${encodeURIComponent(archiveId)}`
+  }
+
+  console.log(`\n  ${green('✓')} ${bold('Analysor Web GUI Running')}`)
+  console.log(`  ──────────────────────────────────────────`)
+  console.log(`  Local URL:  ${cyan(url)}`)
+  if (archiveId) {
+    console.log(`  Archive:    ${archiveId}`)
+  }
+  console.log(`  Press ${bold('Ctrl + C')} to stop the server\n`)
+
+  // Open in browser only if --open flag is explicitly passed
+  const shouldOpen =
+    hasFlag(flags, 'open') && !hasFlag(flags, 'no-open') && !process.env.CI && !process.env.HEADLESS
+
+  if (shouldOpen) {
+    const openCmd =
+      process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
+
+    exec(`${openCmd} "${url}"`, (err) => {
+      if (err) {
+        // Browser launch failure is non-fatal
+      }
+    })
+  }
+
+  // Handle termination
+  process.on('SIGINT', () => {
+    server.close(() => {
+      process.exit(0)
+    })
+  })
+}

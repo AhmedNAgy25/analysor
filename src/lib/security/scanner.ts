@@ -1,6 +1,6 @@
 import type { NormalizedEntry } from '../har'
 import type { SecurityAuditResult, SecurityFinding } from './types'
-import { isAlreadyRedacted, isSensitiveHeader, isSensitiveParam } from './patterns'
+import { isAlreadyRedacted, isSensitiveHeader, isSensitiveParam, containsSecret } from './patterns'
 
 export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResult {
   const findings: SecurityFinding[] = []
@@ -84,7 +84,8 @@ export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResu
         lower.includes('token') ||
         lower.includes('client_secret') ||
         lower.includes('access_token') ||
-        lower.includes('bearer')
+        lower.includes('bearer') ||
+        containsSecret(e.postDataText)
 
       if (hasSensitiveKeywords) {
         let hasUnredactedSecret = false
@@ -94,7 +95,7 @@ export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResu
             for (const k of Object.keys(obj)) {
               const v = obj[k]
               if (typeof v === 'string') {
-                if (isSensitiveParam(k, v) || isSensitiveHeader(k, v)) {
+                if (isSensitiveParam(k, v) || isSensitiveHeader(k, v) || containsSecret(v)) {
                   if (!isAlreadyRedacted(v)) hasUnredactedSecret = true
                 }
               } else if (typeof v === 'object' && v !== null) {

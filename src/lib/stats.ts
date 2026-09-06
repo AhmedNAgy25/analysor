@@ -110,6 +110,7 @@ export interface FilterState {
   hasBody: boolean
   hasCookies: boolean
   errorsOnly: boolean
+  pageRef: string
 }
 
 export const DEFAULT_FILTER: FilterState = {
@@ -127,6 +128,7 @@ export const DEFAULT_FILTER: FilterState = {
   hasBody: false,
   hasCookies: false,
   errorsOnly: false,
+  pageRef: '',
 }
 
 const RE_QUOTE = /"[^"]*"|\S+/g
@@ -144,8 +146,16 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
   const minTtfbMs = parseFloat(f.minTtfbMs)
 
   return entries.filter((e) => {
+    if (f.pageRef && e.pageref !== f.pageRef) return false
     if (f.errorsOnly && !(e.status >= 400 || e.error)) return false
-    if (f.status && String(e.status)[0] !== f.status) return false
+    if (f.status) {
+      const s = String(e.status)
+      if (f.status.length === 1 || f.status.toLowerCase().endsWith('xx')) {
+        if (s[0] !== f.status[0]) return false
+      } else if (s !== f.status) {
+        return false
+      }
+    }
     if (f.method && e.method !== f.method) return false
     if (f.type) {
       const typeLower = f.type.toLowerCase()

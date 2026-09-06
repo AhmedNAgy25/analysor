@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { BarChart3, CheckCircle2 } from 'lucide-react'
 import { jumpToFilter, loadFiles, selectEntry, useActiveHar, useCompareHar } from '../../../store'
 import { formatClock, formatRelative, formatBytes, formatMs } from '../../../lib/format'
 import { analyzeHarPerformance } from '../../../lib/insights'
+import { computeRoi } from '../../../lib/roi'
 import { downloadExecutiveReport } from '../../../lib/report'
 import { Empty, Icon } from '../../shared/ui'
 import { UploadButton } from '../../shared/UploadButton'
@@ -14,6 +16,8 @@ import { cx } from '../../../lib/cx'
 export function SummaryView() {
   const active = useActiveHar()
   const compare = useCompareHar()
+
+  const roi = useMemo(() => (active ? computeRoi(active.har) : null), [active])
 
   if (!active) {
     return (
@@ -60,19 +64,11 @@ export function SummaryView() {
                   : 'bg-err/15 text-err border-err/30',
             )}
           >
-            Score: {insights.score}/100
+            Performance: {insights.score}/100
           </span>
-
-          <span className="text-xs text-text-dim">
-            {insights.totalIssues > 0 ? (
-              <span>
-                <strong className="text-text">{insights.totalIssues}</strong> performance issue(s) detected ({insights.ttfbIssuesCount} slow TTFB, {insights.uncompressedCount} uncompressed)
-              </span>
-            ) : (
-              <span className="flex items-center gap-1 text-ok">
-                <CheckCircle2 className="h-3.5 w-3.5 text-ok" /> No major network bottlenecks found
-              </span>
-            )}
+          <span className="text-xs text-text-dim flex items-center gap-1">
+            <CheckCircle2 className="h-3 w-3 text-ok" />
+            {insights.totalIssues === 0 ? 'Optimal' : `${insights.totalIssues} issue(s) detected`}
           </span>
         </div>
 
@@ -88,6 +84,66 @@ export function SummaryView() {
       </div>
 
       <MetricCards stats={stats} />
+
+      {roi && roi.topRoiTargets.length > 0 && (
+        <div className="mx-2 mb-2 p-3 rounded-lg border border-border bg-surface flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-2">
+              <span className="text-base">🎯</span>
+              <span className="text-xs font-bold text-text">High-ROI Optimization Targets</span>
+              <span className="text-[10px] text-text-faint font-mono">
+                (Median request: {formatMs(roi.medianDurationMs)})
+              </span>
+            </div>
+            {roi.cumulativeSavingsPercent > 0 && (
+              <span className="text-[10.5px] font-mono font-semibold text-ok bg-ok/10 px-2 py-0.5 rounded border border-ok/20">
+                Up to ~{roi.cumulativeSavingsPercent.toFixed(0)}% cumulative load savings ({formatMs(roi.cumulativeSavingsMs)})
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            {roi.topRoiTargets.slice(0, 3).map((target) => (
+              <button
+                key={target.entryIndex}
+                type="button"
+                onClick={() => selectEntry(target.entryIndex)}
+                className="text-left p-2 rounded-md bg-surface-2 hover:bg-surface-3 transition-colors border border-border/60 cursor-pointer flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between gap-1 w-full">
+                  <span className="font-mono text-[10px] text-text-dim truncate max-w-[70%]" title={target.url}>
+                    {target.method} {target.url.replace(/^https?:\/\/[^/]+/, '') || '/'}
+                  </span>
+                  <span
+                    className={cx(
+                      'text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border shrink-0',
+                      target.roiScore >= 80
+                        ? 'bg-err/15 text-err border-err/30'
+                        : target.roiScore >= 50
+                          ? 'bg-warn/15 text-warn border-warn/30'
+                          : 'bg-ok/15 text-ok border-ok/30',
+                    )}
+                  >
+                    ROI {target.roiScore}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[9.5px] font-mono text-text-faint">
+                  <span className="text-accent font-semibold">{formatMs(target.durationMs)}</span>
+                  <span>{formatBytes(target.transferSize)}</span>
+                  <span className="truncate max-w-[90px]">{target.category}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {roi.quickWins.length > 0 && (
+            <div className="text-[11px] text-text-dim flex items-center gap-1.5 pt-0.5 border-t border-border/40">
+              <span className="text-amber-400 shrink-0">⚡</span>
+              <span className="truncate">{roi.quickWins[0]}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {compare && compare.id !== active.id && (
         <div className="px-2 pb-1.5">

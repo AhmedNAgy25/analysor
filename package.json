@@ -14,12 +14,21 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "verify": "node tests/smoke-test.cjs && node tests/smoke-multi.cjs",
-    "verify:all": "npm run check:theme && npm run lint && npm run build && npm run verify && npm run test:all",
+    "verify:all": "npm run check:theme && npm run lint && npm run build && npm run verify && npm run test:all && npm run test:unit && npm run test:cli && npm run test:mcp",
     "check:theme": "node tests/check-tokens.cjs",
     "test": "node tests/smoke-test.cjs",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "test:cli": "tsx tests/cli-smoke.ts",
+    "test:mcp": "tsx tests/mcp-smoke.ts",
+    "test:qa": "tsx tests/cli-full-qa.ts && tsx tests/mcp-full-qa.ts",
+    "mcp": "tsx bin/mcp.ts",
+    "analysor": "tsx bin/analysor.ts"
+  },
+  "bin": {
+    "analysor": "bin/analysor.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-virtual": "^3.14.9",
     "fflate": "^0.8.3",
@@ -27,6 +36,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3",
+    "zod": "^4.5.4",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

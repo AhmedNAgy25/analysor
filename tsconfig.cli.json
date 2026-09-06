@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.cli.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "outDir": "dist/cli",
+    "rootDir": ".",
+    "declaration": false,
+    "sourceMap": true,
+    "erasableSyntaxOnly": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "strict": true,
+    "isolatedModules": true
+  },
+  "include": [
+    "src/types/**/*.ts",
+    "src/lib/**/*.ts",
+    "src/cli/**/*.ts",
+    "src/mcp/**/*.ts",
+    "bin/**/*.ts"
+  ],
+  "exclude": [
+    "src/lib/parseWorker.ts",
+    "src/lib/parseClient.ts",
+    "src/lib/useFocusTrap.ts",
+    "src/lib/announce.ts",
+    "src/lib/theme.ts",
+    "src/lib/toast.ts",
+    "src/lib/diagnostics.ts",
+    "src/lib/storage.ts",
+    "src/lib/preferences.ts",
+    "src/lib/prettyHtml.ts",
+    "src/lib/colors.ts",
+    "src/lib/columns.ts",
+    "src/lib/decompress.ts",
+    "src/lib/export.ts",
+    "src/lib/report.ts"
+  ]
+}

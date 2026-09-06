@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "analysor": {
+      "command": "npx",
+      "args": ["tsx", "bin/mcp.ts"],
+      "env": {
+        "NODE_ENV": "development"
+      }
+    }
+  }
+}
