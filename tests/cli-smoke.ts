@@ -1,5 +1,8 @@
 import { execSync } from 'node:child_process'
 import assert from 'node:assert'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 console.log('--- Analysor CLI Smoke Test ---')
 
@@ -64,12 +67,43 @@ assert.strictEqual(diff.current.requests, 31, 'Current requests should be 31')
 assert.strictEqual(diff.deltas.requestsDelta, -93, 'Requests delta should be -93')
 console.log('✓ Diff command passed')
 
-// 7. Scan command
+// 7. Scan command (runtime-generated fixture — committed sample HARs must stay clean)
 console.log('Testing: analysor scan...')
-const scanOut = runCli('scan sample-hars/nezuko-system.vercel.app-baseEmp.har --json')
-const scan = JSON.parse(scanOut)
-assert(scan.totalFindings > 0, 'Scan should detect findings in login request')
-assert(scan.bodySecretsCount > 0, 'Scan should detect sensitive payload data')
+const scanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'analysor-scan-'))
+const scanFixture = path.join(scanDir, 'secret.har')
+try {
+  // AKIAIOSFODNN7EXAMPLE is AWS's documented example key: scanner-tripping but guaranteed fake.
+  fs.writeFileSync(
+    scanFixture,
+    JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'smoke', version: '1.0' },
+        entries: [
+          {
+            startedDateTime: '2026-09-06T00:00:00.000Z',
+            time: 50,
+            request: {
+              method: 'POST',
+              url: 'https://api.example.com/v1/keys',
+              postData: {
+                mimeType: 'application/json',
+                text: '{"apiKey":"AKIAIOSFODNN7EXAMPLE"}',
+              },
+            },
+            response: { status: 200 },
+          },
+        ],
+      },
+    }),
+  )
+  const scanOut = runCli(`scan ${scanFixture} --json`)
+  const scan = JSON.parse(scanOut)
+  assert(scan.totalFindings > 0, 'Scan should detect findings in secret-bearing payload')
+  assert(scan.bodySecretsCount > 0, 'Scan should detect sensitive payload data')
+} finally {
+  fs.rmSync(scanDir, { recursive: true, force: true })
+}
 console.log('✓ Scan command passed')
 
 console.log('\nAll Analysor CLI smoke tests passed successfully! ✓')

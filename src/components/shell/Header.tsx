@@ -10,10 +10,12 @@ export function Header({
   onOpenSecurityAudit,
   onOpenCommandPalette,
   onOpenShortcuts,
+  onOpenStorageManager,
 }: {
   onOpenSecurityAudit?: () => void
   onOpenCommandPalette?: () => void
   onOpenShortcuts?: () => void
+  onOpenStorageManager?: () => void
 }) {
   const files = useStore((s) => s.files)
   const loading = useStore((s) => s.loading)
@@ -63,6 +65,7 @@ export function Header({
         onOpenSecurityAudit={onOpenSecurityAudit}
         onOpenCommandPalette={onOpenCommandPalette}
         onOpenShortcuts={onOpenShortcuts}
+        onOpenStorageManager={onOpenStorageManager}
       />
 
       <ConfirmDialog

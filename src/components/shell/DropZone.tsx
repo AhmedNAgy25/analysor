@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react'
 import { loadFiles } from '../../store'
 import { cx } from '../../lib/cx'
+import { showToast } from '../../lib/toast'
 import { Icon } from '../shared/ui'
 import { UploadButton } from '../shared/UploadButton'
 
@@ -53,10 +54,20 @@ export function DropZone() {
           <button
             type="button"
             onClick={async () => {
-              const res = await fetch('/sample.har')
-              const text = await res.text()
-              const file = new File([text], 'sample.har', { type: 'application/json' })
-              loadFiles([file] as unknown as FileList)
+              try {
+                const res = await fetch('/sample.har')
+                if (!res.ok) {
+                  throw new Error(`Sample data unavailable (HTTP ${res.status})`)
+                }
+                const text = await res.text()
+                const file = new File([text], 'sample.har', { type: 'application/json' })
+                void loadFiles([file] as unknown as FileList)
+              } catch (err) {
+                showToast(
+                  `Could not load sample data: ${err instanceof Error ? err.message : String(err)}`,
+                  'error',
+                )
+              }
             }}
             className="btn-sm text-xs text-text-dim hover:text-accent mt-2"
           >

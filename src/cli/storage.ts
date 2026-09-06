@@ -1,5 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from '../lib/limits.js'
+import { formatLimit } from '../lib/format.js'
 
 export interface ArchiveMetadata {
   id: string
@@ -93,17 +95,25 @@ function releaseLock(): void {
   } catch {}
 }
 
+function writeIndexInternal(index: ArchiveIndex): void {
+  const indexPath = getIndexPath()
+  const tempPath = `${indexPath}.${process.pid}-${Math.random().toString(36).slice(2)}.tmp`
+  try {
+    fs.writeFileSync(tempPath, JSON.stringify(index, null, 2), 'utf-8')
+    fs.renameSync(tempPath, indexPath)
+  } finally {
+    if (fs.existsSync(tempPath)) {
+      try { fs.unlinkSync(tempPath) } catch {}
+    }
+  }
+}
+
 export function withIndexLock<T>(fn: (index: ArchiveIndex) => T): T {
   acquireLock()
   try {
     const index = readIndex()
     const result = fn(index)
-    // Caller may have mutated index; always persist
-    // Use internal write without re-acquiring (owner check allows it)
-    const indexPath = getIndexPath()
-    const tempPath = `${indexPath}.${Date.now()}.tmp`
-    fs.writeFileSync(tempPath, JSON.stringify(index, null, 2), 'utf-8')
-    fs.renameSync(tempPath, indexPath)
+    writeIndexInternal(index)
     return result
   } finally {
     releaseLock()
@@ -113,10 +123,7 @@ export function withIndexLock<T>(fn: (index: ArchiveIndex) => T): T {
 export function writeIndex(index: ArchiveIndex): void {
   acquireLock()
   try {
-    const indexPath = getIndexPath()
-    const tempPath = `${indexPath}.${Date.now()}.tmp`
-    fs.writeFileSync(tempPath, JSON.stringify(index, null, 2), 'utf-8')
-    fs.renameSync(tempPath, indexPath)
+    writeIndexInternal(index)
   } finally {
     releaseLock()
   }
@@ -150,15 +157,31 @@ export function generateId(fileName: string): string {
   return generateIdWithIndex(fileName, index)
 }
 
-export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
-  const resolvedPath = path.resolve(process.cwd(), filePath)
-  if (!fs.existsSync(resolvedPath)) {
-    throw new Error(`ARCHIVE_NOT_FOUND: Archive file not found at: ${filePath}`)
+export interface StorageStats {
+  totalBytes: number
+  archiveCount: number
+  quotaBytes: number
+  archives: ArchiveMetadata[]
+}
+
+export interface ImportLimits {
+  maxBytes?: number
+  maxEntries?: number
+}
+
+export function importRawArchive(
+  rawText: string,
+  originalName: string,
+  tags: string[] = [],
+  limits: ImportLimits = {},
+): ArchiveMetadata {
+  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
+  const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
+  if (rawText.length > maxBytes) {
+    throw new Error(
+      `HAR_INVALID: Archive exceeds the size limit (${formatLimit(rawText.length)} > ${formatLimit(maxBytes)})`,
+    )
   }
-
-  const rawText = fs.readFileSync(resolvedPath, 'utf-8')
-  const stats = fs.statSync(resolvedPath)
-
   let entryCount = 0
   let url: string | undefined
 
@@ -168,6 +191,11 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
       throw new Error("Missing 'log.entries' array. File is not a valid HAR archive.")
     }
     entryCount = doc.log.entries.length
+    if (entryCount > maxEntries) {
+      throw new Error(
+        `Archive has too many entries (${entryCount.toLocaleString()} > ${maxEntries.toLocaleString()})`,
+      )
+    }
     const firstEntry = doc.log.entries[0] as { request?: { url?: string } } | undefined
     if (firstEntry?.request?.url) {
       url = firstEntry.request.url
@@ -179,32 +207,56 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
     throw new Error(`HAR_INVALID: Invalid HAR file content: ${err instanceof Error ? err.message : String(err)}`)
   }
 
-  const fileName = path.basename(resolvedPath)
+  const cleanName = path.basename(originalName)
 
   // Use lock for index mutation to prevent lost updates
   let meta: ArchiveMetadata
   withIndexLock((index) => {
-    const id = generateIdWithIndex(fileName, index)
+    const id = generateIdWithIndex(cleanName, index)
     const archivesDir = getArchivesDir()
     const targetPath = path.join(archivesDir, `${id}.har`)
 
     // Copy file inside lock to ensure id uniqueness
     fs.writeFileSync(targetPath, rawText, 'utf-8')
 
+    const cleanTags = (Array.isArray(tags) ? tags : [])
+      .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+      .map((t) => t.trim())
+
     meta = {
       id,
-      fileName,
+      fileName: cleanName,
       capturedAt: new Date().toISOString(),
       url,
       entryCount,
-      fileSizeBytes: stats.size,
-      tags: tags.filter(Boolean),
+      fileSizeBytes: Buffer.byteLength(rawText, 'utf-8'),
+      tags: cleanTags,
     }
 
     index.archives.unshift(meta)
   })
 
   return meta!
+}
+
+export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
+  const resolvedPath = path.resolve(process.cwd(), filePath)
+  if (!fs.existsSync(resolvedPath)) {
+    throw new Error(`ARCHIVE_NOT_FOUND: Archive file not found at: ${filePath}`)
+  }
+
+  // Fail fast on oversized files instead of reading them fully into memory
+  // (importRawArchive re-checks after read; parseHar enforces again on use).
+  const stat = fs.statSync(resolvedPath)
+  if (stat.isFile() && stat.size > MAX_HAR_BYTES) {
+    throw new Error(
+      `HAR_INVALID: Archive exceeds the size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})`,
+    )
+  }
+
+  const rawText = fs.readFileSync(resolvedPath, 'utf-8')
+  const fileName = path.basename(resolvedPath)
+  return importRawArchive(rawText, fileName, tags)
 }
 
 export function listArchives(filter?: { tag?: string }): ArchiveMetadata[] {
@@ -234,8 +286,10 @@ export function readArchiveRaw(id: string): string {
 }
 
 export function deleteArchive(id: string): void {
-  const archivesDir = getArchivesDir()
-  const filePath = path.join(archivesDir, `${id}.har`)
+  const cleanId = path.basename(id)
+  // Canonical confined path (basename + startsWith guard); never path.join
+  // raw user input, so traversal segments cannot escape the archives dir.
+  const filePath = getArchivePath(cleanId)
   if (fs.existsSync(filePath)) {
     try {
       fs.unlinkSync(filePath)
@@ -245,18 +299,22 @@ export function deleteArchive(id: string): void {
   }
 
   withIndexLock((index) => {
-    index.archives = index.archives.filter((a) => a.id !== id)
+    index.archives = index.archives.filter((a) => a.id !== cleanId)
   })
 }
 
 export function tagArchive(id: string, tags: string[]): ArchiveMetadata {
   let result: ArchiveMetadata
+  const cleanTags = (Array.isArray(tags) ? tags : [])
+    .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+    .map((t) => t.trim())
+
   withIndexLock((index) => {
     const target = index.archives.find((a) => a.id === id)
     if (!target) {
       throw new Error(`ARCHIVE_NOT_FOUND: Archive not found: ${id}`)
     }
-    target.tags = Array.from(new Set([...target.tags, ...tags]))
+    target.tags = Array.from(new Set([...target.tags, ...cleanTags]))
     result = target
   })
   return result!
@@ -275,21 +333,52 @@ export function untagArchive(id: string, tag: string): ArchiveMetadata {
   return result!
 }
 
-export function pruneArchives(keepCount: number): string[] {
+export function getStorageStats(quotaBytes: number = 1024 * 1024 * 1024): StorageStats {
+  const index = readIndex()
+  const totalBytes = index.archives.reduce((acc, a) => acc + (a.fileSizeBytes || 0), 0)
+  return {
+    totalBytes,
+    archiveCount: index.archives.length,
+    quotaBytes,
+    archives: [...index.archives],
+  }
+}
+
+export function pruneArchives(
+  options: { keepCount?: number; maxAgeDays?: number } | number = 10,
+): string[] {
+  const keepCount = typeof options === 'number' ? options : options.keepCount
+  const maxAgeDays = typeof options === 'object' ? options.maxAgeDays : undefined
+
   let deletedIds: string[] = []
   withIndexLock((index) => {
-    if (index.archives.length <= keepCount) {
+    const now = Date.now()
+    const toKeep: ArchiveMetadata[] = []
+    const toDelete: ArchiveMetadata[] = []
+
+    for (let i = 0; i < index.archives.length; i++) {
+      const item = index.archives[i]
+      const isOverCount = keepCount !== undefined && i >= keepCount
+      const isOverAge =
+        maxAgeDays !== undefined &&
+        now - new Date(item.capturedAt).getTime() > maxAgeDays * 24 * 60 * 60 * 1000
+
+      if (isOverCount || isOverAge) {
+        toDelete.push(item)
+      } else {
+        toKeep.push(item)
+      }
+    }
+
+    if (toDelete.length === 0) {
       deletedIds = []
       return
     }
 
-    const toKeep = index.archives.slice(0, keepCount)
-    const toDelete = index.archives.slice(keepCount)
     deletedIds = []
-
-    const archivesDir = getArchivesDir()
     for (const item of toDelete) {
-      const filePath = path.join(archivesDir, `${item.id}.har`)
+      // item.id comes from index.json (tamperable): confine via getArchivePath.
+      const filePath = getArchivePath(item.id)
       if (fs.existsSync(filePath)) {
         try {
           fs.unlinkSync(filePath)
@@ -308,11 +397,21 @@ export function pruneArchives(keepCount: number): string[] {
 export function resolveArchive(idOrPath: string): { id: string; raw: string } {
   // If it's a file path that exists directly:
   const directPath = path.resolve(process.cwd(), idOrPath)
-  if (fs.existsSync(directPath) && fs.statSync(directPath).isFile()) {
-    const base = path.basename(directPath, path.extname(directPath))
-    return {
-      id: base,
-      raw: fs.readFileSync(directPath, 'utf-8'),
+  if (fs.existsSync(directPath)) {
+    const stat = fs.statSync(directPath)
+    if (stat.isFile()) {
+      // Fail fast on oversized files instead of reading them fully into memory
+      // (parseHar re-checks after read as the final backstop).
+      if (stat.size > MAX_HAR_BYTES) {
+        throw new Error(
+          `HAR_INVALID: Archive exceeds the size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})`,
+        )
+      }
+      const base = path.basename(directPath, path.extname(directPath))
+      return {
+        id: base,
+        raw: fs.readFileSync(directPath, 'utf-8'),
+      }
     }
   }
 

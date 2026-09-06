@@ -9,8 +9,17 @@ import type {
 } from '../types/har'
 import { splitUrl, type UrlParts } from './url'
 import { guessResourceType } from './mime'
+import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from './limits.js'
 
 export type { UrlParts }
+export { MAX_HAR_BYTES, MAX_HAR_ENTRIES }
+
+export interface ParseLimits {
+  /** Refuse raw HAR text larger than this (approx. bytes). */
+  maxBytes?: number
+  /** Refuse captures with more entries than this. */
+  maxEntries?: number
+}
 
 export interface NormalizedEntry {
   index: number
@@ -88,7 +97,19 @@ function pickHeaders(
     .filter((h) => h.name !== '' && !filterOut.includes(h.name.toLowerCase()))
 }
 
-export function parseHar(rawText: string, fileName: string, fileSize: number): NormalizedHar {
+export function parseHar(
+  rawText: string,
+  fileName: string,
+  fileSize: number,
+  limits: ParseLimits = {},
+): NormalizedHar {
+  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
+  const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
+  if (rawText.length > maxBytes) {
+    throw new Error(
+      `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
+    )
+  }
   let raw: HarDoc
   try {
     raw = JSON.parse(rawText) as HarDoc
@@ -98,6 +119,11 @@ export function parseHar(rawText: string, fileName: string, fileSize: number): N
   const log = raw?.log
   if (!log || !Array.isArray(log.entries)) {
     throw new Error(`"${fileName}" is not a valid HAR file (missing log.entries)`)
+  }
+  if (log.entries.length > maxEntries) {
+    throw new Error(
+      `"${fileName}" has too many entries (${log.entries.length.toLocaleString()} > ${maxEntries.toLocaleString()})`,
+    )
   }
 
   const pages = toArr<Record<string, unknown>>(log.pages).map((p) => ({
@@ -186,9 +212,16 @@ export function parseHar(rawText: string, fileName: string, fileSize: number): N
     }
   })
 
-  const starts = entries.filter((e) => e.startedAt > 0).map((e) => e.startedAt)
-  const startTime = starts.length ? Math.min(...starts) : 0
-  const endTime = starts.length ? Math.max(...starts) : 0
+  // Loop-reduce instead of Math.min(...starts): spreading an attacker-length
+  // array throws RangeError once it exceeds the call-stack argument limit.
+  let startTime = 0
+  let endTime = 0
+  for (const e of entries) {
+    if (e.startedAt > 0) {
+      if (startTime === 0 || e.startedAt < startTime) startTime = e.startedAt
+      if (e.startedAt > endTime) endTime = e.startedAt
+    }
+  }
   const creator = (log.creator ?? {}) as Record<string, unknown>
 
   return {

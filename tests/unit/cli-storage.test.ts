@@ -10,6 +10,10 @@ import {
   pruneArchives,
   resolveArchive,
   getArchivesDir,
+  readIndex,
+  writeIndex,
+  importRawArchive,
+  getStorageStats,
 } from '../../src/cli/storage'
 
 describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
@@ -102,6 +106,120 @@ describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
       } catch {
         /* empty */
       }
+    }
+  })
+
+  it('imports raw JSON string via importRawArchive and returns accurate stats', () => {
+    const rawContent = JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'test', version: '1.0' },
+        entries: [
+          {
+            startedDateTime: '2026-09-06T00:00:00.000Z',
+            time: 100,
+            request: { method: 'GET', url: 'https://example.com/api' },
+            response: { status: 200 },
+          },
+        ],
+      },
+    })
+
+    const rawMeta = importRawArchive(rawContent, 'uploaded-via-browser.har', ['raw-upload'])
+    expect(rawMeta.id).toContain('uploaded-via-browser')
+    expect(rawMeta.entryCount).toBe(1)
+    expect(rawMeta.tags).toContain('raw-upload')
+
+    const stats = getStorageStats()
+    expect(stats.totalBytes).toBeGreaterThan(0)
+    expect(stats.archiveCount).toBeGreaterThan(0)
+    expect(stats.archives.some((a) => a.id === rawMeta.id)).toBe(true)
+
+    // Clean up
+    deleteArchive(rawMeta.id)
+  })
+
+  it('refuses to import raw text beyond the size limit', () => {
+    const big = ' '.repeat(1000)
+    expect(() => importRawArchive(big, 'big.har', [], { maxBytes: 100 })).toThrow(
+      /exceeds the size limit/,
+    )
+  })
+
+  it('refuses importArchive before reading oversized files', () => {
+    // Sparse file: stat reports 201 MB without allocating it.
+    const bigPath = path.join(getArchivesDir(), '..', 'sparse-big.har')
+    fs.writeFileSync(bigPath, '{"log":{}}')
+    fs.truncateSync(bigPath, 201 * 1024 * 1024)
+    try {
+      expect(() => importArchive(bigPath)).toThrow(/exceeds the size limit/)
+    } finally {
+      fs.unlinkSync(bigPath)
+    }
+  })
+
+  it('refuses resolveArchive before reading oversized files', () => {
+    // Sparse file: stat reports 201 MB without allocating it.
+    const bigPath = path.join(getArchivesDir(), '..', 'sparse-resolve.har')
+    fs.writeFileSync(bigPath, '{"log":{}}')
+    fs.truncateSync(bigPath, 201 * 1024 * 1024)
+    try {
+      expect(() => resolveArchive(bigPath)).toThrow(/exceeds the size limit/)
+    } finally {
+      fs.unlinkSync(bigPath)
+    }
+  })
+
+  it('refuses to import captures with too many entries', () => {
+    const entries = Array.from({ length: 5 }, () => ({
+      startedDateTime: '2026-09-06T00:00:00.000Z',
+      time: 1,
+      request: { method: 'GET', url: 'https://example.com/' },
+      response: { status: 200 },
+    }))
+    const raw = JSON.stringify({
+      log: { version: '1.2', creator: { name: 'c', version: '1' }, entries },
+    })
+    expect(() => importRawArchive(raw, 'many.har', [], { maxEntries: 2 })).toThrow(
+      /too many entries/,
+    )
+  })
+
+  it('confines deleteArchive traversal attempts to the archives dir', () => {
+    const archivesDir = getArchivesDir()
+    const sentinel = path.join(archivesDir, '..', 'traversal-sentinel.har')
+    fs.writeFileSync(sentinel, 'sentinel')
+    try {
+      // No throw, no escape: basename confines the resolved path.
+      deleteArchive('../traversal-sentinel')
+      expect(fs.existsSync(sentinel)).toBe(true)
+    } finally {
+      fs.unlinkSync(sentinel)
+    }
+  })
+
+  it('confines pruneArchives to the archives dir for tampered index ids', () => {
+    const archivesDir = getArchivesDir()
+    // Poison the index with a traversal id, as a tampered index.json could.
+    const index = readIndex()
+    index.archives.unshift({
+      id: '../traversal-pwn',
+      fileName: 'evil.har',
+      capturedAt: '2020-01-01T00:00:00.000Z',
+      entryCount: 0,
+      fileSizeBytes: 0,
+      tags: [],
+    })
+    writeIndex(index)
+    // The path the unconfined code would have deleted:
+    const sentinel = path.join(archivesDir, '..', 'traversal-pwn.har')
+    fs.writeFileSync(sentinel, 'sentinel')
+    try {
+      const deleted = pruneArchives({ maxAgeDays: 30 })
+      expect(deleted).toContain('../traversal-pwn')
+      expect(fs.existsSync(sentinel)).toBe(true)
+    } finally {
+      fs.unlinkSync(sentinel)
     }
   })
 })

@@ -1,4 +1,4 @@
-import { Shield, Moon, Sun } from 'lucide-react'
+import { Shield, Moon, Sun, HardDrive } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getStoredTheme, cycleTheme, applyTheme, resolveTheme, type Theme } from '../../lib/theme'
 import { useStore } from '../../store/index'
@@ -9,10 +9,12 @@ export function HeaderActions({
   onOpenSecurityAudit,
   onOpenCommandPalette,
   onOpenShortcuts,
+  onOpenStorageManager,
 }: {
   onOpenSecurityAudit?: () => void
   onOpenCommandPalette?: () => void
   onOpenShortcuts?: () => void
+  onOpenStorageManager?: () => void
 }) {
   const [themeMode, setThemeMode] = useState<Theme>('system')
   
@@ -29,6 +31,18 @@ export function HeaderActions({
 
   return (
     <div className="ml-auto flex items-center gap-1.5 shrink-0">
+      {onOpenStorageManager && (
+        <button
+          type="button"
+          onClick={onOpenStorageManager}
+          className="btn-sm text-[11px] text-text-dim hover:text-text flex items-center gap-1 cursor-pointer"
+          title="Storage Monitor & Archives"
+        >
+          <HardDrive className="h-3 w-3 text-accent" />
+          <span className="hidden md:inline">Storage</span>
+        </button>
+      )}
+
       {active && onOpenSecurityAudit && (
         <button
           type="button"

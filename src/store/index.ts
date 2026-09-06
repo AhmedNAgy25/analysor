@@ -120,4 +120,24 @@ export function resetColumns() {
   useStore.getState().resetColumns()
 }
 
+export function fetchStorageStats() {
+  return useStore.getState().fetchStorageStats()
+}
+
+export function pruneStorage(options?: { keepCount?: number; maxAgeDays?: number }) {
+  return useStore.getState().pruneStorage(options)
+}
+
+export function tagStorageArchive(id: string, tags: string[]) {
+  return useStore.getState().tagStorageArchive(id, tags)
+}
+
+export function deleteStorageArchive(id: string) {
+  return useStore.getState().deleteStorageArchive(id)
+}
+
+export function loadArchiveFromBackend(id: string) {
+  return useStore.getState().loadArchiveFromBackend(id)
+}
+
 export * from './types'

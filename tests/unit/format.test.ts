@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatClock, formatMs, formatRelative } from '../../src/lib/format'
+import {
+  escapeHtml,
+  formatBytes,
+  formatClock,
+  formatMs,
+  formatRelative,
+} from '../../src/lib/format'
 
 describe('formatBytes', () => {
   it('formats byte units', () => {
@@ -56,5 +62,20 @@ describe('formatRelative', () => {
 
   it('handles invalid input', () => {
     expect(formatRelative(Number.NaN)).toBe('-')
+  })
+})
+
+describe('escapeHtml', () => {
+  it('escapes markup-significant characters', () => {
+    expect(escapeHtml('&<>"\'')).toBe('&amp;&lt;&gt;&quot;&#39;')
+  })
+
+  it('leaves safe text untouched', () => {
+    expect(escapeHtml('api.example.com/health')).toBe('api.example.com/health')
+  })
+
+  it('neutralizes a script-injection payload', () => {
+    expect(escapeHtml('</title><script>alert(1)</script>')).not.toContain('<script>')
+    expect(escapeHtml('</title><script>alert(1)</script>')).toContain('&lt;script&gt;')
   })
 })

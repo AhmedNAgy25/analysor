@@ -18,11 +18,15 @@ const VOID_TAGS = new Set([
 const isWhitespaceText = (node: Node) =>
   node.nodeType === Node.TEXT_NODE && !(node.textContent ?? '').trim()
 
-export function prettyHtml(html: string): string {
+export function prettyHtml(html: string, maxDepth = 100): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const out: string[] = []
 
   const walk = (node: Node, depth: number) => {
+    if (depth > maxDepth) {
+      out.push('  '.repeat(maxDepth) + '<!-- … (max depth reached) -->\n')
+      return
+    }
     if (node.nodeType === Node.TEXT_NODE) {
       const t = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
       if (t) out.push('  '.repeat(depth) + t + '\n')

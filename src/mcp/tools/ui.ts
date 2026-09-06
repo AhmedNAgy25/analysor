@@ -39,19 +39,21 @@ export function registerUiTool(server: McpServer): void {
           }
         }
 
-        const { spawn } = await import('node:child_process')
-        const args = ['tsx', 'bin/analysor.ts', 'view']
-        if (archive) args.push(archive)
-        args.push('--port', String(port))
-
-        const child = spawn('npx', args, {
-          cwd: process.cwd(),
-          detached: true,
-          stdio: 'ignore',
-        })
-        child.unref()
-
         const url = archive ? `http://localhost:${port}?archive=${encodeURIComponent(archive)}` : `http://localhost:${port}`
+
+        if (process.env.NODE_ENV !== 'test' && process.env.ANALYSOR_TEST_MODE !== '1') {
+          const { spawn } = await import('node:child_process')
+          const args = ['tsx', 'bin/analysor.ts', 'view']
+          if (archive) args.push(archive)
+          args.push('--port', String(port))
+
+          const child = spawn('npx', args, {
+            cwd: process.cwd(),
+            detached: true,
+            stdio: 'ignore',
+          })
+          child.unref()
+        }
 
         return {
           content: [

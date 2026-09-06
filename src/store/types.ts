@@ -24,6 +24,23 @@ export interface HarFile {
   parseMs: number
 }
 
+export interface ArchiveItem {
+  id: string
+  fileName: string
+  capturedAt: string
+  url?: string
+  entryCount: number
+  fileSizeBytes: number
+  tags: string[]
+}
+
+export interface StorageStatsInfo {
+  totalBytes: number
+  archiveCount: number
+  quotaBytes: number
+  archives: ArchiveItem[]
+}
+
 export interface FileState {
   files: HarFile[]
   loading: { id: string; name: string; stage: 'reading' | 'parsing' | 'hydrating'; progress?: number } | null
@@ -32,6 +49,8 @@ export interface FileState {
   error: string | null
   securityNotice: SecurityNotice | null
   storageHydrated: boolean
+  storageStats: StorageStatsInfo | null
+  storageBackend: 'fs' | 'idb'
 }
 
 export interface FileActions {
@@ -45,6 +64,11 @@ export interface FileActions {
   clearError: () => void
   dismissSecurityNotice: () => void
   sanitizeFile: (fileId: string, options?: { inPlace?: boolean; download?: boolean }) => Promise<void>
+  fetchStorageStats: () => Promise<void>
+  pruneStorage: (options?: { keepCount?: number; maxAgeDays?: number }) => Promise<string[]>
+  tagStorageArchive: (id: string, tags: string[]) => Promise<void>
+  deleteStorageArchive: (id: string) => Promise<void>
+  loadArchiveFromBackend: (id: string) => Promise<void>
 }
 
 export interface UIState {

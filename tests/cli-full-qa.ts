@@ -30,6 +30,33 @@ async function runQa() {
   if (!fs.existsSync(scratchDir)) fs.mkdirSync(scratchDir, { recursive: true })
   const corruptHarPath = path.join(scratchDir, 'corrupt.har')
   fs.writeFileSync(corruptHarPath, 'THIS IS NOT VALID JSON')
+  // AKIAIOSFODNN7EXAMPLE is AWS's documented example key: scanner-tripping
+  // but guaranteed fake. Committed sample HARs must stay credential-free.
+  const secretHarPath = path.join(scratchDir, 'secret.har')
+  fs.writeFileSync(
+    secretHarPath,
+    JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'qa', version: '1.0' },
+        entries: [
+          {
+            startedDateTime: '2026-09-06T00:00:00.000Z',
+            time: 50,
+            request: {
+              method: 'POST',
+              url: 'https://api.example.com/v1/keys',
+              postData: {
+                mimeType: 'application/json',
+                text: '{"apiKey":"AKIAIOSFODNN7EXAMPLE"}',
+              },
+            },
+            response: { status: 200 },
+          },
+        ],
+      },
+    }),
+  )
 
   try {
     // 1. Help Command Variations
@@ -179,14 +206,14 @@ async function runQa() {
 
     // 7. Scan Command
     console.log('\n[7/8] Testing: scan command...')
-    const scanJsonRes = runCli('scan sample-hars/nezuko-system.vercel.app-baseEmp.har --json')
+    const scanJsonRes = runCli(`scan ${secretHarPath} --json`)
     assert.strictEqual(scanJsonRes.exitCode, 0)
     const scan = JSON.parse(scanJsonRes.stdout)
     assert(scan.totalFindings > 0)
     assert(scan.bodySecretsCount > 0)
 
     // Terminal formatted scan output
-    const scanTermRes = runCli('scan sample-hars/nezuko-system.vercel.app-baseEmp.har')
+    const scanTermRes = runCli(`scan ${secretHarPath}`)
     assert.strictEqual(scanTermRes.exitCode, 0)
     assert(scanTermRes.stdout.includes('SECURITY') || scanTermRes.stdout.includes('Findings'))
 
@@ -225,7 +252,60 @@ async function runQa() {
       const fileHar = (await fileRes.json()) as { log: { entries: unknown[] } }
       assert.strictEqual(fileHar.log.entries.length, 124)
 
-      console.log('  ✓ Embedded HTTP server (/api/health, /api/archive-list, /api/archives/:id) verified')
+      // Test New Storage REST CRUD API
+      // A. POST /api/archives
+      const uploadSample = JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 'qa-test', version: '1.0' },
+          entries: [
+            {
+              startedDateTime: '2026-09-06T00:00:00.000Z',
+              time: 42,
+              request: { method: 'GET', url: 'https://example.com/test-endpoint' },
+              response: { status: 200 },
+            },
+          ],
+        },
+      })
+      const uploadRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: 'rest-api-test.har',
+          content: uploadSample,
+          tags: ['qa-rest-tag'],
+        }),
+      })
+      assert.strictEqual(uploadRes.status, 201)
+      const uploadData = (await uploadRes.json()) as { ok: boolean; id: string; meta: { tags: string[] } }
+      assert(uploadData.ok && uploadData.id)
+      const newArchiveId = uploadData.id
+
+      // B. PATCH /api/archives/:id/tags
+      const tagRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}/tags`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags: ['qa-rest-tag', 'tagged-via-api'] }),
+      })
+      assert.strictEqual(tagRes.status, 200)
+      const tagData = (await tagRes.json()) as { ok: boolean; meta: { tags: string[] } }
+      assert(tagData.meta.tags.includes('tagged-via-api'))
+
+      // C. GET /api/storage/stats
+      const statsRes = await fetch(`http://127.0.0.1:${assignedPort}/api/storage/stats`)
+      assert.strictEqual(statsRes.status, 200)
+      const stats = (await statsRes.json()) as { totalBytes: number; archiveCount: number }
+      assert(stats.totalBytes > 0)
+      assert(stats.archiveCount > 0)
+
+      // D. DELETE /api/archives/:id
+      const delRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`, {
+        method: 'DELETE',
+      })
+      assert.strictEqual(delRes.status, 200)
+
+      console.log('  ✓ Embedded HTTP server & Storage CRUD API (/api/archives, /api/storage/stats) verified')
     } finally {
       testServer.closeAllConnections?.()
       await new Promise<void>((resolve) => testServer.close(() => resolve()))

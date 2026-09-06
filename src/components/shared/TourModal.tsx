@@ -31,6 +31,8 @@ export function TourModal() {
           <button
             type="button"
             onClick={completeTour}
+            aria-label="Close dialog"
+            title="Close"
             className="btn-sm h-7 w-7 justify-center p-0 text-text-faint hover:text-text cursor-pointer"
           >
             <X className="h-4 w-4" />

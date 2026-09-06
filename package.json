@@ -22,6 +22,8 @@
     "test:mcp": "tsx tests/mcp-smoke.ts",
     "test:qa": "tsx tests/cli-full-qa.ts && tsx tests/mcp-full-qa.ts",
     "mcp": "tsx bin/mcp.ts",
+    "mcp:inspect": "npx @modelcontextprotocol/inspector npx tsx bin/mcp.ts",
+    "mcp:watch": "DEBUG=analysor tsx bin/mcp.ts",
     "analysor": "tsx bin/analysor.ts"
   },
   "bin": {

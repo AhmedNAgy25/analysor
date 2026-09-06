@@ -7,6 +7,21 @@ import { JsonTree } from '../../shared/JsonTree'
 
 const BODY_LIMIT = 2_000_000
 
+/**
+ * MIME types allowed to render as images. SVG is deliberately excluded and
+ * falls back to raw text; the MIME string itself comes from the HAR file.
+ */
+const IMAGE_MIME_ALLOWLIST = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/bmp',
+  'image/x-icon',
+])
+
 export function BodyViewer({ e }: { e: NormalizedEntry }) {
   const [mode, setMode] = useState<'auto' | 'raw'>('auto')
   const body = e.bodyText
@@ -22,7 +37,11 @@ export function BodyViewer({ e }: { e: NormalizedEntry }) {
   }, [body])
 
   const isBase64 = e.encoding === 'base64'
-  const isImage = mime.startsWith('image/') && isBase64
+  const isImage =
+    mime.startsWith('image/') &&
+    isBase64 &&
+    IMAGE_MIME_ALLOWLIST.has(mime) &&
+    body.length < BODY_LIMIT
   const isHtml = mime.includes('html')
   const showTree = mode === 'auto' && parsed !== null && body.length < BODY_LIMIT
   const pretty = useMemo(

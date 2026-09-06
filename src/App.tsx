@@ -11,6 +11,7 @@ import { DiffView } from './components/pages/diff/DiffView'
 import { CommandPalette } from './components/shared/CommandPalette'
 import { KeyboardShortcutsModal } from './components/shared/KeyboardShortcutsModal'
 import { SecurityAuditModal } from './components/shared/SecurityAuditModal'
+import { StorageManagerModal } from './components/shared/StorageManagerModal'
 import { DevToolsModal } from './components/shared/DevToolsModal'
 import { ToastContainer } from './components/shared/Toast'
 import { LoadingOverlay } from './components/shared/LoadingOverlay'
@@ -31,6 +32,7 @@ function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false)
   const [showShortcutsModal, setShowShortcutsModal] = useState(false)
   const [showSecurityAuditModal, setShowSecurityAuditModal] = useState(false)
+  const [showStorageModal, setShowStorageModal] = useState(false)
 
   // Hydrate persistent HAR files from IndexedDB on initial mount
   useEffect(() => {
@@ -45,7 +47,7 @@ function App() {
   })
 
   return (
-    <div className="flex h-full flex-col overflow-hidden" role="application" aria-label="Analysor HAR Viewer">
+    <div className="flex h-full flex-col overflow-hidden" aria-label="Analysor HAR Viewer">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-accent focus:text-white focus:px-4 focus:py-2 focus:rounded"
@@ -58,6 +60,7 @@ function App() {
         onOpenSecurityAudit={() => setShowSecurityAuditModal(true)}
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
+        onOpenStorageManager={() => setShowStorageModal(true)}
       />
       <Tabs />
 
@@ -144,6 +147,10 @@ function App() {
           activeFile={activeHar}
           onClose={() => setShowSecurityAuditModal(false)}
         />
+      )}
+
+      {showStorageModal && (
+        <StorageManagerModal onClose={() => setShowStorageModal(false)} />
       )}
 
       <TourModal />

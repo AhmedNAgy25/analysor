@@ -1,5 +1,5 @@
 import { type StateCreator } from 'zustand'
-import type { StoreState, FileState, FileActions, HarFile } from '../types'
+import type { StoreState, FileState, FileActions, HarFile, StorageStatsInfo } from '../types'
 import { parseHar } from '../../lib/har'
 import { showToast } from '../../lib/toast'
 import { computeStats, DEFAULT_FILTER } from '../../lib/stats'
@@ -24,43 +24,160 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
   error: null,
   securityNotice: null,
   storageHydrated: false,
+  storageStats: null,
+  storageBackend: 'fs',
 
   async initStorage() {
     if (get().storageHydrated) return
     set({ loading: { id: 'init', name: 'Saved Captures', stage: 'hydrating' } })
-    try {
-      const persistedFiles = await getAllHarFilesFromStorage()
-      
-      if (persistedFiles.length > 0) {
-        const firstFile = persistedFiles[0]
-        const security = scanHarForSecrets(firstFile.har.entries)
-        const securityNotice =
-          security.totalFindings > 0
-            ? { fileId: firstFile.id, fileName: firstFile.name, totalFindings: security.totalFindings }
-            : null
 
+    let fsSuccess = false
+    try {
+      const statsRes = await fetch('/api/storage/stats')
+      if (statsRes.ok) {
+        const stats = (await statsRes.json()) as StorageStatsInfo
         set({
-          files: persistedFiles,
-          activeId: firstFile.id,
-          securityNotice,
-          storageHydrated: true,
-          loading: null,
+          storageStats: stats,
+          storageBackend: 'fs',
         })
-      } else {
-        set({
-          storageHydrated: true,
-          loading: null,
-        })
+        fsSuccess = true
       }
     } catch {
+      // Backend not available (static browser mode)
+    }
+
+    if (!fsSuccess) {
+      set({ storageBackend: 'idb' })
+      try {
+        const persistedFiles = await getAllHarFilesFromStorage()
+        if (persistedFiles.length > 0) {
+          const firstFile = persistedFiles[0]
+          const security = scanHarForSecrets(firstFile.har.entries)
+          const securityNotice =
+            security.totalFindings > 0
+              ? { fileId: firstFile.id, fileName: firstFile.name, totalFindings: security.totalFindings }
+              : null
+
+          set({
+            files: persistedFiles,
+            activeId: firstFile.id,
+            securityNotice,
+            storageHydrated: true,
+            loading: null,
+          })
+        } else {
+          set({ storageHydrated: true, loading: null })
+        }
+      } catch {
+        set({ storageHydrated: true, loading: null })
+      }
+    } else {
+      set({ storageHydrated: true, loading: null })
+    }
+
+    get().initPreferences()
+  },
+
+  async fetchStorageStats() {
+    try {
+      const res = await fetch('/api/storage/stats')
+      if (res.ok) {
+        const stats = (await res.json()) as StorageStatsInfo
+        set({ storageStats: stats, storageBackend: 'fs' })
+      }
+    } catch (e) {
+      console.warn('Failed to fetch storage stats:', e)
+    }
+  },
+
+  async loadArchiveFromBackend(id: string) {
+    const existing = get().files.find((f) => f.id === id)
+    if (existing) {
+      get().setActive(id)
+      return
+    }
+
+    set({ loading: { id, name: id, stage: 'reading' }, error: null })
+    try {
+      const res = await fetch(`/api/archives/${encodeURIComponent(id)}`)
+      if (!res.ok) throw new Error(`Archive '${id}' not found on server (${res.status})`)
+      const text = await res.text()
+      set({ loading: { id, name: id, stage: 'parsing' } })
+      const size = new Blob([text]).size
+      const fileName = id.endsWith('.har') ? id : `${id}.har`
+      const { har, stats, parseMs } = await parseInWorker(text, fileName, size)
+      const hf: HarFile = { id, name: fileName, size, har, stats, parseMs }
+
+      const security = scanHarForSecrets(har.entries)
+      const nextNotice =
+        security.totalFindings > 0
+          ? { fileId: id, fileName, totalFindings: security.totalFindings }
+          : get().securityNotice
+
+      const currentFiles = get().files
       set({
-        storageHydrated: true,
+        files: [...currentFiles, hf],
+        activeId: id,
+        loading: null,
+        securityNotice: nextNotice,
+      })
+      showToast(`✓ Opened ${fileName}`, 'success')
+    } catch (err) {
+      set({
+        error: err instanceof Error ? err.message : `Failed to load archive ${id}`,
         loading: null,
       })
+      showToast(`Failed to open archive: ${err instanceof Error ? err.message : String(err)}`, 'error')
     }
-    
-    // Also hydrate preferences by calling the UI slice action
-    get().initPreferences()
+  },
+
+  async pruneStorage(options = { keepCount: 10 }) {
+    try {
+      const res = await fetch('/api/archives/prune', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(options),
+      })
+      if (!res.ok) throw new Error('Failed to prune archives')
+      const data = (await res.json()) as { ok: boolean; pruned: string[] }
+      await get().fetchStorageStats()
+      const prunedSet = new Set(data.pruned)
+      const remainingFiles = get().files.filter((f) => !prunedSet.has(f.id))
+      const activeId = get().activeId
+      const newActiveId = activeId && prunedSet.has(activeId) ? (remainingFiles[0]?.id ?? null) : activeId
+      set({ files: remainingFiles, activeId: newActiveId })
+      showToast(`✓ Pruned ${data.pruned.length} archive${data.pruned.length === 1 ? '' : 's'}`, 'success')
+      return data.pruned
+    } catch (err) {
+      showToast(`Failed to prune: ${err instanceof Error ? err.message : String(err)}`, 'error')
+      return []
+    }
+  },
+
+  async tagStorageArchive(id: string, tags: string[]) {
+    try {
+      const res = await fetch(`/api/archives/${encodeURIComponent(id)}/tags`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags }),
+      })
+      if (!res.ok) throw new Error('Failed to update tags')
+      await get().fetchStorageStats()
+      showToast('✓ Tags updated', 'success')
+    } catch (err) {
+      showToast(`Failed to tag archive: ${err instanceof Error ? err.message : String(err)}`, 'error')
+    }
+  },
+
+  async deleteStorageArchive(id: string) {
+    try {
+      const res = await fetch(`/api/archives/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Failed to delete archive')
+      await get().fetchStorageStats()
+      get().removeFile(id)
+    } catch (err) {
+      showToast(`Failed to delete archive: ${err instanceof Error ? err.message : String(err)}`, 'error')
+    }
   },
 
   async loadFiles(files) {
@@ -78,14 +195,32 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
         const harTexts = await decompressFile(file)
         
         for (const { name, text } of harTexts) {
-          const id = harTexts.length > 1 ? `${Date.now()}-${uid++}` : parentId
+          let id = harTexts.length > 1 ? `${Date.now()}-${uid++}` : parentId
           set({ loading: { id, name, stage: 'parsing' } })
           
           const size = new Blob([text]).size
           const { har, stats, parseMs } = await parseInWorker(text, name, size)
-          const hf: HarFile = { id, name, size, har, stats, parseMs }
 
-          await saveHarFileToStorage(hf)
+          // If connected to unified filesystem backend, save to .analysor/archives
+          if (get().storageBackend === 'fs') {
+            try {
+              const res = await fetch('/api/archives', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fileName: name, content: text, tags: [] }),
+              })
+              if (res.ok) {
+                const data = (await res.json()) as { ok: boolean; id: string }
+                if (data.id) id = data.id
+                void get().fetchStorageStats()
+              }
+            } catch (err) {
+              console.warn('Could not save archive to filesystem backend:', err)
+            }
+          }
+
+          const hf: HarFile = { id, name, size, har, stats, parseMs }
+          void saveHarFileToStorage(hf).catch(() => {})
 
           const { files: currentFiles, activeId } = get()
           const security = scanHarForSecrets(har.entries)
@@ -112,7 +247,12 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
   },
 
   removeFile(id) {
-    const { files, activeId, compareId, securityNotice } = get()
+    const { files, activeId, compareId, securityNotice, storageBackend } = get()
+    if (storageBackend === 'fs') {
+      fetch(`/api/archives/${encodeURIComponent(id)}`, { method: 'DELETE' })
+        .then(() => get().fetchStorageStats())
+        .catch(() => {})
+    }
     deleteHarFileFromStorage(id)
 
     const next = files.filter((f) => f.id !== id)
@@ -126,6 +266,16 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
   },
 
   clearAll() {
+    const { storageBackend } = get()
+    if (storageBackend === 'fs') {
+      fetch('/api/archives/prune', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keepCount: 0 }),
+      })
+        .then(() => get().fetchStorageStats())
+        .catch(() => {})
+    }
     clearAllHarFilesFromStorage()
     set({ files: [], activeId: null, compareId: null, error: null, securityNotice: null })
     showToast('All files cleared', 'info')

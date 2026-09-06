@@ -1,5 +1,5 @@
 import type { HarFile } from '../store'
-import { formatBytes, formatMs } from './format'
+import { escapeHtml, formatBytes, formatMs } from './format'
 import { analyzeHarPerformance } from './insights'
 import { scanHarForSecrets } from './security'
 
@@ -13,7 +13,7 @@ export function generateExecutiveReportHtml(active: HarFile, compare?: HarFile |
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Executive Performance Report - ${active.name}</title>
+  <title>Executive Performance Report - ${escapeHtml(active.name)}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: rgb(15, 23, 42); color: rgb(248, 250, 252); margin: 0; padding: 32px; }
     .card { background: rgb(30, 41, 59); border: 1px solid rgb(51, 65, 85); border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
@@ -36,7 +36,7 @@ export function generateExecutiveReportHtml(active: HarFile, compare?: HarFile |
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
       <div>
         <h1 style="font-size: 24px; margin-bottom: 4px;">Analysor Executive Report</h1>
-        <div style="color: rgb(148, 163, 184); font-size: 13px;">Capture: <strong>${active.name}</strong> · Generated ${new Date().toLocaleString()}</div>
+        <div style="color: rgb(148, 163, 184); font-size: 13px;">Capture: <strong>${escapeHtml(active.name)}</strong> · Generated ${new Date().toLocaleString()}</div>
       </div>
       <div style="text-align: right;">
         <span class="badge ${insights.score >= 80 ? 'badge-ok' : insights.score >= 50 ? 'badge-warn' : 'badge-err'}" style="font-size: 18px; padding: 6px 16px;">
@@ -70,7 +70,7 @@ export function generateExecutiveReportHtml(active: HarFile, compare?: HarFile |
     ${
       compare
         ? `<div class="card">
-      <h2>Capture Comparison vs ${compare.name}</h2>
+      <h2>Capture Comparison vs ${escapeHtml(compare.name)}</h2>
       <div class="grid">
         <div class="stat-box">
           <div class="stat-lbl">Request Diff</div>
@@ -112,8 +112,8 @@ export function generateExecutiveReportHtml(active: HarFile, compare?: HarFile |
           ${slowest
             .map(
               (e) => `<tr>
-            <td><span class="badge badge-ok">${e.method}</span></td>
-            <td style="font-family: monospace;">${e.url.host}${e.url.pathname}</td>
+            <td><span class="badge badge-ok">${escapeHtml(e.method)}</span></td>
+            <td style="font-family: monospace;">${escapeHtml(e.url.host)}${escapeHtml(e.url.pathname)}</td>
             <td><span class="badge ${e.status >= 400 ? 'badge-err' : 'badge-ok'}">${e.status}</span></td>
             <td style="font-family: monospace;">${formatMs(e.timings.wait)}</td>
             <td style="font-family: monospace; font-weight: bold;">${formatMs(e.time)}</td>
@@ -134,7 +134,22 @@ export function downloadExecutiveReport(active: HarFile, compare?: HarFile | nul
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = active.name.replace(/\.har$/i, '') + '.executive-report.html'
+  a.download = sanitizeReportFilename(active.name)
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * Derive a safe download filename from a HAR file name. Browsers already
+ * strip path components from the download attribute, but control characters
+ * and separators are normalized here so a crafted capture name cannot
+ * produce a surprising filename.
+ */
+export function sanitizeReportFilename(fileName: string): string {
+  const base = fileName
+    .replace(/\.har$/i, '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, '_')
+    .trim()
+  return `${base || 'report'}.executive-report.html`
 }

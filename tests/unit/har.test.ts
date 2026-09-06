@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseHar } from '../../src/lib/har'
+import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar } from '../../src/lib/har'
 
 const entry = (over: Record<string, unknown> = {}) => ({
   startedDateTime: '2024-01-01T00:00:00.000Z',
@@ -93,5 +93,49 @@ describe('parseHar', () => {
     expect(har.entries[0].webSocketMessages?.[0].type).toBe('send')
     expect(har.entries[0].webSocketMessages?.[0].data).toBe('{"event":"subscribe"}')
     expect(har.entries[0].webSocketMessages?.[1].type).toBe('receive')
+  })
+
+  it('rejects raw text beyond the byte limit', () => {
+    const text = JSON.stringify({
+      log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [] },
+    })
+    expect(() => parseHar(text, 'big.har', text.length, { maxBytes: 10 })).toThrow(
+      /exceeds the size limit/,
+    )
+  })
+
+  it('rejects captures with too many entries', () => {
+    const text = JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'c', version: '1' },
+        entries: [entry(), entry(), entry()],
+      },
+    })
+    expect(() => parseHar(text, 'many.har', text.length, { maxEntries: 2 })).toThrow(
+      /too many entries/,
+    )
+  })
+
+  it('exposes sane default limits', () => {
+    expect(MAX_HAR_BYTES).toBeGreaterThan(0)
+    expect(MAX_HAR_ENTRIES).toBeGreaterThan(1000)
+  })
+
+  it('computes the time span without spreading huge arrays', () => {
+    const text = JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'c', version: '1' },
+        entries: [
+          entry({ startedDateTime: '2024-01-01T00:00:03.000Z' }),
+          entry({ startedDateTime: '2024-01-01T00:00:01.000Z' }),
+          entry({ startedDateTime: '2024-01-01T00:00:02.000Z' }),
+        ],
+      },
+    })
+    const har = parseHar(text, 'span.har', text.length)
+    expect(har.startTime).toBe(Date.parse('2024-01-01T00:00:01.000Z'))
+    expect(har.endTime).toBe(Date.parse('2024-01-01T00:00:03.000Z'))
   })
 })

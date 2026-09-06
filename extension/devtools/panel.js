@@ -37,14 +37,30 @@ function handleRequestFinished(request) {
 
   const time = Math.round(request.time || 0)
   const size = formatBytes(request.response?.bodySize || request.response?._transferSize || 0)
+  const method = request.request?.method || 'GET'
+  const url = request.request?.url || ''
 
-  row.innerHTML = `
-    <span class="${statusClass}">${status || 'ERR'}</span>
-    <span>${request.request?.method || 'GET'}</span>
-    <span class="col-url" title="${request.request?.url || ''}">${request.request?.url || ''}</span>
-    <span>${time} ms</span>
-    <span>${size}</span>
-  `
+  // Build cells with textContent (never innerHTML): method and URL come from
+  // the inspected page and may contain markup-significant characters.
+  const statusCell = document.createElement('span')
+  statusCell.className = statusClass
+  statusCell.textContent = status ? String(status) : 'ERR'
+
+  const methodCell = document.createElement('span')
+  methodCell.textContent = method
+
+  const urlCell = document.createElement('span')
+  urlCell.className = 'col-url'
+  urlCell.setAttribute('title', url)
+  urlCell.textContent = url
+
+  const timeCell = document.createElement('span')
+  timeCell.textContent = `${time} ms`
+
+  const sizeCell = document.createElement('span')
+  sizeCell.textContent = size
+
+  row.append(statusCell, methodCell, urlCell, timeCell, sizeCell)
 
   tableRows.appendChild(row)
   row.scrollIntoView({ behavior: 'smooth', block: 'nearest' })

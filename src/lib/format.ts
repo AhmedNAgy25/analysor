@@ -43,3 +43,28 @@ export function formatRelative(ms: number): string {
   const h = Math.floor(m / 60)
   return `${h}h ${m % 60}m`
 }
+
+/** Escape a string for interpolation into HTML markup (text or attribute context). */
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => {
+    switch (ch) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case '"':
+        return '&quot;'
+      default:
+        return '&#39;'
+    }
+  })
+}
+
+/** Human-readable rendering of a byte cap for size-limit error messages. */
+export function formatLimit(maxBytes: number): string {
+  return maxBytes >= 1024 * 1024
+    ? `${Number((maxBytes / 1024 / 1024).toFixed(1))} MB`
+    : `${maxBytes} bytes`
+}

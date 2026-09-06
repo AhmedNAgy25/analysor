@@ -10,6 +10,7 @@ async function runFullMcpQa() {
   const child = spawn('npx', ['tsx', 'bin/mcp.ts'], {
     cwd: process.cwd(),
     stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...process.env, ANALYSOR_TEST_MODE: '1', NODE_ENV: 'test' },
   })
 
   const rl = readline.createInterface({
@@ -264,9 +265,10 @@ async function runFullMcpQa() {
 
     // 12. open_in_ui
     console.log('\n[12/12] Testing: open_in_ui URL builder...')
+    const testUiPort = 5188
     const openCall = await sendRpc('tools/call', {
       name: 'open_in_ui',
-      arguments: { archive: 'sample-hars/nezuko-system.vercel.app-base.har' },
+      arguments: { archive: 'sample-hars/nezuko-system.vercel.app-base.har', port: testUiPort },
     })
     const openData = openCall.result as { content: { text: string }[] }
     assert(openData.content[0].text.includes('archive='), 'Response text must include archive query parameter')
@@ -277,6 +279,10 @@ async function runFullMcpQa() {
     console.log('====================================================\n')
   } finally {
     child.kill('SIGTERM')
+    try {
+      const { execSync } = await import('node:child_process')
+      execSync('fuser -k 5188/tcp 2>/dev/null || true')
+    } catch {}
   }
 }
 

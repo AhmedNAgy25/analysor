@@ -201,6 +201,19 @@ input[type='number'] {
   appearance: textfield;
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.15s ease-out;
+}
+
 @keyframes slideInRight {
   from {
     transform: translateX(100%);
