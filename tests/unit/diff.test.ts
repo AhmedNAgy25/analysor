@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diffHars } from '../../src/lib/diff'
+import { diffHars } from '../../src/features/compare/lib/diff'
 import { makeEntry } from './helpers'
 
 describe('diffHars', () => {

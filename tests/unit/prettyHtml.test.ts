@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { prettyHtml } from '../../src/lib/prettyHtml'
+import { prettyHtml } from '../../src/features/detail/lib/prettyHtml'
 
 describe('prettyHtml', () => {
   it('indents nested elements', () => {

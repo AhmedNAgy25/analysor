@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeEntry } from './helpers'
-import { analyzeHarPerformance } from '../../src/lib/insights'
+import { analyzeHarPerformance } from '../../src/features/summary/lib/insights'
 
 describe('performance bottleneck analyzer', () => {
   it('detects high TTFB and uncompressed large text responses', () => {

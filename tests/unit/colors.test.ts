@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { statusColor, typeColor } from '../../src/lib/colors'
+import { statusColor, typeColor } from '../../src/shared/lib/colors'
 
 describe('statusColor', () => {
   it('maps status classes', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeEntry } from './helpers'
-import { buildCurl, buildFetchSnippet, buildPythonSnippet } from '../../src/lib/export'
+import { buildCurl, buildFetchSnippet, buildPythonSnippet } from '../../src/features/detail/lib/snippets'
 
 describe('export & replay snippet generators', () => {
   const entry = makeEntry({

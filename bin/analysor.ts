@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { main } from '../src/cli/index'
+import { main } from '../src/adapters/cli/index'
 
 main().catch((err) => {
   console.error(err)

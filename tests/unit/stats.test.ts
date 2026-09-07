@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { computeStats, DEFAULT_FILTER, filterEntries } from '../../src/lib/stats'
-import { parseHar } from '../../src/lib/har'
+import { computeStats } from '../../src/features/summary/lib/stats'
+import { DEFAULT_FILTER, filterEntries } from '../../src/shared/lib/filter'
+import { parseHar } from '../../src/features/ingest/lib/har'
 
 const entry = (status: number, over: Record<string, unknown> = {}) => ({
   startedDateTime: '2024-01-01T00:00:00.000Z',

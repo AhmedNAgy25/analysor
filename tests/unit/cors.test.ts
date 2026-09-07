@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getLoopbackOrigin, isPreflightAllowed, setCors } from '../../src/cli/cors'
+import { getLoopbackOrigin, isPreflightAllowed, setCors } from '../../src/adapters/cli/cors'
 
 const reqWithOrigin = (origin?: string) => ({ headers: origin === undefined ? {} : { origin } })
 

@@ -228,7 +228,7 @@ async function runQa() {
     assert.strictEqual(viewHelpRes.exitCode, 0)
     assert(viewHelpRes.stdout.includes('Usage: analysor view'))
 
-    const { startServer } = await import('../src/cli/server')
+    const { startServer } = await import('../src/adapters/cli/server')
     const testServer = await startServer({
       port: 0,
       distDir: path.resolve(process.cwd(), 'dist'),

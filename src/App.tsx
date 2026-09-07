@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Lock } from 'lucide-react'
-import { Header } from './components/shell/Header'
-import { Tabs } from './components/shell/Tabs'
-import { DropZone } from './components/shell/DropZone'
-import { StatusBar } from './components/shell/StatusBar'
-import { SummaryView } from './components/pages/summary/SummaryView'
-import { RequestsView } from './components/pages/requests/RequestsView'
-import { WaterfallView } from './components/pages/waterfall/WaterfallView'
-import { DiffView } from './components/pages/diff/DiffView'
-import { CommandPalette } from './components/shared/CommandPalette'
-import { KeyboardShortcutsModal } from './components/shared/KeyboardShortcutsModal'
-import { SecurityAuditModal } from './components/shared/SecurityAuditModal'
-import { StorageManagerModal } from './components/shared/StorageManagerModal'
-import { DevToolsModal } from './components/shared/DevToolsModal'
-import { ToastContainer } from './components/shared/Toast'
-import { LoadingOverlay } from './components/shared/LoadingOverlay'
-import { TourModal } from './components/shared/TourModal'
+import {
+  Header,
+  Tabs,
+  DropZone,
+  StatusBar,
+  CommandPalette,
+  KeyboardShortcutsModal,
+  TourModal,
+  useHashRouter,
+  useKeyboardShortcuts,
+  useAutoLoadArchive,
+} from './features/shell'
+import { SummaryView } from './features/summary'
+import { RequestsView } from './features/requests'
+import { WaterfallView } from './features/waterfall'
+import { DiffView } from './features/compare'
+import { SecurityAuditModal } from './features/security'
+import { StorageManagerModal, DevToolsModal } from './features/ingest'
+import { ToastContainer, LoadingOverlay, Icon } from './shared'
 import { clearError, dismissSecurityNotice, useActiveHar, useStore } from './store/index'
-import { Icon } from './components/shared/ui'
-import { useHashRouter } from './hooks/useHashRouter'
-import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
-import { useAutoLoadArchive } from './hooks/useAutoLoad'
 
 function App() {
   const files = useStore((s) => s.files)

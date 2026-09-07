@@ -6,7 +6,7 @@ import {
   unzipCapped,
   MAX_ARCHIVE_FILES,
   MAX_HAR_BYTES,
-} from '../../src/lib/decompress'
+} from '../../src/features/ingest/lib/decompress'
 
 const HAR_TEXT = JSON.stringify({
   log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [] },

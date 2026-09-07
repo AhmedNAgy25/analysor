@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { guessResourceType, mimeBase } from '../../src/lib/mime'
+import { guessResourceType, mimeBase } from '../../src/shared/lib/mime'
 
 describe('mimeBase', () => {
   it('strips parameters and lowercases', () => {

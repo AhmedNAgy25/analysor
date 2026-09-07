@@ -4,7 +4,7 @@ import {
   deleteHarFileFromStorage,
   getAllHarFilesFromStorage,
   saveHarFileToStorage,
-} from '../../src/lib/storage'
+} from '../../src/features/ingest/lib/storage'
 import type { HarFile } from '../../src/store'
 
 describe('IndexedDB storage manager', () => {

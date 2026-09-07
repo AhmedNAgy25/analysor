@@ -5,7 +5,7 @@ import {
   formatClock,
   formatMs,
   formatRelative,
-} from '../../src/lib/format'
+} from '../../src/shared/lib/format'
 
 describe('formatBytes', () => {
   it('formats byte units', () => {

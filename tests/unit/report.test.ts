@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeEntry } from './helpers'
-import { computeStats } from '../../src/lib/stats'
-import { generateExecutiveReportHtml, sanitizeReportFilename } from '../../src/lib/report'
+import { computeStats } from '../../src/features/summary/lib/stats'
+import { generateExecutiveReportHtml, sanitizeReportFilename } from '../../src/features/summary/lib/report'
 import type { HarFile } from '../../src/store'
 
 describe('executive report generator', () => {

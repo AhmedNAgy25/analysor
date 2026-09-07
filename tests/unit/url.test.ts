@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitUrl } from '../../src/lib/url'
+import { splitUrl } from '../../src/shared/lib/url'
 
 describe('splitUrl', () => {
   it('splits a full URL', () => {

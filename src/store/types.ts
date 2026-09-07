@@ -1,6 +1,7 @@
-import type { NormalizedHar } from '../lib/har'
-import type { Stats, FilterState } from '../lib/stats'
-import type { SortKey } from '../lib/requests'
+import type { NormalizedHar } from '../shared/types/har'
+import type { FilterState } from '../shared/lib/filter'
+import type { Stats } from '../features/summary/lib/stats'
+import type { SortKey } from '../features/requests/lib/requests'
 
 export type Tab = 'summary' | 'requests' | 'waterfall' | 'diff'
 

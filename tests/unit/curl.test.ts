@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCurl } from '../../src/lib/curl'
+import { buildCurl } from '../../src/features/detail/lib/snippets'
 import { makeEntry } from './helpers'
 
 describe('buildCurl', () => {

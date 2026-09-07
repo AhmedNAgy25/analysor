@@ -14,7 +14,7 @@ import {
   writeIndex,
   importRawArchive,
   getStorageStats,
-} from '../../src/cli/storage'
+} from '../../src/adapters/cli/storage'
 
 describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
   const sampleHar = 'sample-hars/nezuko-system.vercel.app-base.har'

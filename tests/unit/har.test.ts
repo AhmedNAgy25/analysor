@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar } from '../../src/lib/har'
+import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar } from '../../src/features/ingest/lib/har'
 
 const entry = (over: Record<string, unknown> = {}) => ({
   startedDateTime: '2024-01-01T00:00:00.000Z',

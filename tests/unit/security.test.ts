@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseHar } from '../../src/lib/har'
-import { redactHarDoc, scanHarForSecrets } from '../../src/lib/security'
-import type { HarDoc } from '../../src/types/har'
+import { parseHar } from '../../src/features/ingest/lib/har'
+import { redactHarDoc, scanHarForSecrets } from '../../src/features/security/lib/index'
+import type { HarDoc } from '../../src/shared/types/har'
 
 const mockHarJson: HarDoc = {
   log: {

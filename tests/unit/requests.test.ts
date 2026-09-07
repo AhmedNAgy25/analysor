@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sortEntries } from '../../src/lib/requests'
+import { sortEntries } from '../../src/features/requests/lib/requests'
 import { makeEntry } from './helpers'
 
 const entries = [

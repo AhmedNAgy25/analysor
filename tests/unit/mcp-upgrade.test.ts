@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import { containsSecret, isSensitiveHeader, isSensitiveParam, SECRET_REGEXES } from '../../src/lib/security/patterns'
-import { computeRoi } from '../../src/lib/roi'
-import { scanHarForSecrets } from '../../src/lib/security'
-import { parseHar } from '../../src/lib/har'
-import { ErrorCodes, classifyAndFormat, toErrorCode } from '../../src/mcp/lib/errors'
+import { containsSecret, isSensitiveHeader, isSensitiveParam, SECRET_REGEXES } from '../../src/features/security/lib/patterns'
+import { computeRoi } from '../../src/features/summary/lib/roi'
+import { scanHarForSecrets } from '../../src/features/security/lib/index'
+import { parseHar } from '../../src/features/ingest/lib/har'
+import { ErrorCodes, classifyAndFormat, toErrorCode } from '../../src/adapters/mcp/lib/errors'
 import { makeEntry } from './helpers'
-import type { NormalizedHar, NormalizedEntry } from '../../src/lib/har'
+import type { NormalizedHar, NormalizedEntry } from '../../src/shared/types/har'
 
 function makeMockHar(entries: NormalizedEntry[]): NormalizedHar {
   return {
@@ -218,7 +218,7 @@ describe('P1-1: Storage file lock does not lose updates', () => {
     const origCwd = process.cwd()
     try {
       process.chdir(tmp)
-      const { importArchive } = await import('../../src/cli/storage.js')
+      const { importArchive } = await import('../../src/adapters/cli/storage.js')
       // create a minimal HAR file
       const harPath = path.join(tmp, 'test.har')
       const harContent = JSON.stringify({

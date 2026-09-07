@@ -1,4 +1,4 @@
-import type { NormalizedEntry } from '../../src/lib/har'
+import type { NormalizedEntry } from '../../src/shared/types/har'
 
 export function makeEntry(over: Partial<NormalizedEntry> = {}): NormalizedEntry {
   return {

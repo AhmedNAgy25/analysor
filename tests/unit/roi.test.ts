@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { computeRoi } from '../../src/lib/roi'
-import type { NormalizedHar, NormalizedEntry } from '../../src/lib/har'
+import { computeRoi } from '../../src/features/summary/lib/roi'
+import type { NormalizedHar, NormalizedEntry } from '../../src/shared/types/har'
 import { makeEntry } from './helpers'
 
 function makeMockHar(entries: NormalizedEntry[]): NormalizedHar {

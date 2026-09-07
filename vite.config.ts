@@ -13,8 +13,8 @@ import {
   deleteArchive,
   tagArchive,
   getArchivesDir,
-} from './src/cli/storage.ts'
-import { isPreflightAllowed, setCors } from './src/cli/cors.ts'
+} from './src/adapters/cli/storage.ts'
+import { isPreflightAllowed, setCors } from './src/adapters/cli/cors.ts'
 
 function readJsonBody<T>(req: IncomingMessage, maxBytes = 250 * 1024 * 1024): Promise<T> {
   return new Promise((resolve, reject) => {

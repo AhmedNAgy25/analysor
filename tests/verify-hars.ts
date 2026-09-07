@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { parseHar } from '../src/lib/har'
-import { computeStats, filterEntries, DEFAULT_FILTER } from '../src/lib/stats'
+import { parseHar } from '../src/features/ingest/lib/har'
+import { computeStats } from '../src/features/summary/lib/stats'
+import { filterEntries, DEFAULT_FILTER } from '../src/shared/lib/filter'
 
 const files = ['nezuko-system.vercel.app-base.har', 'nezuko-system.vercel.app-baseEmp.har']
 

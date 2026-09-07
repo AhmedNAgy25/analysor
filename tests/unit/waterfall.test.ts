@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth } from '../../src/lib/waterfall'
+import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth } from '../../src/features/waterfall/lib/waterfall'
 import { makeEntry } from './helpers'
 
 describe('fitScale', () => {

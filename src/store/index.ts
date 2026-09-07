@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import type { StoreState, HarFile, Tab } from './types'
-import { createFileSlice } from './slices/fileSlice'
-import { createUISlice } from './slices/uiSlice'
-import { createFilterSlice } from './slices/filterSlice'
-import type { FilterState } from '../lib/stats'
-import type { SortKey } from '../lib/requests'
+import { createFileSlice } from '../features/ingest/state/fileSlice'
+import { createUISlice } from '../features/shell/state/uiSlice'
+import { createFilterSlice } from '../features/requests/state/filterSlice'
+import type { FilterState } from '../shared/lib/filter'
+import type { SortKey } from '../features/requests/lib/requests'
 
 export const useStore = create<StoreState>()((...a) => ({
   ...createFileSlice(...a),
