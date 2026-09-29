@@ -24,7 +24,8 @@ flowchart LR
 | `lib/roi.ts` | Bottleneck scoring engine ranking highest-leverage fixes | `computeRoi()`, `RoiTarget`, `RoiCategory` |
 | `lib/insights.ts` | Performance heuristics (slow DNS, TTFB, uncompressed, etc.) | `analyzeHarPerformance()`, `PerformanceInsightResult` |
 | `lib/report.ts` | Self-contained executive HTML report generator | `generateExecutiveReportHtml()`, `downloadExecutiveReport()` |
-| `components/SummaryView.tsx` | Main summary dashboard view | `SummaryView` |
+| `components/SummaryView.tsx` | Main summary dashboard view with noise filtering | `SummaryView` |
+| `components/NoiseNoticeBanner.tsx` | Notice banner with 1-click toggle between filtered and raw mode | `NoiseNoticeBanner` |
 | `components/MetricCards.tsx` | Overview stat cards (Requests, Bytes, Latency, Failed) | `MetricCards` |
 | `components/Breakout.tsx` | Horizontal category and distribution breakdown bars | `Breakout` |
 | `components/ComparePanel.tsx` | Comparative metrics panel for dual-file analysis | `ComparePanel` |

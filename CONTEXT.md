@@ -18,3 +18,5 @@ Analysor is a privacy-first, offline HTTP Archive (`.har`) intelligence platform
 | **Adapter** | A headless surface (`src/adapters/cli`, `src/adapters/mcp`) that exposes feature domain logic over a specific transport (CLI command line, stdio JSON-RPC 2.0). |
 | **Shared Kernel** | Foundational cross-cutting utilities, types, and presentation primitives in `src/shared/` that contain no business logic. |
 | **Zero-Hex Rule** | Strict UI standard prohibiting raw hex colors outside `src/index.css`, enforcing semantic Tailwind design tokens. |
+| **Dev Noise** | Non-production artifacts (WebSockets, Vite/Next.js/Webpack HMR, source maps, browser extension traffic) filtered out of benchmarks to preserve production fidelity. |
+| **Primary Origin** | The host and port of the initial capture navigation, used to separate genuine local app requests from unrelated background loopback daemons. |
