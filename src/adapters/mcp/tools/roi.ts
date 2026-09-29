@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { parseHar } from '../../../features/ingest/lib/har.js'
 import { computeRoi } from '../../../features/summary/lib/roi.js'
+import { detectPrimaryOrigin, filterNoise } from '../../../shared/lib/noise-filter.js'
 import { resolveArchive } from '../../cli/storage.js'
 import { classifyAndFormat } from '../lib/errors.js'
 import { debug } from '../lib/logger.js'
@@ -13,6 +14,7 @@ export function registerRoiTool(server: McpServer): void {
     {
       archive: z.string().describe('Archive ID or filesystem path to .har file'),
       topN: z.number().default(10).describe('Number of top ROI targets to return'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
       weights: z
         .object({
           duration: z.number().min(0).max(1).optional().describe('Weight for duration outlier (default 0.4)'),
@@ -33,12 +35,14 @@ export function registerRoiTool(server: McpServer): void {
         .optional()
         .describe('Optional custom thresholds for categorization.'),
     },
-    async ({ archive, topN, weights, thresholds }) => {
+    async ({ archive, topN, excludeNoise, weights, thresholds }) => {
       try {
-        debug('get_roi_analysis', { archive, topN, weights, thresholds })
+        debug('get_roi_analysis', { archive, topN, excludeNoise, weights, thresholds })
         const { id, raw } = resolveArchive(archive)
         const har = parseHar(raw, id, raw.length)
-        const roi = computeRoi(har, {
+        const primaryOrigin = detectPrimaryOrigin(har.entries)
+        const entries = excludeNoise ? filterNoise(har.entries, {}, primaryOrigin) : har.entries
+        const roi = computeRoi(entries, {
           weights: weights ?? undefined,
           thresholds: thresholds ?? undefined,
         })

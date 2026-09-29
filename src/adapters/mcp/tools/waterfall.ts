@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { parseHar } from '../../../features/ingest/lib/har.js'
 import { analyzeHarPerformance } from '../../../features/summary/lib/insights.js'
+import { detectPrimaryOrigin, filterNoise } from '../../../shared/lib/noise-filter.js'
 import { resolveArchive } from '../../cli/storage.js'
 import { classifyAndFormat } from '../lib/errors.js'
 import { debug } from '../lib/logger.js'
@@ -12,13 +13,16 @@ export function registerWaterfallTool(server: McpServer): void {
     'Analyzes the request waterfall timeline to identify critical path bottlenecks: long TTFB stalls, slow DNS/TLS, uncompressed assets, render-blocking resources, and sequential dependency chains.',
     {
       archive: z.string().describe('Archive ID or filesystem path'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
     },
-    async ({ archive }) => {
+    async ({ archive, excludeNoise }) => {
       try {
-        debug('analyze_waterfall', { archive })
+        debug('analyze_waterfall', { archive, excludeNoise })
         const { id, raw } = resolveArchive(archive)
         const har = parseHar(raw, id, raw.length)
-        const insights = analyzeHarPerformance(har.entries)
+        const primaryOrigin = detectPrimaryOrigin(har.entries)
+        const entries = excludeNoise ? filterNoise(har.entries, {}, primaryOrigin) : har.entries
+        const insights = analyzeHarPerformance(entries)
 
         return {
           content: [

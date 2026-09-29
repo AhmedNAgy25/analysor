@@ -64,6 +64,14 @@ export function setFilter(filter: FilterState) {
   useStore.getState().setFilter(filter)
 }
 
+export function setFilterDevNoise(enabled: boolean) {
+  useStore.getState().setFilterDevNoise(enabled)
+}
+
+export function toggleDevNoise() {
+  useStore.getState().toggleDevNoise()
+}
+
 export function jumpToFilter(partial: Partial<FilterState>) {
   useStore.getState().jumpToFilter(partial)
 }

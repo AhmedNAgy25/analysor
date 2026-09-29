@@ -8,6 +8,7 @@ export const createFilterSlice: StateCreator<StoreState, [], [], FilterStateData
   filter: DEFAULT_FILTER,
   sort: { key: 'index', dir: 1 },
   roiMode: false,
+  filterDevNoise: true,
   expanded: new Set(),
   hoveredEntry: null,
   cursor: null,
@@ -19,6 +20,14 @@ export const createFilterSlice: StateCreator<StoreState, [], [], FilterStateData
 
   setRoiMode(roiMode: boolean) {
     set({ roiMode })
+  },
+
+  setFilterDevNoise(filterDevNoise: boolean) {
+    set({ filterDevNoise })
+  },
+
+  toggleDevNoise() {
+    set((s) => ({ filterDevNoise: !s.filterDevNoise }))
   },
 
   jumpToFilter(partial: Partial<FilterState>) {

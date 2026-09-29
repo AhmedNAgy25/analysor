@@ -1,4 +1,5 @@
 import type { NormalizedEntry } from '../../../shared/types/har'
+import { isLoopbackHost } from '../../../shared/lib/noise-filter.js'
 
 export interface PerformanceIssue {
   entryIndex: number
@@ -26,6 +27,19 @@ export function analyzeHarPerformance(entries: NormalizedEntry[]): PerformanceIn
   let uncompressedCount = 0
 
   for (const e of entries) {
+    const isStreamOrWs =
+      e.status === 101 ||
+      e.mimeType.toLowerCase().includes('event-stream') ||
+      e.url.protocol === 'ws' ||
+      e.url.protocol === 'wss' ||
+      e.raw.request?.url?.startsWith('ws:') ||
+      e.raw.request?.url?.startsWith('wss:')
+
+    // WebSockets and streaming connections are open-ended by design — exempt from TTFB & latency penalties
+    if (isStreamOrWs) {
+      continue
+    }
+
     // 1. High TTFB check (> 300ms)
     if (e.timings.wait >= 300) {
       ttfbIssuesCount++
@@ -80,21 +94,30 @@ export function analyzeHarPerformance(entries: NormalizedEntry[]): PerformanceIn
     const isCompressed = encodingHeader.includes('gzip') || encodingHeader.includes('br') || encodingHeader.includes('zstd')
 
     if (isTextMime && e.transferSize >= 10_000 && !isCompressed && e.status === 200) {
+      const isLocalhost = isLoopbackHost(e.url.host)
+      // On localhost, dev servers intentionally disable compression for build performance
+      const severity = isLocalhost ? 'info' : 'high'
+      if (!isLocalhost) highSeverityCount++
       uncompressedCount++
       issues.push({
         entryIndex: e.index,
         method: e.method,
         url: e.url.full,
         issueType: 'uncompressed',
-        severity: 'high',
-        title: `Uncompressed Asset (${Math.round(e.transferSize / 1024)} KB)`,
-        description: `Text response of ${Math.round(e.transferSize / 1024)} KB is served without gzip or brotli compression.`,
+        severity,
+        title: isLocalhost
+          ? `Uncompressed Dev Asset (${Math.round(e.transferSize / 1024)} KB)`
+          : `Uncompressed Asset (${Math.round(e.transferSize / 1024)} KB)`,
+        description: isLocalhost
+          ? `Text response of ${Math.round(e.transferSize / 1024)} KB served uncompressed (standard during local dev).`
+          : `Text response of ${Math.round(e.transferSize / 1024)} KB is served without gzip or brotli compression.`,
       })
     }
   }
 
   // Calculate overall performance score (100 - penalties)
-  const penalty = highSeverityCount * 10 + (issues.length - highSeverityCount) * 2
+  const mediumCount = issues.filter((i) => i.severity === 'medium').length
+  const penalty = highSeverityCount * 10 + mediumCount * 2
   const score = Math.max(10, Math.min(100, 100 - penalty))
 
   return {

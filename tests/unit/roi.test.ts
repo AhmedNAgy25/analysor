@@ -130,4 +130,43 @@ describe('ROI Engine (computeRoi)', () => {
 
     expect(roi.quickWins.some((w) => w.includes('duplicate'))).toBe(true)
   })
+
+  it('exempts long-lived WebSockets from being ranked as #1 ROI bottleneck', () => {
+    const normalAppRequest = makeEntry({
+      index: 0,
+      url: {
+        protocol: 'http',
+        host: 'localhost',
+        port: '3000',
+        pathname: '/api/data',
+        search: '',
+        full: 'http://localhost:3000/api/data',
+      },
+      time: 500,
+      timings: { blocked: 0, dns: 0, ssl: 0, connect: 0, send: 10, wait: 400, receive: 90 },
+      transferSize: 5000,
+    })
+
+    const hmrWebSocket = makeEntry({
+      index: 1,
+      status: 101,
+      url: {
+        protocol: 'ws',
+        host: 'localhost',
+        port: '5173',
+        pathname: '/',
+        search: '',
+        full: 'ws://localhost:5173/',
+      },
+      time: 60_000,
+      timings: { blocked: 0, dns: 0, ssl: 0, connect: 0, send: 0, wait: 60_000, receive: 0 },
+      transferSize: 200,
+    })
+
+    const roi = computeRoi([normalAppRequest, hmrWebSocket])
+    // The WebSocket should have an ROI score of 0 and not inflate totalPageDurationMs to 60s
+    expect(roi.totalPageDurationMs).toBeLessThan(1000)
+    const wsTarget = roi.topRoiTargets.find((t) => t.url.includes('5173'))
+    expect(wsTarget?.roiScore).toBe(0)
+  })
 })

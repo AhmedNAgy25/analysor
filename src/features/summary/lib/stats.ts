@@ -52,8 +52,8 @@ function group(
   return [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit)
 }
 
-export function computeStats(har: NormalizedHar): Stats {
-  const { entries } = har
+export function computeStats(source: NormalizedHar | NormalizedEntry[]): Stats {
+  const entries = Array.isArray(source) ? source : source.entries
   const total = entries.length
   let totalBytes = 0
   let totalTime = 0

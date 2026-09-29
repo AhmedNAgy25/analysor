@@ -2,6 +2,7 @@ import { parseArgs, hasFlag } from '../args'
 import { resolveArchive } from '../storage'
 import { parseHar } from '../../../features/ingest/lib/har'
 import { computeStats } from '../../../features/summary/lib/stats'
+import { filterNoise } from '../../../shared/lib/noise-filter.js'
 import { diffHars } from '../../../features/compare/lib/diff'
 import { formatBytes, formatMs, formatDeltaBytes, formatDeltaMs } from '../../../shared/lib/format'
 import { bold, dim, cyan, green, red, yellow, printTable, statusBadge } from '../formatters'
@@ -12,7 +13,7 @@ export async function run(args: string[]): Promise<void> {
   const compareTarget = positional[1]
 
   if (!baseTarget || !compareTarget) {
-    console.error('Usage: analysor diff <baseline-archive> <current-archive> [--json]')
+    console.error('Usage: analysor diff <baseline-archive> <current-archive> [--include-noise] [--json]')
     process.exit(1)
   }
 
@@ -22,9 +23,13 @@ export async function run(args: string[]): Promise<void> {
   const harA = parseHar(baseResolved.raw, baseResolved.id, baseResolved.raw.length)
   const harB = parseHar(compareResolved.raw, compareResolved.id, compareResolved.raw.length)
 
-  const statsA = computeStats(harA)
-  const statsB = computeStats(harB)
-  const diff = diffHars(harA.entries, harB.entries)
+  const includeNoise = hasFlag(flags, 'include-noise') || hasFlag(flags, 'raw')
+  const entriesA = includeNoise ? harA.entries : filterNoise(harA.entries)
+  const entriesB = includeNoise ? harB.entries : filterNoise(harB.entries)
+
+  const statsA = computeStats(entriesA)
+  const statsB = computeStats(entriesB)
+  const diff = diffHars(entriesA, entriesB)
 
   if (hasFlag(flags, 'json')) {
     const jsonOutput = {

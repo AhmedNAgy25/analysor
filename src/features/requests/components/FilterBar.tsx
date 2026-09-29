@@ -16,11 +16,19 @@ export const FilterBar = memo(function FilterBar({
   filter,
   onChange,
   resultCount,
+  totalCount,
+  filterDevNoise,
+  onToggleDevNoise,
+  noiseCount,
 }: {
   entries: NormalizedEntry[]
   filter: FilterState
   onChange: (f: FilterState) => void
   resultCount: number
+  totalCount?: number
+  filterDevNoise?: boolean
+  onToggleDevNoise?: () => void
+  noiseCount?: number
 }) {
   const activeHar = useActiveHar()
   const roiMode = useStore((s) => s.roiMode)
@@ -49,9 +57,12 @@ export const FilterBar = memo(function FilterBar({
         filter={filter}
         onChange={onChange}
         resultCount={resultCount}
-        totalCount={entries.length}
+        totalCount={totalCount ?? entries.length}
         roiMode={roiMode}
         onToggleRoi={() => setRoiMode(!roiMode)}
+        filterDevNoise={filterDevNoise}
+        onToggleDevNoise={onToggleDevNoise}
+        noiseCount={noiseCount}
       />
 
       {/* Main Filter Controls Row */}

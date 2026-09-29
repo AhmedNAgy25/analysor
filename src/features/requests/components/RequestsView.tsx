@@ -26,6 +26,11 @@ import { RequestsRow } from './RequestsRow'
 import { RequestCard } from './RequestCard'
 import { RequestsToolbar } from './RequestsToolbar'
 import { useRequestShortcuts } from '../hooks/useRequestShortcuts'
+import {
+  detectPrimaryOrigin,
+  filterNoise,
+  countNoiseByType,
+} from '../../../shared/lib/noise-filter.js'
 
 const clearHover = () => setHoveredEntry(null)
 
@@ -35,6 +40,8 @@ export function RequestsView() {
   const filter = useStore((s) => s.filter)
   const sort = useStore((s) => s.sort)
   const roiMode = useStore((s) => s.roiMode)
+  const filterDevNoise = useStore((s) => s.filterDevNoise)
+  const toggleDevNoise = useStore((s) => s.toggleDevNoise)
   const expanded = useStore((s) => s.expanded)
   const hoveredEntry = useStore((s) => s.hoveredEntry)
   const cursor = useStore((s) => s.cursor)
@@ -43,9 +50,29 @@ export function RequestsView() {
   const gridTemplate = useMemo(() => buildGridTemplate(visibleColumns, columnWidths), [visibleColumns, columnWidths])
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  const primaryOrigin = useMemo(
+    () => (active ? detectPrimaryOrigin(active.har.entries) : null),
+    [active],
+  )
+
+  const noiseCounts = useMemo(
+    () => (active ? countNoiseByType(active.har.entries, primaryOrigin) : null),
+    [active, primaryOrigin],
+  )
+
+  const noiseTotal = noiseCounts
+    ? noiseCounts.dev_tooling + noiseCounts.browser_noise + noiseCounts.unrelated_loopback
+    : 0
+
+  const baseEntries = useMemo(() => {
+    if (!active) return []
+    if (!filterDevNoise) return active.har.entries
+    return filterNoise(active.har.entries, {}, primaryOrigin)
+  }, [active, filterDevNoise, primaryOrigin])
+
   const roiAnalysis = useMemo(
-    () => (active && roiMode ? computeRoi(active.har) : null),
-    [active, roiMode],
+    () => (active && roiMode ? computeRoi(baseEntries) : null),
+    [active, roiMode, baseEntries],
   )
   const roiMap = useMemo(() => {
     if (!roiAnalysis) return null
@@ -53,8 +80,8 @@ export function RequestsView() {
   }, [roiAnalysis])
 
   const filtered = useMemo(
-    () => (active ? filterEntries(active.har.entries, filter) : []),
-    [active, filter],
+    () => (active ? filterEntries(baseEntries, filter) : []),
+    [active, baseEntries, filter],
   )
   const sorted = useMemo(() => {
     if (roiMode && roiMap) {
@@ -123,10 +150,14 @@ export function RequestsView() {
   return (
     <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" className="flex h-full min-h-0 flex-col">
       <FilterBar
-        entries={active.har.entries}
+        entries={baseEntries}
         filter={filter}
         onChange={setFilter}
         resultCount={filtered.length}
+        totalCount={active.har.entries.length}
+        filterDevNoise={filterDevNoise}
+        onToggleDevNoise={toggleDevNoise}
+        noiseCount={noiseTotal}
       />
       <RequestsToolbar
         entries={sorted}

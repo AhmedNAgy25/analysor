@@ -2,21 +2,26 @@ import { parseArgs, hasFlag } from '../args'
 import { resolveArchive } from '../storage'
 import { parseHar } from '../../../features/ingest/lib/har'
 import { computeStats } from '../../../features/summary/lib/stats'
+import { detectPrimaryOrigin, filterNoise } from '../../../shared/lib/noise-filter.js'
 import { formatBytes, formatMs } from '../../../shared/lib/format'
-import { bold, dim, cyan, green, red, printTable, statusBadge, timingBar } from '../formatters'
+import { bold, dim, cyan, green, red, yellow, printTable, statusBadge, timingBar } from '../formatters'
 
 export async function run(args: string[]): Promise<void> {
   const { positional, flags } = parseArgs(args)
   const target = positional[0]
 
   if (!target) {
-    console.error('Usage: analysor summary <archive-id | file.har> [--json]')
+    console.error('Usage: analysor summary <archive-id | file.har> [--include-noise] [--json]')
     process.exit(1)
   }
 
   const { id, raw } = resolveArchive(target)
   const har = parseHar(raw, id, raw.length)
-  const stats = computeStats(har)
+  const includeNoise = hasFlag(flags, 'include-noise') || hasFlag(flags, 'raw')
+  const primaryOrigin = detectPrimaryOrigin(har.entries)
+  const entries = includeNoise ? har.entries : filterNoise(har.entries, {}, primaryOrigin)
+  const noiseFilteredCount = har.entries.length - entries.length
+  const stats = computeStats(entries)
 
   if (hasFlag(flags, 'json')) {
     console.log(JSON.stringify(stats, null, 2))
@@ -25,6 +30,9 @@ export async function run(args: string[]): Promise<void> {
 
   console.log(`\n  ${bold('Archive Summary:')} ${cyan(id)}`)
   console.log(`  ─────────────────────────────────────────────────────────────`)
+  if (!includeNoise && noiseFilteredCount > 0) {
+    console.log(`  ${yellow(`ℹ Filtered ${noiseFilteredCount} dev noise requests (HMR, maps). Use --include-noise to view raw.`)}`)
+  }
   console.log(`  Total Requests:   ${bold(String(stats.total))}`)
   console.log(`  Total Transferred: ${bold(formatBytes(stats.totalBytes))}`)
   console.log(`  Total Time:       ${bold(formatMs(stats.totalTime))}`)

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { parseHar } from '../../../features/ingest/lib/har.js'
 import { computeStats } from '../../../features/summary/lib/stats.js'
+import { detectPrimaryOrigin, filterNoise } from '../../../shared/lib/noise-filter.js'
 import { resolveArchive } from '../../cli/storage.js'
 import { formatBytes, formatMs } from '../../../shared/lib/format.js'
 import { classifyAndFormat } from '../lib/errors.js'
@@ -13,15 +14,18 @@ export function registerSummaryTool(server: McpServer): void {
     'Returns high-level performance metrics for a HAR archive: total requests, data transferred, timing percentiles (p50/p90/p99), status code distribution, domain breakdown, slowest/largest/failed requests.',
     {
       archive: z.string().describe('Archive ID from list_archives or absolute filesystem path to a .har file'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
     },
-    async ({ archive }) => {
+    async ({ archive, excludeNoise }) => {
       try {
-        debug('get_archive_summary', { archive })
+        debug('get_archive_summary', { archive, excludeNoise })
         const { id, raw } = resolveArchive(archive)
         const har = parseHar(raw, id, raw.length)
-        const stats = computeStats(har)
+        const primaryOrigin = detectPrimaryOrigin(har.entries)
+        const entries = excludeNoise ? filterNoise(har.entries, {}, primaryOrigin) : har.entries
+        const stats = computeStats(entries)
 
-        const times = har.entries.map((e) => e.time).sort((a, b) => a - b)
+        const times = entries.map((e) => e.time).sort((a, b) => a - b)
         const p = (pct: number) => (times.length ? times[Math.floor((times.length * pct) / 100)] ?? 0 : 0)
 
         const summary = {

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import { Zap } from 'lucide-react'
 import type { NormalizedEntry } from '../../../shared/types/har'
 import { useActiveHar, selectEntry, setHoveredEntry, useStore } from '../../../store'
 import { cx } from '../../../shared/lib/cx'
@@ -7,6 +8,11 @@ import { Empty, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
 import { formatMs, formatRelative } from '../../../shared/lib/format'
 import { TIMING_SEGMENTS } from '../lib/timings'
 import { computeTicks, fitScale, timelineSpan, timelineWidth } from '../lib/waterfall'
+import {
+  detectPrimaryOrigin,
+  filterNoise,
+  countNoiseByType,
+} from '../../../shared/lib/noise-filter.js'
 
 function WaterfallRow({
   e,
@@ -79,16 +85,34 @@ function WaterfallRow({
 export function WaterfallView() {
   const active = useActiveHar()
   const hoveredEntry = useStore((s) => s.hoveredEntry)
+  const filterDevNoise = useStore((s) => s.filterDevNoise)
+  const toggleDevNoise = useStore((s) => s.toggleDevNoise)
   const [msPerPx, setMsPerPx] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const [containerW, setContainerW] = useState(900)
 
+  const primaryOrigin = useMemo(
+    () => (active ? detectPrimaryOrigin(active.har.entries) : null),
+    [active],
+  )
+
+  const noiseCounts = useMemo(
+    () => (active ? countNoiseByType(active.har.entries, primaryOrigin) : null),
+    [active, primaryOrigin],
+  )
+
+  const noiseTotal = noiseCounts
+    ? noiseCounts.dev_tooling + noiseCounts.browser_noise + noiseCounts.unrelated_loopback
+    : 0
+
   const rows = useMemo(() => {
     if (!active) return []
-    return [...active.har.entries].sort((a, b) => a.startedAt - b.startedAt)
-  }, [active])
+    const raw = active.har.entries
+    const entries = filterDevNoise ? filterNoise(raw, {}, primaryOrigin) : raw
+    return [...entries].sort((a, b) => a.startedAt - b.startedAt)
+  }, [active, filterDevNoise, primaryOrigin])
 
   const { startMs, maxSpan } = useMemo(() => timelineSpan(rows), [rows])
 
@@ -124,10 +148,31 @@ export function WaterfallView() {
 
   return (
     <div role="tabpanel" id="tabpanel-waterfall" aria-labelledby="tab-waterfall" className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-1 border-b border-border bg-surface px-2 py-1">
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 py-1">
         <span className="font-mono text-[10.5px] text-text-faint">
           {rows.length} requests · span {formatRelative(maxSpan)}
         </span>
+
+        {noiseTotal > 0 && (
+          <button
+            type="button"
+            onClick={toggleDevNoise}
+            className={cx(
+              'ml-1.5 flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10.5px] font-medium border cursor-pointer transition-colors',
+              filterDevNoise
+                ? 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20'
+                : 'border-warn/30 bg-warn/10 text-warn hover:bg-warn/20',
+            )}
+            title={
+              filterDevNoise
+                ? `Showing clean timeline. ${noiseTotal} dev/outlier request(s) filtered. Click to show all.`
+                : `Showing all requests. Click to filter ${noiseTotal} dev noise item(s).`
+            }
+          >
+            <Zap className="h-3 w-3" />
+            {filterDevNoise ? `${noiseTotal} noise filtered` : 'Showing all noise'}
+          </button>
+        )}
         <div className="ml-auto flex items-center gap-0.5">
           <button
             type="button"

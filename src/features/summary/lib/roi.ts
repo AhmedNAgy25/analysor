@@ -86,14 +86,28 @@ function hasCompressionHeader(e: NormalizedEntry): boolean {
   return val.includes('gzip') || val.includes('br') || val.includes('zstd') || val.includes('deflate')
 }
 
+function isStreamingOrWs(e: NormalizedEntry): boolean {
+  return (
+    e.status === 101 ||
+    e.mimeType.toLowerCase().includes('event-stream') ||
+    e.url.protocol === 'ws' ||
+    e.url.protocol === 'wss' ||
+    Boolean(e.raw?.request?.url?.startsWith('ws:')) ||
+    Boolean(e.raw?.request?.url?.startsWith('wss:'))
+  )
+}
+
 function calculateSpanAndMedian(entries: NormalizedEntry[]) {
-  const starts = entries.filter((e) => e.startedAt > 0).map((e) => e.startedAt)
-  const ends = entries.filter((e) => e.startedAt > 0).map((e) => e.startedAt + e.time)
+  const boundedEntries = entries.filter((e) => !isStreamingOrWs(e))
+  const targetEntries = boundedEntries.length > 0 ? boundedEntries : entries
+
+  const starts = targetEntries.filter((e) => e.startedAt > 0).map((e) => e.startedAt)
+  const ends = targetEntries.filter((e) => e.startedAt > 0).map((e) => e.startedAt + e.time)
   const totalSpan = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0
-  const sumDuration = entries.reduce((acc, e) => acc + e.time, 0)
+  const sumDuration = targetEntries.reduce((acc, e) => acc + e.time, 0)
   const totalPageDurationMs = Math.max(totalSpan, sumDuration, 1)
 
-  const sortedTimes = entries.map((e) => e.time).sort((a, b) => a - b)
+  const sortedTimes = targetEntries.map((e) => e.time).sort((a, b) => a - b)
   const medianDurationMs =
     sortedTimes.length > 0
       ? (sortedTimes[Math.floor((sortedTimes.length - 1) / 2)] +
@@ -179,6 +193,25 @@ function evaluateEntry(e: NormalizedEntry, ctx: EntryMetricsContext): Omit<RoiTa
   const time = Math.max(0, e.time)
   const ttfb = Math.max(0, e.timings.wait)
   const transferSize = Math.max(0, e.transferSize)
+
+  if (isStreamingOrWs(e)) {
+    return {
+      entryIndex: e.index,
+      url: e.url.full,
+      method: e.method,
+      status: e.status,
+      durationMs: time,
+      transferSize,
+      ttfbMs: ttfb,
+      timeSharePercent: 0,
+      roiScore: 0,
+      category: 'Mixed (Multiple Issues)',
+      potentialSavingsMs: 0,
+      potentialSavingsPercent: 0,
+      recommendation: 'Persistent streaming or WebSocket connection (exempt from ROI penalties).',
+    }
+  }
+
   const timeShare = (time / ctx.totalPageDurationMs) * 100
   const medianBase = Math.max(ctx.medianDurationMs, 50)
 
@@ -280,8 +313,11 @@ function generateQuickWins(
   return quickWins
 }
 
-export function computeRoi(har: NormalizedHar, options: RoiOptions = {}): RoiAnalysis {
-  const entries = har.entries
+export function computeRoi(
+  source: NormalizedHar | NormalizedEntry[],
+  options: RoiOptions = {},
+): RoiAnalysis {
+  const entries = Array.isArray(source) ? source : source?.entries
   if (!entries || entries.length === 0) {
     return {
       totalPageDurationMs: 0,

@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { BarChart3, CheckCircle2 } from 'lucide-react'
-import { jumpToFilter, loadFiles, selectEntry, useActiveHar, useCompareHar } from '../../../store'
+import { jumpToFilter, loadFiles, selectEntry, useActiveHar, useCompareHar, useStore } from '../../../store'
 import { formatClock, formatRelative, formatBytes, formatMs } from '../../../shared/lib/format'
 import { analyzeHarPerformance } from '../lib/insights'
 import { computeRoi } from '../lib/roi'
+import { computeStats } from '../lib/stats'
 import { downloadExecutiveReport } from '../lib/report'
 import { Empty, Icon } from '../../../shared/ui/ui'
 import { UploadButton } from '../../ingest/components/UploadButton'
@@ -11,23 +12,59 @@ import { RowList } from '../../../shared/ui/RowList'
 import { ComparePanel } from './ComparePanel'
 import { Breakout } from './Breakout'
 import { MetricCards } from './MetricCards'
+import { NoiseNoticeBanner } from './NoiseNoticeBanner'
 import { cx } from '../../../shared/lib/cx'
+import {
+  detectPrimaryOrigin,
+  filterNoise,
+  countNoiseByType,
+} from '../../../shared/lib/noise-filter.js'
 
 export function SummaryView() {
   const active = useActiveHar()
   const compare = useCompareHar()
+  const filterDevNoise = useStore((s) => s.filterDevNoise)
+  const toggleDevNoise = useStore((s) => s.toggleDevNoise)
 
-  const roi = useMemo(() => (active ? computeRoi(active.har) : null), [active])
+  const primaryOrigin = useMemo(
+    () => (active ? detectPrimaryOrigin(active.har.entries) : null),
+    [active],
+  )
 
-  if (!active) {
+  const noiseCounts = useMemo(
+    () => (active ? countNoiseByType(active.har.entries, primaryOrigin) : null),
+    [active, primaryOrigin],
+  )
+
+  const analyzedEntries = useMemo(() => {
+    if (!active) return []
+    if (!filterDevNoise) return active.har.entries
+    return filterNoise(active.har.entries, {}, primaryOrigin)
+  }, [active, filterDevNoise, primaryOrigin])
+
+  const stats = useMemo(
+    () => (active ? computeStats(analyzedEntries) : null),
+    [active, analyzedEntries],
+  )
+
+  const roi = useMemo(
+    () => (active ? computeRoi(analyzedEntries) : null),
+    [active, analyzedEntries],
+  )
+
+  const insights = useMemo(
+    () => (active ? analyzeHarPerformance(analyzedEntries) : null),
+    [active, analyzedEntries],
+  )
+
+  if (!active || !stats || !insights) {
     return (
       <Empty message="Load a HAR file to see the summary">
         <UploadButton label="Add HAR file" onSelect={loadFiles} />
       </Empty>
     )
   }
-  const { stats, har } = active
-  const insights = analyzeHarPerformance(active.har.entries)
+  const { har } = active
 
   const jump = (group: string, key: string) => {
     switch (group) {
@@ -81,6 +118,17 @@ export function SummaryView() {
             <BarChart3 className="h-3.5 w-3.5" /> Executive Report
           </button>
         </div>
+      </div>
+
+      <div className="pt-2">
+        {noiseCounts && (
+          <NoiseNoticeBanner
+            filterDevNoise={filterDevNoise}
+            onToggle={toggleDevNoise}
+            totalCount={active.har.entries.length}
+            noiseCounts={noiseCounts}
+          />
+        )}
       </div>
 
       <MetricCards stats={stats} />

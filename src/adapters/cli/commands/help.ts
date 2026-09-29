@@ -10,9 +10,9 @@ export async function run(): Promise<void> {
   ${bold('COMMANDS')}
     ${cyan('import')} <file> [--tag <tag>]       Import a .har file into project storage (.analysor/archives/)
     ${cyan('list')} [--tag <tag>] [--json]       List all recorded archives in local storage
-    ${cyan('summary')} <archive> [--json]        Display summary metrics, percentiles & breakouts
-    ${cyan('roi')} <archive> [--top <n>] [--json] Hunt high-impact performance bottlenecks (ROI Mode)
-    ${cyan('diff')} <base> <target> [--json]     Compare two captures and report latency/size regressions
+    ${cyan('summary')} <archive> [--include-noise] [--json] Display summary metrics, percentiles & breakouts
+    ${cyan('roi')} <archive> [--top <n>] [--include-noise] [--json] Hunt high-impact performance bottlenecks (ROI Mode)
+    ${cyan('diff')} <base> <target> [--include-noise] [--json] Compare two captures and report latency/size regressions
     ${cyan('scan')} <archive> [--json]           Security audit for leaked tokens, secrets, and credentials
     ${cyan('delete')} <archive>                  Delete an archive from project storage
     ${cyan('tag')} <archive> <tags...>           Add or remove tags (--remove <tag>) from an archive

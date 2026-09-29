@@ -37,6 +37,14 @@ describe('filterSlice state management', () => {
     expect(useStore.getState().expanded.size).toBe(0)
   })
 
+  it('manages filterDevNoise toggle', () => {
+    expect(useStore.getState().filterDevNoise).toBe(true)
+    useStore.getState().toggleDevNoise()
+    expect(useStore.getState().filterDevNoise).toBe(false)
+    useStore.getState().setFilterDevNoise(true)
+    expect(useStore.getState().filterDevNoise).toBe(true)
+  })
+
   it('sets pending select and transitions tab to requests', () => {
     selectEntry(42)
     expect(useStore.getState().pendingSelect).toBe(42)

@@ -2,6 +2,7 @@ import { parseArgs, getFlagNum, hasFlag } from '../args'
 import { resolveArchive } from '../storage'
 import { parseHar } from '../../../features/ingest/lib/har'
 import { computeRoi } from '../../../features/summary/lib/roi'
+import { detectPrimaryOrigin, filterNoise } from '../../../shared/lib/noise-filter.js'
 import { formatMs } from '../../../shared/lib/format'
 import { bold, cyan, yellow, green, printTable, roiScoreBadge, statusBadge } from '../formatters'
 
@@ -10,13 +11,17 @@ export async function run(args: string[]): Promise<void> {
   const target = positional[0]
 
   if (!target) {
-    console.error('Usage: analysor roi <archive-id | file.har> [--top <n>] [--json]')
+    console.error('Usage: analysor roi <archive-id | file.har> [--top <n>] [--include-noise] [--json]')
     process.exit(1)
   }
 
   const { id, raw } = resolveArchive(target)
   const har = parseHar(raw, id, raw.length)
-  const roi = computeRoi(har)
+  const includeNoise = hasFlag(flags, 'include-noise') || hasFlag(flags, 'raw')
+  const primaryOrigin = detectPrimaryOrigin(har.entries)
+  const entries = includeNoise ? har.entries : filterNoise(har.entries, {}, primaryOrigin)
+  const noiseFilteredCount = har.entries.length - entries.length
+  const roi = computeRoi(entries)
 
   const topN = getFlagNum(flags, 'top')
   const targets = topN != null ? roi.topRoiTargets.slice(0, topN) : roi.topRoiTargets
@@ -40,6 +45,9 @@ export async function run(args: string[]): Promise<void> {
   console.log(`\n  🎯 ${bold('ROI Optimization Hunter:')} ${cyan(id)}`)
   console.log(`  ─────────────────────────────────────────────────────────────`)
   console.log(`  Total Page Duration: ${bold(formatMs(roi.totalPageDurationMs))}  │  Median Request: ${bold(formatMs(roi.medianDurationMs))}`)
+  if (!includeNoise && noiseFilteredCount > 0) {
+    console.log(`  ${yellow(`ℹ Filtered ${noiseFilteredCount} dev noise requests (HMR, maps). Use --include-noise to view raw.`)}`)
+  }
   console.log(``)
 
   if (displayTargets.length === 0) {
