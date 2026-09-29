@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from '../../features/ingest/lib/limits.js'
 import { formatLimit } from '../../shared/lib/format.js'
+import { detectFormatFromText } from '../../features/ingest/lib/detect-format.js'
+import { convertExtensionJsonToHar, type ExtensionJsonDoc } from '../../features/ingest/lib/convert-extension-json.js'
 
 export interface ArchiveMetadata {
   id: string
@@ -175,18 +177,30 @@ export function importRawArchive(
   tags: string[] = [],
   limits: ImportLimits = {},
 ): ArchiveMetadata {
+  let processedText = rawText
+  const detectedFormat = detectFormatFromText(rawText)
+  if (detectedFormat === 'extension-json') {
+    try {
+      const doc = JSON.parse(rawText) as ExtensionJsonDoc
+      const harDoc = convertExtensionJsonToHar(doc)
+      processedText = JSON.stringify(harDoc, null, 2)
+    } catch (err) {
+      throw new Error(`EXTENSION_JSON_INVALID: Failed to parse or convert Extension JSON: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
   const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
   const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
-  if (rawText.length > maxBytes) {
+  if (processedText.length > maxBytes) {
     throw new Error(
-      `HAR_INVALID: Archive exceeds the size limit (${formatLimit(rawText.length)} > ${formatLimit(maxBytes)})`,
+      `HAR_INVALID: Archive exceeds the size limit (${formatLimit(processedText.length)} > ${formatLimit(maxBytes)})`,
     )
   }
   let entryCount = 0
   let url: string | undefined
 
   try {
-    const doc = JSON.parse(rawText) as { log?: { entries?: unknown[]; pages?: { title?: string }[] } }
+    const doc = JSON.parse(processedText) as { log?: { entries?: unknown[]; pages?: { title?: string }[] } }
     if (!doc?.log || !Array.isArray(doc.log.entries)) {
       throw new Error("Missing 'log.entries' array. File is not a valid HAR archive.")
     }
@@ -217,7 +231,7 @@ export function importRawArchive(
     const targetPath = path.join(archivesDir, `${id}.har`)
 
     // Copy file inside lock to ensure id uniqueness
-    fs.writeFileSync(targetPath, rawText, 'utf-8')
+    fs.writeFileSync(targetPath, processedText, 'utf-8')
 
     const cleanTags = (Array.isArray(tags) ? tags : [])
       .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
@@ -229,7 +243,7 @@ export function importRawArchive(
       capturedAt: new Date().toISOString(),
       url,
       entryCount,
-      fileSizeBytes: Buffer.byteLength(rawText, 'utf-8'),
+      fileSizeBytes: Buffer.byteLength(processedText, 'utf-8'),
       tags: cleanTags,
     }
 
@@ -408,9 +422,22 @@ export function resolveArchive(idOrPath: string): { id: string; raw: string } {
         )
       }
       const base = path.basename(directPath, path.extname(directPath))
+      let raw = fs.readFileSync(directPath, 'utf-8')
+      const format = detectFormatFromText(raw)
+      if (format === 'extension-json') {
+        try {
+          const doc = JSON.parse(raw) as ExtensionJsonDoc
+          const harDoc = convertExtensionJsonToHar(doc)
+          raw = JSON.stringify(harDoc, null, 2)
+        } catch (err) {
+          throw new Error(
+            `Failed to convert Extension JSON "${idOrPath}": ${err instanceof Error ? err.message : String(err)}`,
+          )
+        }
+      }
       return {
         id: base,
-        raw: fs.readFileSync(directPath, 'utf-8'),
+        raw,
       }
     }
   }

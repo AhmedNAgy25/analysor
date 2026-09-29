@@ -80,17 +80,64 @@ btnRecord.addEventListener('click', () => {
   }
 })
 
-btnExport.addEventListener('click', () => {
-  chrome.devtools.network.getHAR((harLog) => {
-    const harDoc = { log: harLog }
-    const jsonStr = JSON.stringify(harDoc, null, 2)
-    const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
-    const filename = `analysor-devtools-${timestamp}.har`
+const exportMenu = document.getElementById('export-menu')
 
-    chrome.runtime.sendMessage({
-      action: 'downloadHar',
-      data: jsonStr,
-      filename,
+btnExport.addEventListener('click', (e) => {
+  e.stopPropagation()
+  exportMenu?.classList.toggle('hidden')
+})
+
+document.addEventListener('click', () => {
+  exportMenu?.classList.add('hidden')
+})
+
+document.querySelectorAll('.export-option').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    const format = btn.dataset.format
+    exportMenu?.classList.add('hidden')
+
+    chrome.devtools.network.getHAR((harLog) => {
+      const harDoc = { log: harLog }
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
+
+      if (format === 'har' || format === 'both') {
+        const jsonStr = JSON.stringify(harDoc, null, 2)
+        chrome.runtime.sendMessage({
+          action: 'downloadHar',
+          data: jsonStr,
+          filename: `analysor-devtools-${timestamp}.har`,
+        })
+      }
+
+      if (format === 'json' || format === 'both') {
+        const extJson = {
+          analysor: {
+            version: '1.0.0',
+            format: 'extension-capture',
+            exportedAt: new Date().toISOString(),
+            browser: {
+              name: 'Chrome',
+              version: typeof navigator !== 'undefined' ? navigator.userAgent?.match(/Chrome\/(\S+)/)?.[1] || '' : '',
+            },
+            extensionVersion: '1.0.0',
+          },
+          capture: {
+            startTime: Date.now(),
+            tabUrl: '',
+            tabTitle: 'Analysor DevTools Capture',
+            pages: harLog.pages || [],
+          },
+          harEntries: harLog.entries || [],
+          entries: [],
+        }
+        const extJsonStr = JSON.stringify(extJson, null, 2)
+        chrome.runtime.sendMessage({
+          action: 'downloadExtJson',
+          data: extJsonStr,
+          filename: `analysor-devtools-${timestamp}.analysor.json`,
+        })
+      }
     })
   })
 })

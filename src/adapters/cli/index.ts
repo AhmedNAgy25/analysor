@@ -57,6 +57,11 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
       await run(args)
       break
     }
+    case 'convert': {
+      const { run } = await import('./commands/convert')
+      await run(args)
+      break
+    }
     case 'mcp': {
       const { runServer } = await import('../mcp/server')
       await runServer()

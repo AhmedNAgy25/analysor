@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar } from '../../src/features/ingest/lib/har'
+import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar, parseArchive } from '../../src/features/ingest/lib/har'
 
 const entry = (over: Record<string, unknown> = {}) => ({
   startedDateTime: '2024-01-01T00:00:00.000Z',
@@ -137,5 +137,48 @@ describe('parseHar', () => {
     const har = parseHar(text, 'span.har', text.length)
     expect(har.startTime).toBe(Date.parse('2024-01-01T00:00:01.000Z'))
     expect(har.endTime).toBe(Date.parse('2024-01-01T00:00:03.000Z'))
+  })
+
+  describe('parseArchive', () => {
+    it('accepts standard HAR input and parses it', () => {
+      const text = JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 'test', version: '1.0' },
+          entries: [entry()],
+        },
+      })
+      const result = parseArchive(text, 'archive.har', text.length)
+      expect(result.entries).toHaveLength(1)
+      expect(result.entries[0].url.full).toBe('https://example.com/api?q=1')
+    })
+
+    it('detects Extension JSON and converts before parsing', () => {
+      const text = JSON.stringify({
+        analysor: {
+          version: '1.0.0',
+          format: 'extension-capture',
+          exportedAt: '2026-09-29T00:00:00.000Z',
+        },
+        entries: [
+          {
+            method: 'GET',
+            url: 'https://example.com/api/test',
+            headers: {},
+            response: { status: 200, headers: {} },
+          },
+        ],
+      })
+      const result = parseArchive(text, 'capture.analysor.json', text.length)
+      expect(result.entries).toHaveLength(1)
+      expect(result.entries[0].url.full).toBe('https://example.com/api/test')
+    })
+
+    it('throws on unrecognized format', () => {
+      const text = JSON.stringify({ unexpected: 'format' })
+      expect(() => parseArchive(text, 'unknown.json', text.length)).toThrow(
+        /not a recognized archive format/,
+      )
+    })
   })
 })

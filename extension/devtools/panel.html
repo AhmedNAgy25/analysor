@@ -17,9 +17,16 @@
         <button id="btn-record" class="btn btn-record">
           <span class="record-dot"></span> Record
         </button>
-        <button id="btn-export" class="btn btn-export" disabled>
-          Export HAR
-        </button>
+        <div class="export-dropdown-wrapper">
+          <button id="btn-export" class="btn btn-export" disabled>
+            Export ▾
+          </button>
+          <div id="export-menu" class="export-menu hidden">
+            <button type="button" class="export-option" data-format="har">Export as HAR (.har)</button>
+            <button type="button" class="export-option" data-format="json">Export as JSON (.analysor.json)</button>
+            <button type="button" class="export-option" data-format="both">Export Both</button>
+          </div>
+        </div>
         <button id="btn-clear" class="btn btn-clear">
           Clear
         </button>

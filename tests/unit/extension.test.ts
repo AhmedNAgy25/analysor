@@ -7,6 +7,7 @@ import {
   parseCookiesFromHeaders,
   buildHarEntry,
   assembleHar,
+  assembleExtJson,
 } from '../../extension/background.js'
 
 describe('Chrome Extension Background Logic', () => {
@@ -157,6 +158,44 @@ describe('Chrome Extension Background Logic', () => {
       expect(har.log.pages).toHaveLength(1)
       expect(har.log.entries).toHaveLength(1)
       expect(har.log.entries[0].request.url).toBe('https://example.com/index.html')
+    })
+  })
+
+  describe('assembleExtJson', () => {
+    it('wraps entries in Analysor envelope with extension-capture format', () => {
+      const ext = assembleExtJson([])
+      expect(ext.analysor.format).toBe('extension-capture')
+      expect(ext.analysor.version).toBe('1.0.0')
+      expect(ext.capture.pages).toHaveLength(1)
+      expect(ext.entries).toEqual([])
+    })
+
+    it('preserves raw CDP fields like requestId, cdpTimestamp, and responseBase64', () => {
+      const rawEntries = [
+        {
+          requestId: 'req-cdp-42',
+          startedAt: 1700000000000,
+          cdpTimestamp: 123.456,
+          endTimestamp: 123.789,
+          method: 'POST',
+          url: 'https://example.com/api',
+          headers: { 'content-type': 'application/json' },
+          postData: '{"test":true}',
+          encodedDataLength: 512,
+          responseBody: 'data:xyz',
+          responseBase64: true,
+          resourceType: 'XHR',
+        },
+      ]
+
+      const ext = assembleExtJson(rawEntries)
+      expect(ext.entries).toHaveLength(1)
+      const e = ext.entries[0]
+      expect(e.requestId).toBe('req-cdp-42')
+      expect(e.cdpTimestamp).toBe(123.456)
+      expect(e.endTimestamp).toBe(123.789)
+      expect(e.responseBase64).toBe(true)
+      expect(e.resourceType).toBe('XHR')
     })
   })
 })

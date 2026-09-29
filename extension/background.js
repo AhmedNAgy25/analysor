@@ -96,6 +96,7 @@ function buildHarEntry(raw) {
 
   const requestHeaders = Object.entries(raw.headers || {}).map(([name, value]) => ({ name, value }))
   const responseHeaders = Object.entries(response.headers || {}).map(([name, value]) => ({ name, value }))
+  const redirectURL = responseHeaders.find((h) => h.name.toLowerCase() === 'location')?.value || ''
 
   return {
     startedDateTime: new Date(raw.startedAt || Date.now()).toISOString(),
@@ -123,12 +124,14 @@ function buildHarEntry(raw) {
       headers: responseHeaders,
       cookies: parseCookiesFromHeaders(responseHeaders, 'set-cookie'),
       content: {
-        size: raw.responseBody?.length || raw.encodedDataLength || 0,
+        size: raw.responseBase64
+          ? Math.ceil(((raw.responseBody?.length || 0) * 3) / 4)
+          : (raw.responseBody?.length || raw.encodedDataLength || 0),
         mimeType: response.mimeType || '',
         text: raw.responseBody || '',
         encoding: raw.responseBase64 ? 'base64' : undefined,
       },
-      redirectURL: '',
+      redirectURL,
       headersSize: -1,
       bodySize: raw.encodedDataLength ?? -1,
       _transferSize: raw.encodedDataLength ?? 0,
@@ -173,6 +176,79 @@ function assembleHar(collectedEntries) {
   }
 }
 
+function assembleExtJson(collectedEntries) {
+  let tabUrl = ''
+  try {
+    if (collectedEntries.length > 0 && collectedEntries[0].url) {
+      tabUrl = new URL(collectedEntries[0].url).origin
+    }
+  } catch {
+    tabUrl = collectedEntries[0]?.url || ''
+  }
+
+  return {
+    analysor: {
+      version: '1.0.0',
+      format: 'extension-capture',
+      exportedAt: new Date().toISOString(),
+      browser: {
+        name: 'Chrome',
+        version: typeof navigator !== 'undefined' ? navigator.userAgent?.match(/Chrome\/(\S+)/)?.[1] || '' : '',
+      },
+      extensionVersion: '1.0.0',
+    },
+    capture: {
+      startTime: startTime || Date.now(),
+      tabUrl,
+      tabTitle: 'Analysor Capture',
+      pages: [
+        {
+          id: 'page_1',
+          title: 'Analysor Capture',
+          startedAt: startTime || Date.now(),
+        },
+      ],
+    },
+    entries: collectedEntries.map((raw) => ({
+      requestId: raw.requestId || '',
+      startedAt: raw.startedAt || Date.now(),
+      cdpTimestamp: raw.cdpTimestamp || 0,
+      endTimestamp: raw.endTimestamp || 0,
+      method: raw.method || 'GET',
+      url: raw.url || '',
+      headers: raw.headers || {},
+      postData: raw.postData || null,
+      initiator: raw.initiator || null,
+      resourceType: raw.resourceType || '',
+      response: raw.response || null,
+      encodedDataLength: raw.encodedDataLength || 0,
+      responseBody: raw.responseBody || '',
+      responseBase64: raw.responseBase64 || false,
+      error: raw.error || null,
+    })),
+  }
+}
+
+const DEFAULT_EXPORT_FORMAT = 'har'
+
+async function getExportFormat() {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      const result = await chrome.storage.local.get('exportFormat')
+      return result.exportFormat || DEFAULT_EXPORT_FORMAT
+    }
+    return DEFAULT_EXPORT_FORMAT
+  } catch {
+    return DEFAULT_EXPORT_FORMAT
+  }
+}
+
+async function setExportFormat(format) {
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    await chrome.storage.local.set({ exportFormat: format })
+  }
+}
+
 async function startRecording(tabId) {
   if (recording) return
   targetTabId = tabId
@@ -213,19 +289,34 @@ async function stopRecording() {
     }
   }
 
-  // Assemble HAR 1.2
-  const har = assembleHar(entries)
-  const jsonStr = JSON.stringify(har, null, 2)
-  const url = jsonToDataUrl(jsonStr)
-
+  const format = await getExportFormat()
   const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
-  const filename = `analysor-capture-${timestamp}.har`
 
-  chrome.downloads.download({
-    url,
-    filename,
-    saveAs: false,
-  })
+  if (format === 'har' || format === 'both') {
+    const har = assembleHar(entries)
+    const jsonStr = JSON.stringify(har, null, 2)
+    const url = jsonToDataUrl(jsonStr)
+    const filename = `analysor-capture-${timestamp}.har`
+
+    chrome.downloads.download({
+      url,
+      filename,
+      saveAs: false,
+    })
+  }
+
+  if (format === 'json' || format === 'both') {
+    const extJson = assembleExtJson(entries)
+    const jsonStr = JSON.stringify(extJson, null, 2)
+    const url = jsonToDataUrl(jsonStr)
+    const filename = `analysor-capture-${timestamp}.analysor.json`
+
+    chrome.downloads.download({
+      url,
+      filename,
+      saveAs: false,
+    })
+  }
 
   entries = []
   requestMap = new Map()
@@ -342,15 +433,31 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
     if (source.tabId === targetTabId && recording) {
       recording = false
       if (entries.length > 0) {
-        const har = assembleHar(entries)
-        const url = jsonToDataUrl(JSON.stringify(har, null, 2))
-        chrome.downloads.download({
-          url,
-          filename: `analysor-capture-${Date.now()}.har`,
-          saveAs: false,
-        })
+        getExportFormat().then((format) => {
+          const timestamp = Date.now()
+          if (format === 'har' || format === 'both') {
+            const har = assembleHar(entries)
+            const url = jsonToDataUrl(JSON.stringify(har, null, 2))
+            chrome.downloads.download({
+              url,
+              filename: `analysor-capture-${timestamp}.har`,
+              saveAs: false,
+            })
+          }
+          if (format === 'json' || format === 'both') {
+            const extJson = assembleExtJson(entries)
+            const url = jsonToDataUrl(JSON.stringify(extJson, null, 2))
+            chrome.downloads.download({
+              url,
+              filename: `analysor-capture-${timestamp}.analysor.json`,
+              saveAs: false,
+            })
+          }
+          cancelRecording()
+        }).catch(() => cancelRecording())
+      } else {
+        cancelRecording()
       }
-      cancelRecording()
     }
   })
 
@@ -384,11 +491,34 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
         break
       }
 
+      case 'getExportFormat':
+        getExportFormat()
+          .then((format) => sendResponse({ format }))
+          .catch(() => sendResponse({ format: DEFAULT_EXPORT_FORMAT }))
+        return true
+
+      case 'setExportFormat':
+        setExportFormat(msg.format)
+          .then(() => sendResponse({ ok: true }))
+          .catch((err) => sendResponse({ ok: false, error: err.message }))
+        return true
+
       case 'downloadHar': {
         const url = jsonToDataUrl(msg.data)
         chrome.downloads.download({
           url,
           filename: msg.filename || `analysor-devtools-${Date.now()}.har`,
+          saveAs: false,
+        })
+        sendResponse({ ok: true })
+        break
+      }
+
+      case 'downloadExtJson': {
+        const url = jsonToDataUrl(msg.data)
+        chrome.downloads.download({
+          url,
+          filename: msg.filename || `analysor-devtools-${Date.now()}.analysor.json`,
           saveAs: false,
         })
         sendResponse({ ok: true })
@@ -406,5 +536,9 @@ if (typeof module !== 'undefined' && module.exports) {
     parseCookiesFromHeaders,
     buildHarEntry,
     assembleHar,
+    assembleExtJson,
+    DEFAULT_EXPORT_FORMAT,
+    getExportFormat,
+    setExportFormat,
   }
 }

@@ -17,6 +17,7 @@ export async function run(): Promise<void> {
     ${cyan('delete')} <archive>                  Delete an archive from project storage
     ${cyan('tag')} <archive> <tags...>           Add or remove tags (--remove <tag>) from an archive
     ${cyan('prune')} [--keep <n>] [--json]       Prune old archives, retaining the most recent N captures
+    ${cyan('convert')} <input> [output] [--json] Convert extension JSON capture to standard HAR 1.2
     ${cyan('view')} [archive] [--port <port>]    Launch the Web GUI in browser with archive pre-loaded
     ${cyan('mcp')}                               Start the Model Context Protocol (MCP) server for AI agents
     ${cyan('help')}                              Show this help information

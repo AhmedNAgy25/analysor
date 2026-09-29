@@ -100,8 +100,8 @@ export function unzipCapped(
 export async function decompressFile(file: File): Promise<{ name: string; text: string }[]> {
   const lowerName = file.name.toLowerCase()
 
-  if (lowerName.endsWith('.har')) {
-    // Plain HAR — return as-is (size enforced later in parseHar)
+  if (lowerName.endsWith('.har') || lowerName.endsWith('.json')) {
+    // Plain HAR or JSON — return as-is (size enforced later in parseArchive/parseHar)
     return [{ name: file.name, text: await file.text() }]
   }
 

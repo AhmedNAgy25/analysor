@@ -11,6 +11,8 @@ import type {
 import { splitUrl, type UrlParts } from '../../../shared/lib/url'
 import { guessResourceType } from '../../../shared/lib/mime'
 import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from './limits'
+import { detectFormat } from './detect-format.js'
+import { convertExtensionJsonToHar, type ExtensionJsonDoc } from './convert-extension-json.js'
 
 export type { UrlParts, ParseLimits, NormalizedEntry, NormalizedHar }
 export { MAX_HAR_BYTES, MAX_HAR_ENTRIES }
@@ -41,25 +43,13 @@ function pickHeaders(
     .filter((h) => h.name !== '' && !filterOut.includes(h.name.toLowerCase()))
 }
 
-export function parseHar(
-  rawText: string,
+export function normalizeHarDoc(
+  raw: HarDoc,
   fileName: string,
   fileSize: number,
   limits: ParseLimits = {},
 ): NormalizedHar {
-  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
   const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
-  if (rawText.length > maxBytes) {
-    throw new Error(
-      `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
-    )
-  }
-  let raw: HarDoc
-  try {
-    raw = JSON.parse(rawText) as HarDoc
-  } catch (e) {
-    throw new Error(`Invalid JSON in "${fileName}": ${e instanceof Error ? e.message : 'parse error'}`)
-  }
   const log = raw?.log
   if (!log || !Array.isArray(log.entries)) {
     throw new Error(`"${fileName}" is not a valid HAR file (missing log.entries)`)
@@ -182,4 +172,67 @@ export function parseHar(
     endTime,
     raw,
   }
+}
+
+export function parseHar(
+  rawText: string,
+  fileName: string,
+  fileSize: number,
+  limits: ParseLimits = {},
+): NormalizedHar {
+  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
+  if (rawText.length > maxBytes) {
+    throw new Error(
+      `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
+    )
+  }
+  let raw: HarDoc
+  try {
+    raw = JSON.parse(rawText) as HarDoc
+  } catch (e) {
+    throw new Error(`Invalid JSON in "${fileName}": ${e instanceof Error ? e.message : 'parse error'}`)
+  }
+  return normalizeHarDoc(raw, fileName, fileSize, limits)
+}
+
+/**
+ * Parse a raw text payload that may be standard HAR or Analysor Extension JSON.
+ * Auto-detects format, converts Extension JSON to HAR transparently, and normalizes without double serialization.
+ */
+export function parseArchive(
+  rawText: string,
+  fileName: string,
+  fileSize: number,
+  limits: ParseLimits = {},
+): NormalizedHar {
+  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
+  if (rawText.length > maxBytes) {
+    throw new Error(
+      `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
+    )
+  }
+
+  let doc: unknown
+  try {
+    doc = JSON.parse(rawText)
+  } catch (e) {
+    throw new Error(
+      `Invalid JSON in "${fileName}": ${e instanceof Error ? e.message : 'parse error'}`,
+    )
+  }
+
+  const format = detectFormat(doc)
+
+  if (format === 'extension-json') {
+    const harDoc = convertExtensionJsonToHar(doc as ExtensionJsonDoc)
+    return normalizeHarDoc(harDoc, fileName, fileSize, limits)
+  }
+
+  if (format === 'har') {
+    return normalizeHarDoc(doc as HarDoc, fileName, fileSize, limits)
+  }
+
+  throw new Error(
+    `"${fileName}" is not a recognized archive format (expected HAR 1.2 or Analysor Extension JSON)`,
+  )
 }

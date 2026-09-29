@@ -1,4 +1,4 @@
-import { parseHar, type NormalizedHar } from './har'
+import { parseArchive, type NormalizedHar } from './har'
 import { computeStats, type Stats } from '../../summary/lib/stats'
 
 interface ParseRequest {
@@ -32,7 +32,7 @@ self.addEventListener('message', (e: MessageEvent<ParseRequest>) => {
   const { id, text, fileName, fileSize } = e.data
   const t0 = performance.now()
   try {
-    const har = parseHar(text, fileName, fileSize)
+    const har = parseArchive(text, fileName, fileSize)
     const stats = computeStats(har)
     const parseMs = Math.round(performance.now() - t0)
     ctx.postMessage({ id, ok: true, har, stats, parseMs })

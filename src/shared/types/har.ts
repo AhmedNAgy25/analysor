@@ -160,7 +160,7 @@ export interface HarDoc {
   log: HarLog
 }
 
-import type { UrlParts } from '../lib/url'
+import type { UrlParts } from '../lib/url.js'
 
 export interface ParseLimits {
   /** Refuse raw HAR text larger than this (approx. bytes). */

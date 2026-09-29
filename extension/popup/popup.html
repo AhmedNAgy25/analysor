@@ -29,6 +29,15 @@
       </div>
     </div>
 
+    <div class="format-selector">
+      <div class="format-label">Export Format</div>
+      <div class="format-options">
+        <button type="button" id="fmt-har" class="fmt-btn active" data-format="har">HAR</button>
+        <button type="button" id="fmt-json" class="fmt-btn" data-format="json">JSON</button>
+        <button type="button" id="fmt-both" class="fmt-btn" data-format="both">Both</button>
+      </div>
+    </div>
+
     <div id="active-url" class="active-url">
       Ready to capture current tab
     </div>
@@ -38,7 +47,7 @@
         <span class="btn-icon">▶</span> Start Recording
       </button>
       <button id="btn-stop" class="btn btn-stop hidden">
-        <span class="btn-icon">■</span> Stop & Save HAR
+        <span class="btn-icon">■</span> Stop & Save
       </button>
       <button id="btn-cancel" class="btn btn-cancel hidden">
         Cancel

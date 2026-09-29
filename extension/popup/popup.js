@@ -10,6 +10,36 @@ const btnStart = document.getElementById('btn-start')
 const btnStop = document.getElementById('btn-stop')
 const btnCancel = document.getElementById('btn-cancel')
 
+const fmtButtons = document.querySelectorAll('.fmt-btn')
+let currentFormat = 'har'
+
+function updateFormatButtons(format) {
+  fmtButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.format === format)
+  })
+}
+
+try {
+  chrome.runtime.sendMessage({ action: 'getExportFormat' }, (res) => {
+    if (res?.format) {
+      currentFormat = res.format
+      updateFormatButtons(currentFormat)
+    }
+  })
+} catch {
+  // Ignored
+}
+
+fmtButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const format = btn.dataset.format
+    if (!format) return
+    currentFormat = format
+    updateFormatButtons(format)
+    chrome.runtime.sendMessage({ action: 'setExportFormat', format })
+  })
+})
+
 let pollInterval = null
 
 async function getActiveTab() {
