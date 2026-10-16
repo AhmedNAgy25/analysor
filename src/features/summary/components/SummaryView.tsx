@@ -90,19 +90,49 @@ export function SummaryView() {
     <div role="tabpanel" id="tabpanel-summary" aria-labelledby="tab-summary" className="flex h-full flex-col overflow-y-auto">
       {/* Executive Actions & Performance Score Bar */}
       <div className="flex flex-wrap items-center justify-between border-b border-border bg-surface-2 px-3 py-2 shrink-0 gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className={cx(
-              'rounded-md px-2 py-0.5 font-mono text-xs font-bold border',
-              insights.score >= 80
+              'rounded-md px-2 py-0.5 font-mono text-xs font-bold border flex items-center gap-1.5',
+              insights.grade === 'A'
                 ? 'bg-ok/15 text-ok border-ok/30'
-                : insights.score >= 50
-                  ? 'bg-warn/15 text-warn border-warn/30'
-                  : 'bg-err/15 text-err border-err/30',
+                : insights.grade === 'B'
+                  ? 'bg-accent/15 text-accent border-accent/30'
+                  : insights.grade === 'C'
+                    ? 'bg-warn/15 text-warn border-warn/30'
+                    : 'bg-err/15 text-err border-err/30',
             )}
+            title={`Speed: ${insights.pillars.serverSpeed.score}/100 · Latency: ${insights.pillars.latencyProfile.score}/100 · Transfer: ${insights.pillars.transferEfficiency.score}/100 · Reliability: ${insights.pillars.reliability.score}/100`}
           >
-            Performance: {insights.score}/100
+            <span>Performance: {insights.score}/100</span>
+            <span className="opacity-75 font-semibold">· Grade {insights.grade}</span>
           </span>
+          <div className="hidden md:flex items-center gap-1 text-[11px] font-mono text-text-muted">
+            <span
+              className="px-1.5 py-0.5 rounded bg-surface border border-border/60 cursor-help"
+              title={`${insights.pillars.serverSpeed.label} (${insights.pillars.serverSpeed.weight * 100}%): ${insights.pillars.serverSpeed.detail}`}
+            >
+              Speed {insights.pillars.serverSpeed.score}
+            </span>
+            <span
+              className="px-1.5 py-0.5 rounded bg-surface border border-border/60 cursor-help"
+              title={`${insights.pillars.latencyProfile.label} (${insights.pillars.latencyProfile.weight * 100}%): ${insights.pillars.latencyProfile.detail}`}
+            >
+              Latency {insights.pillars.latencyProfile.score}
+            </span>
+            <span
+              className="px-1.5 py-0.5 rounded bg-surface border border-border/60 cursor-help"
+              title={`${insights.pillars.transferEfficiency.label} (${insights.pillars.transferEfficiency.weight * 100}%): ${insights.pillars.transferEfficiency.detail}`}
+            >
+              Transfer {insights.pillars.transferEfficiency.score}
+            </span>
+            <span
+              className="px-1.5 py-0.5 rounded bg-surface border border-border/60 cursor-help"
+              title={`${insights.pillars.reliability.label} (${insights.pillars.reliability.weight * 100}%): ${insights.pillars.reliability.detail}`}
+            >
+              Reliability {insights.pillars.reliability.score}
+            </span>
+          </div>
           <span className="text-xs text-text-dim flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3 text-ok" />
             {insights.totalIssues === 0 ? 'Optimal' : `${insights.totalIssues} issue(s) detected`}
@@ -112,8 +142,13 @@ export function SummaryView() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => downloadExecutiveReport(active, compare)}
+            onClick={() => downloadExecutiveReport(active, compare, { filterDevNoise })}
             className="btn-sm-accent h-7 px-3 text-xs font-semibold shadow-xs cursor-pointer flex items-center gap-1.5"
+            title={
+              filterDevNoise
+                ? 'Export executive performance report (clean production traffic, dev noise filtered)'
+                : 'Export executive performance report (all requests including dev noise)'
+            }
           >
             <BarChart3 className="h-3.5 w-3.5" /> Executive Report
           </button>
@@ -143,9 +178,9 @@ export function SummaryView() {
                 (Median request: {formatMs(roi.medianDurationMs)})
               </span>
             </div>
-            {roi.cumulativeSavingsPercent > 0 && (
+            {roi.cumulativeSavingsMs > 0 && (
               <span className="text-[10.5px] font-mono font-semibold text-ok bg-ok/10 px-2 py-0.5 rounded border border-ok/20">
-                Up to ~{roi.cumulativeSavingsPercent.toFixed(0)}% cumulative load savings ({formatMs(roi.cumulativeSavingsMs)})
+                ⚡ ~{formatMs(roi.cumulativeSavingsMs)} potential savings across top bottlenecks
               </span>
             )}
           </div>
@@ -157,6 +192,7 @@ export function SummaryView() {
                 type="button"
                 onClick={() => selectEntry(target.entryIndex)}
                 className="text-left p-2 rounded-md bg-surface-2 hover:bg-surface-3 transition-colors border border-border/60 cursor-pointer flex flex-col gap-1"
+                title={`${target.method} ${target.url}\nDuration: ${formatMs(target.durationMs)} · TTFB: ${formatMs(target.ttfbMs)} · Size: ${formatBytes(target.transferSize)}${target.potentialSavingsMs > 0 ? ` · Potential savings: ~${formatMs(target.potentialSavingsMs)}` : ''}\n${target.recommendation}`}
               >
                 <div className="flex items-center justify-between gap-1 w-full">
                   <span className="font-mono text-[10px] text-text-dim truncate max-w-[70%]" title={target.url}>
@@ -178,7 +214,6 @@ export function SummaryView() {
                 <div className="flex items-center justify-between text-[9.5px] font-mono text-text-faint">
                   <span className="text-accent font-semibold">{formatMs(target.durationMs)}</span>
                   <span>{formatBytes(target.transferSize)}</span>
-                  <span className="truncate max-w-[90px]">{target.category}</span>
                 </div>
               </button>
             ))}

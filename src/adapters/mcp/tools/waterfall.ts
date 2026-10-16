@@ -32,6 +32,13 @@ export function registerWaterfallTool(server: McpServer): void {
                 {
                   archiveId: id,
                   performanceScore: insights.score,
+                  grade: insights.grade,
+                  pillars: {
+                    serverSpeed: insights.pillars.serverSpeed.score,
+                    latencyProfile: insights.pillars.latencyProfile.score,
+                    transferEfficiency: insights.pillars.transferEfficiency.score,
+                    reliability: insights.pillars.reliability.score,
+                  },
                   totalIssues: insights.totalIssues,
                   highSeverity: insights.highSeverityCount,
                   ttfbIssues: insights.ttfbIssuesCount,

@@ -83,5 +83,47 @@ describe('performance bottleneck analyzer', () => {
     expect(result.highSeverityCount).toBe(0)
     expect(result.issues[0].severity).toBe('info')
     expect(result.score).toBe(100)
+    expect(result.grade).toBe('A')
+    expect(result.pillars).toBeDefined()
+    expect(result.pillars.serverSpeed.score).toBe(100)
+  })
+
+  it('calculates proportional score for large archives without crashing to floor of 10', () => {
+    const entries = []
+    // 95 fast requests
+    for (let i = 0; i < 95; i++) {
+      entries.push(
+        makeEntry({
+          index: i,
+          status: 200,
+          mimeType: 'application/json',
+          transferSize: 2000,
+          time: 50,
+          timings: { wait: 30, dns: 5, ssl: 10, connect: 5, send: 1, receive: 4, blocked: 0 },
+          responseHeaders: [{ name: 'content-encoding', value: 'gzip' }],
+        }),
+      )
+    }
+    // 5 slow requests
+    for (let i = 95; i < 100; i++) {
+      entries.push(
+        makeEntry({
+          index: i,
+          status: 200,
+          mimeType: 'application/json',
+          transferSize: 5000,
+          time: 1200,
+          timings: { wait: 1100, dns: 5, ssl: 10, connect: 5, send: 1, receive: 84, blocked: 0 },
+          responseHeaders: [{ name: 'content-encoding', value: 'gzip' }],
+        }),
+      )
+    }
+
+    const result = analyzeHarPerformance(entries)
+    // 95% of traffic is fast and compressed, score should reflect high health (Grade B or A), not 10!
+    expect(result.score).toBeGreaterThanOrEqual(75)
+    expect(result.grade).toMatch(/^[AB]$/)
+    expect(result.pillars.serverSpeed.score).toBeGreaterThanOrEqual(90)
+    expect(result.pillars.reliability.score).toBe(100)
   })
 })

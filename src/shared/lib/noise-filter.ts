@@ -122,21 +122,35 @@ export function classifyEntry(
   }
 
   // 5. Modern Dev Server & HMR Signatures
-  // Vite
+  // Vite & Local Dev Server Unbundled Source Assets
   if (
     pathname.startsWith('/@vite/') ||
     pathname.startsWith('/@id/') ||
     pathname.startsWith('/@fs/') ||
-    pathname.includes('/.vite/deps/') ||
+    pathname.startsWith('/@react-refresh') ||
+    pathname.includes('/.vite/') ||
     pathname.includes('__vite_ping') ||
     search.includes('__vite_ping') ||
     pathname === '/@vite/client' ||
-    pathname.includes('react-refresh')
+    pathname.includes('react-refresh') ||
+    (isLoopbackHost(host) && (
+      pathname.startsWith('/src/') ||
+      pathname.startsWith('/node_modules/') ||
+      pathname.endsWith('.tsx') ||
+      pathname.endsWith('.ts') ||
+      pathname.endsWith('.jsx') ||
+      pathname.endsWith('.scss') ||
+      pathname.endsWith('.sass') ||
+      pathname.endsWith('.less') ||
+      search.includes('import') ||
+      search.includes('?t=') ||
+      search.includes('&t=')
+    ))
   ) {
     return {
       isNoise: true,
       category: 'dev_tooling',
-      reason: 'Vite runtime or HMR asset',
+      reason: 'Local dev server runtime, HMR, or unbundled source asset',
     }
   }
 

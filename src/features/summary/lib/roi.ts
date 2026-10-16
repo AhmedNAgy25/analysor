@@ -1,5 +1,6 @@
 import type { NormalizedEntry, NormalizedHar } from '../../../shared/types/har'
 import { formatBytes, formatMs } from '../../../shared/lib/format'
+import { isLoopbackHost } from '../../../shared/lib/noise-filter.js'
 
 export type RoiCategory =
   | 'Backend Bottleneck (Long TTFB)'
@@ -104,8 +105,8 @@ function calculateSpanAndMedian(entries: NormalizedEntry[]) {
   const starts = targetEntries.filter((e) => e.startedAt > 0).map((e) => e.startedAt)
   const ends = targetEntries.filter((e) => e.startedAt > 0).map((e) => e.startedAt + e.time)
   const totalSpan = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0
-  const sumDuration = targetEntries.reduce((acc, e) => acc + e.time, 0)
-  const totalPageDurationMs = Math.max(totalSpan, sumDuration, 1)
+  const maxSingleDuration = Math.max(...targetEntries.map((e) => e.time), 1)
+  const totalPageDurationMs = totalSpan > 0 ? totalSpan : maxSingleDuration
 
   const sortedTimes = targetEntries.map((e) => e.time).sort((a, b) => a - b)
   const medianDurationMs =
@@ -127,30 +128,106 @@ function calculateDurationOutlierScore(time: number, medianBase: number): number
 }
 
 function categorizeEntry(
+  e: NormalizedEntry,
   issues: string[],
   ttfb: number,
   ttfbRatio: number,
   transferSize: number,
   time: number,
 ): { category: RoiCategory; recommendation: string } {
-  if (issues.includes('ttfb') && (ttfbRatio >= 0.75 || ttfb >= 5000)) {
+  const pathname = (e.url.pathname || '').toLowerCase()
+  const mime = (e.mimeType || '').toLowerCase()
+  const isLoopback = isLoopbackHost(e.url.host)
+  const isStylesheet =
+    e.resourceType === 'stylesheet' ||
+    mime.includes('css') ||
+    pathname.endsWith('.css') ||
+    pathname.endsWith('.scss') ||
+    pathname.endsWith('.sass') ||
+    pathname.endsWith('.less')
+  const isScript =
+    e.resourceType === 'script' ||
+    mime.includes('javascript') ||
+    pathname.endsWith('.js') ||
+    pathname.endsWith('.mjs') ||
+    pathname.endsWith('.ts') ||
+    pathname.endsWith('.tsx')
+  const isMedia =
+    e.resourceType === 'image' ||
+    e.resourceType === 'font' ||
+    e.resourceType === 'media' ||
+    mime.includes('image') ||
+    mime.includes('font') ||
+    mime.includes('audio') ||
+    mime.includes('video')
+  const isDocument = e.resourceType === 'document' || mime.includes('html')
+  const isApi =
+    e.resourceType === 'fetch' ||
+    e.resourceType === 'xhr' ||
+    mime.includes('json') ||
+    mime.includes('xml') ||
+    pathname.includes('/api/') ||
+    pathname.includes('/v1/') ||
+    pathname.includes('/v2/')
+  const isPollingOrRealtime =
+    pathname.includes('socket.io') ||
+    pathname.includes('/events') ||
+    (e.url.search || '').includes('transport=polling')
+
+  const isDominantTtfb = issues.includes('ttfb') && (ttfbRatio >= 0.75 || ttfb >= 5000)
+
+  if (isDominantTtfb || (issues.includes('ttfb') && issues.length === 1)) {
+    if (isPollingOrRealtime) {
+      return {
+        category: 'Backend Bottleneck (Long TTFB)',
+        recommendation: `Real-time polling connection held open for ${formatMs(ttfb)} waiting for server events (not an actual bottleneck). Upgrade to WebSocket to eliminate roundtrips.`,
+      }
+    }
+    if (isStylesheet || isScript) {
+      return {
+        category: 'Backend Bottleneck (Long TTFB)',
+        recommendation: isLoopback
+          ? `Local dev server took ${formatMs(ttfb)} (${Math.round(ttfbRatio * 100)}% of time) compiling this asset on-demand. In production, pre-bundle and serve with immutable Cache-Control.`
+          : `Static asset delivery delayed by ${formatMs(ttfb)} TTFB. Ensure file is deployed to a global CDN edge with long-lived Cache-Control and HTTP/2+ multiplexing.`,
+      }
+    }
+    if (isMedia) {
+      return {
+        category: 'Backend Bottleneck (Long TTFB)',
+        recommendation: `Media asset had ${formatMs(ttfb)} initial server wait. Check CDN cache-hit ratio, edge storage replication, or origin bucket latency.`,
+      }
+    }
+    if (isDocument) {
+      return {
+        category: 'Backend Bottleneck (Long TTFB)',
+        recommendation: `Server-rendered document took ${formatMs(ttfb)} TTFB. Optimize server-side rendering (SSR), template processing, or add stale-while-revalidate edge caching.`,
+      }
+    }
+    if (isApi) {
+      return {
+        category: 'Backend Bottleneck (Long TTFB)',
+        recommendation: `Server took ${formatMs(ttfb)} (${Math.round(ttfbRatio * 100)}% of total request time) to respond. Optimize database queries or add server caching.`,
+      }
+    }
     return {
       category: 'Backend Bottleneck (Long TTFB)',
-      recommendation: `Server took ${formatMs(ttfb)} (${Math.round(ttfbRatio * 100)}% of total request time) to respond. Optimize database queries or add server caching.`,
+      recommendation: `Server took ${formatMs(ttfb)} (${Math.round(ttfbRatio * 100)}% of total request time) to respond. Optimize server processing or add caching.`,
     }
   }
+
   if (issues.length > 1) {
+    const parts: string[] = []
+    if (issues.includes('ttfb')) parts.push(`high server wait (${formatMs(ttfb)})`)
+    if (issues.includes('payload')) parts.push(`large payload (${formatBytes(transferSize)})`)
+    if (issues.includes('compression')) parts.push(`uncompressed asset (${formatBytes(transferSize)})`)
+    if (issues.includes('duplicate')) parts.push('redundant duplicates')
+    if (issues.includes('transfer')) parts.push(`slow transfer (${formatMs(time - ttfb)})`)
     return {
       category: 'Mixed (Multiple Issues)',
-      recommendation: `Request has multiple bottlenecks: high server wait (${formatMs(ttfb)}) and large size (${formatBytes(transferSize)}).`,
+      recommendation: `Request has multiple bottlenecks: ${parts.join(', ')}.`,
     }
   }
-  if (issues.includes('ttfb')) {
-    return {
-      category: 'Backend Bottleneck (Long TTFB)',
-      recommendation: `Server took ${formatMs(ttfb)} (${Math.round(ttfbRatio * 100)}% of total request time) to respond. Optimize database queries or add server caching.`,
-    }
-  }
+
   if (issues.includes('compression')) {
     return {
       category: 'Uncompressed Asset',
@@ -244,10 +321,10 @@ function evaluateEntry(e: NormalizedEntry, ctx: EntryMetricsContext): Omit<RoiTa
   if (isDuplicate) issues.push('duplicate')
   if (time > medianBase * 4 && time - ttfb > 1000) issues.push('transfer')
 
-  const { category, recommendation } = categorizeEntry(issues, ttfb, ttfbRatio, transferSize, time)
+  const { category, recommendation } = categorizeEntry(e, issues, ttfb, ttfbRatio, transferSize, time)
   const potentialSavingsMs = Math.max(0, time - ctx.medianDurationMs)
   const potentialSavingsPercent =
-    ctx.totalPageDurationMs > 0 ? (potentialSavingsMs / ctx.totalPageDurationMs) * 100 : 0
+    time > 0 ? Math.min(100, Math.round((potentialSavingsMs / time) * 1000) / 10) : 0
 
   return {
     entryIndex: e.index,
@@ -261,7 +338,7 @@ function evaluateEntry(e: NormalizedEntry, ctx: EntryMetricsContext): Omit<RoiTa
     roiScore: Math.round(compositeScore * 10) / 10,
     category,
     potentialSavingsMs: Math.round(potentialSavingsMs),
-    potentialSavingsPercent: Math.round(potentialSavingsPercent * 10) / 10,
+    potentialSavingsPercent,
     recommendation,
   }
 }
@@ -269,7 +346,7 @@ function evaluateEntry(e: NormalizedEntry, ctx: EntryMetricsContext): Omit<RoiTa
 function generateQuickWins(
   topTargets: RoiTarget[],
   rawTargets: Omit<RoiTarget, 'rank'>[],
-  cumulativeSavingsPercent: number,
+  cumulativeSavingsMs: number,
 ): string[] {
   const quickWins: string[] = []
   if (topTargets.length > 0) {
@@ -282,7 +359,7 @@ function generateQuickWins(
         pathName = top1.url.replace(/^https?:\/\/[^/]+/, '') || top1.url
       }
       quickWins.push(
-        `Optimizing #${top1.rank} (${top1.method} ${pathName}) could reduce load duration by ~${formatMs(top1.potentialSavingsMs)} (${top1.potentialSavingsPercent}% improvement).`,
+        `Optimizing #${top1.rank} (${top1.method} ${pathName}) could eliminate ~${formatMs(top1.potentialSavingsMs)} (${top1.potentialSavingsPercent}% faster response).`,
       )
     }
   }
@@ -300,9 +377,9 @@ function generateQuickWins(
   }
 
   const top3 = topTargets.slice(0, 3)
-  if (top3.length > 1 && cumulativeSavingsPercent > 20) {
+  if (top3.length > 1 && cumulativeSavingsMs > 0) {
     quickWins.push(
-      `Fixing the top ${top3.length} targets provides up to ~${cumulativeSavingsPercent}% cumulative latency reduction.`,
+      `Fixing the top ${top3.length} targets provides up to ~${formatMs(cumulativeSavingsMs)} cumulative latency reduction.`,
     )
   }
 
@@ -355,10 +432,13 @@ export function computeRoi(
 
   const top3 = topRoiTargets.slice(0, 3)
   const cumulativeSavingsMs = top3.reduce((sum, t) => sum + t.potentialSavingsMs, 0)
+  const top3Duration = top3.reduce((sum, t) => sum + t.durationMs, 0)
   const cumulativeSavingsPercent =
-    totalPageDurationMs > 0 ? Math.min(100, Math.round((cumulativeSavingsMs / totalPageDurationMs) * 1000) / 10) : 0
+    top3Duration > 0
+      ? Math.min(100, Math.round((cumulativeSavingsMs / top3Duration) * 1000) / 10)
+      : 0
 
-  const quickWins = generateQuickWins(topRoiTargets, rawTargets, cumulativeSavingsPercent)
+  const quickWins = generateQuickWins(topRoiTargets, rawTargets, cumulativeSavingsMs)
 
   return {
     totalPageDurationMs: Math.round(totalPageDurationMs),

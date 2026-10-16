@@ -74,9 +74,9 @@ export async function run(args: string[]): Promise<void> {
     console.log(`  • ${win}`)
   }
 
-  if (roi.cumulativeSavingsPercent > 0) {
+  if (roi.cumulativeSavingsMs > 0) {
     console.log(
-      `\n  ${green('★')} ${bold(`Cumulative Potential Savings:`)} ~${roi.cumulativeSavingsPercent.toFixed(1)}% total duration reduction (${formatMs(roi.cumulativeSavingsMs)})\n`,
+      `\n  ${green('★')} ${bold(`Cumulative Potential Savings:`)} ~${formatMs(roi.cumulativeSavingsMs)} across top bottlenecks\n`,
     )
   } else {
     console.log(``)
