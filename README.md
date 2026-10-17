@@ -16,7 +16,7 @@
 
 ## ✨ Features
 
-- **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Cursor**, **Claude Desktop**) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
+- **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Cursor**, **Claude Code**, **Claude Desktop**) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
 - **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `view`, and `mcp` with `--json` support for CI/CD and scripting.
 - **🌐 Chrome Extension (Manifest V3):** Capture complete network traffic with cookies and auth headers on localhost or production with 1-click Toolbar recording or DevTools Panel. ([Extension Guide](./docs/chrome-extension.md))
 - **⚡ ROI Optimization Hunter:** Automatically detects duration outliers (e.g. 22-second backend TTFB stalls, uncompressed text payloads, and duplicate requests) and calculates actionable ROI scores.

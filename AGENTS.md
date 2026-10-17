@@ -13,6 +13,7 @@ Welcome to the **Analysor** repository. Analysor is a privacy-first, offline HTT
   - **Antigravity**: `.agents/plugins/analysor/mcp_config.json` & `~/.gemini/config/mcp_config.json`
   - **Cursor**: `.cursor/mcp.json`
   - **OpenCode**: `.opencode/opencode.json`
+  - **Claude Code**: `.mcp.json`, `.claude/settings.json`, `.claude/skills/analysor` → `.agents/skills/analysor`, `CLAUDE.md` → `@AGENTS.md`
 - **11 Registered Tools**: `list_archives`, `get_archive_summary`, `get_roi_analysis`, `query_requests`, `inspect_request`, `analyze_waterfall`, `compare_archives`, `security_scan`, `import_archive`, `manage_storage`, `open_in_ui`.
 
 ### 2. Standalone CLI (`analysor`)

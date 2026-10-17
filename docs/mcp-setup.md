@@ -44,7 +44,30 @@ For availability across any workspace on this machine, the server is registered 
 
 ---
 
-## 2. OpenCode Configuration
+## 2. Claude Code Configuration
+
+Analysor is configured for Claude Code at both the **workspace level** and the **global level**:
+
+### Workspace Level (Pre-configured in repository)
+- **Project MCP Config**: [`.mcp.json`](../.mcp.json)
+- **Project Settings**: [`.claude/settings.json`](../.claude/settings.json) (pre-approves the `analysor` server via `enabledMcpjsonServers`)
+- **Dedicated Skill**: `.claude/skills/analysor` → symlink to [`.agents/skills/analysor`](../.agents/skills/analysor/SKILL.md) (single source of truth)
+- **Agent Rules**: [`CLAUDE.md`](../CLAUDE.md) imports [`AGENTS.md`](../AGENTS.md)
+
+When you open this repository in Claude Code, the `analysor` MCP server and skill are **automatically discovered and mounted**.
+
+### Global Level (user scope, shared archive store)
+For availability across any project on this machine, register the server at user scope:
+```bash
+claude mcp add analysor --scope user -e NODE_ENV=development -- sh -c 'cd /ABSOLUTE/PATH/TO/analysor && exec node_modules/.bin/tsx bin/mcp.ts'
+```
+Archive storage resolves `.analysor/archives/` from the server's working directory. The `cd` pins it to the analysor repo, so every project shares **one archive store** instead of creating `.analysor/` in each project.
+
+Verify with `claude mcp list` (should show `analysor … ✔ Connected`) or `/mcp` inside a session.
+
+---
+
+## 3. OpenCode Configuration
 
 Add to your project's `.opencode/opencode.json` (already created in this repository):
 
@@ -66,7 +89,7 @@ Add to your project's `.opencode/opencode.json` (already created in this reposit
 
 ---
 
-## 3. Cursor Configuration
+## 4. Cursor Configuration
 
 Add to `.cursor/mcp.json` in your project root (already created in this repository):
 
@@ -88,7 +111,7 @@ After updating, restart Cursor or click "Refresh" under **Settings → Features 
 
 ---
 
-## 4. Claude Desktop & Future Providers
+## 5. Claude Desktop & Future Providers
 
 Because Analysor uses the universal **stdio transport**, any MCP-compliant client can connect:
 
