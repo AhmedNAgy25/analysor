@@ -30,10 +30,13 @@ function toArr<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : []
 }
 
-function pickHeaders(
-  list: unknown,
-  filterOut = ['content-length', 'content-encoding', 'transfer-encoding'],
-): HarHeader[] {
+/**
+ * Headers dropped from the normalized model. `content-encoding` is deliberately
+ * kept: the ROI and insights modules read it to detect uncompressed responses.
+ */
+const DROPPED_HEADERS = ['content-length', 'transfer-encoding']
+
+function pickHeaders(list: unknown, filterOut: readonly string[] = DROPPED_HEADERS): HarHeader[] {
   return toArr<Record<string, unknown>>(list)
     .map((h) => ({
       name: toStr(h.name),

@@ -1,6 +1,62 @@
 import { describe, expect, it } from 'vitest'
 import { makeEntry } from './helpers'
 import { analyzeHarPerformance } from '../../src/features/summary/lib/insights'
+import { parseHar } from '../../src/features/ingest/lib/har'
+import { computeRoi } from '../../src/features/summary/lib/roi'
+
+function parsedTextEntry(responseHeaders: { name: string; value: string }[]) {
+  const har = parseHar(
+    JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'c', version: '1' },
+        entries: [
+          {
+            startedDateTime: '2024-01-01T00:00:00.000Z',
+            time: 300,
+            request: { method: 'GET', url: 'https://cdn.example.com/app.js', httpVersion: 'HTTP/2', headers: [], queryString: [], cookies: [], headersSize: 0, bodySize: 0 },
+            response: {
+              status: 200,
+              statusText: 'OK',
+              httpVersion: 'HTTP/2',
+              headers: responseHeaders,
+              cookies: [],
+              content: { size: 150_000, mimeType: 'application/javascript' },
+              headersSize: 200,
+              bodySize: 150_000,
+              _transferSize: 150_000,
+            },
+            cache: {},
+            timings: { blocked: 0, dns: 0, ssl: 0, connect: 0, send: 5, wait: 100, receive: 195 },
+          },
+        ],
+      },
+    }),
+    'a.har',
+    100,
+  )
+  return har
+}
+
+describe('compression detection on parsed archives', () => {
+  it('does not flag a gzip-encoded response parsed from a real HAR as uncompressed', () => {
+    const har = parsedTextEntry([
+      { name: 'Content-Type', value: 'application/javascript' },
+      { name: 'Content-Encoding', value: 'gzip' },
+    ])
+    const insights = analyzeHarPerformance(har.entries)
+    expect(insights.uncompressedCount).toBe(0)
+    expect(insights.pillars.transferEfficiency.score).toBe(100)
+
+    const roi = computeRoi(har)
+    expect(roi.topRoiTargets.some((t) => t.category === 'Uncompressed Asset')).toBe(false)
+  })
+
+  it('still flags a parsed response that has no content-encoding', () => {
+    const har = parsedTextEntry([{ name: 'Content-Type', value: 'application/javascript' }])
+    expect(analyzeHarPerformance(har.entries).uncompressedCount).toBe(1)
+  })
+})
 
 describe('performance bottleneck analyzer', () => {
   it('detects high TTFB and uncompressed large text responses', () => {

@@ -92,6 +92,27 @@ describe('filterEntries', () => {
     expect(filterEntries(harAdvanced.entries, { ...DEFAULT_FILTER, cacheStatus: '304' })).toHaveLength(1)
   })
 
+  it('filters by http and https scheme', () => {
+    const mixed = parseHar(
+      JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 'c', version: '1' },
+          entries: [
+            entry(200, { request: { ...(entry(200).request as object), url: 'https://secure.example.com/a' } }),
+            entry(200, { request: { ...(entry(200).request as object), url: 'http://plain.example.com/b' } }),
+          ],
+        },
+      }),
+      'c.har',
+      100,
+    )
+    const https = filterEntries(mixed.entries, { ...DEFAULT_FILTER, protocol: 'https' })
+    const http = filterEntries(mixed.entries, { ...DEFAULT_FILTER, protocol: 'http' })
+    expect(https.map((e) => e.url.host)).toEqual(['secure.example.com'])
+    expect(http.map((e) => e.url.host)).toEqual(['plain.example.com'])
+  })
+
   it('filters entries by pageRef across multi-page captures', () => {
     const multiPageHar = parseHar(
       JSON.stringify({

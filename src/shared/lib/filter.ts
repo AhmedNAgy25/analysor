@@ -81,8 +81,9 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
       if (f.protocol === 'h2' && !httpVer.includes('h2') && !httpVer.includes('2')) return false
       if (f.protocol === 'h3' && !httpVer.includes('h3') && !httpVer.includes('3')) return false
       if (f.protocol === 'http/1.1' && !httpVer.includes('1.1')) return false
-      if (f.protocol === 'https' && e.url.protocol !== 'https:') return false
-      if (f.protocol === 'http' && e.url.protocol !== 'http:') return false
+      // `splitUrl` stores the scheme without the trailing colon.
+      if (f.protocol === 'https' && e.url.protocol !== 'https') return false
+      if (f.protocol === 'http' && e.url.protocol !== 'http') return false
     }
 
     if (f.cacheStatus) {

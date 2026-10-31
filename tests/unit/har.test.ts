@@ -44,6 +44,23 @@ describe('parseHar', () => {
     expect(e.timings.wait).toBe(8)
   })
 
+  it('keeps content-encoding but drops content-length and transfer-encoding', () => {
+    const raw = entry({
+      response: {
+        ...(entry().response as object),
+        headers: [
+          { name: 'Content-Type', value: 'application/json' },
+          { name: 'Content-Encoding', value: 'gzip' },
+          { name: 'Content-Length', value: '5' },
+          { name: 'Transfer-Encoding', value: 'chunked' },
+        ],
+      },
+    })
+    const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)
+    const names = har.entries[0].responseHeaders.map((h) => h.name.toLowerCase())
+    expect(names).toEqual(['content-type', 'content-encoding'])
+  })
+
   it('prefers _transferSize when present', () => {
     const raw = entry({ response: { ...(entry().response as object), _transferSize: 999 } })
     const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)
