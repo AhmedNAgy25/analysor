@@ -61,6 +61,16 @@ describe('parseHar', () => {
     expect(names).toEqual(['content-type', 'content-encoding'])
   })
 
+  it('falls back to the URL for query parameters when the HAR list is empty', () => {
+    const raw = entry({ request: { ...(entry().request as object), url: 'https://example.com/s?api_key=abc&q=1', queryString: [] } })
+    const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)
+    expect(har.entries[0].queryString).toEqual([{ name: 'api_key', value: 'abc' }, { name: 'q', value: '1' }])
+  })
+
+  it('explains a cut-off file in plain words', () => {
+    expect(() => parseHar('{"log":{"entries":[', 'cut.har', 10)).toThrow(/not a valid HAR file: the JSON is incomplete or corrupted/)
+  })
+
   it('prefers _transferSize when present', () => {
     const raw = entry({ response: { ...(entry().response as object), _transferSize: 999 } })
     const har = parseHar(JSON.stringify({ log: { version: '1.2', creator: { name: 'c', version: '1' }, entries: [raw] } }), 'a.har', 100)

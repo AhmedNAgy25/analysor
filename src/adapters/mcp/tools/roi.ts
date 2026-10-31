@@ -13,7 +13,7 @@ export function registerRoiTool(server: McpServer): void {
     'Identifies the highest-ROI performance optimization targets in a HAR archive. Ranks requests by impact score (0-100) based on duration outliers, TTFB stalls, payload bloat, and compression gaps. Use this to find the single fix that delivers 80-90% of performance gains.',
     {
       archive: z.string().describe('Archive ID or filesystem path to .har file'),
-      topN: z.number().default(10).describe('Number of top ROI targets to return'),
+      topN: z.number().int().min(1).max(50).default(10).describe('Number of top ROI targets to return (1-50)'),
       excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
       weights: z
         .object({

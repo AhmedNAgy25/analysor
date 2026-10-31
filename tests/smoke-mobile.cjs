@@ -7,7 +7,7 @@ async function run() {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0.3 Mobile/15E148 Safari/604.1'
   })
   const page = await context.newPage()
-  await page.goto('http://localhost:5176')
+  await page.goto(`http://localhost:${process.env.PORT || 5176}`)
   await page.waitForSelector('header')
   await page.click('button:has-text("Get Started")')
   await page.waitForTimeout(300)

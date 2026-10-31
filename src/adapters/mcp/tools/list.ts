@@ -10,7 +10,7 @@ export function registerListTool(server: McpServer): void {
     'Lists all captured HAR archives stored in .analysor/archives/ with metadata including ID, filename, capture date, URL, entry count, file size, and tags.',
     {
       tag: z.string().optional().describe('Filter archives by tag name'),
-      limit: z.number().default(50).describe('Maximum number of archives to return'),
+      limit: z.number().int().min(1).max(200).default(50).describe('Maximum number of archives to return (1-200)'),
     },
     async ({ tag, limit }) => {
       try {

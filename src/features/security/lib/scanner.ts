@@ -1,6 +1,13 @@
 import type { NormalizedEntry, HarHeader } from '../../../shared/types/har'
 import type { SecurityAuditResult, SecurityFinding } from './types'
-import { isAlreadyRedacted, isSensitiveHeader, isSensitiveParam, containsSecret } from './patterns'
+import {
+  isAlreadyRedacted,
+  isSensitiveHeader,
+  isSensitiveParam,
+  containsSecret,
+  isResponseSecretKey,
+  textContainsSecret,
+} from './patterns'
 
 function truncateSnippet(val: string): string {
   return val.slice(0, 15) + (val.length > 15 ? '…' : '')
@@ -118,6 +125,38 @@ function scanPayload(e: NormalizedEntry, findings: SecurityFinding[]): number {
   return 0
 }
 
+/** Cheap pre-check so large captures only JSON-parse bodies that might hold a credential. */
+const RESPONSE_SECRET_HINT = /token|secret|password|jwt|api[_-]?key|private[_-]?key|AKIA|ghp_|github_pat_|sk[-_]|AIza|xox[bpras]-|eyJ/i
+
+function responseObjectHasSecret(value: unknown): boolean {
+  if (typeof value === 'string') return containsSecret(value) || textContainsSecret(value)
+  if (!value || typeof value !== 'object') return false
+  return Object.entries(value as Record<string, unknown>).some(([k, v]) =>
+    typeof v === 'string' && v !== '' && isResponseSecretKey(k) && !isAlreadyRedacted(v) ? true : responseObjectHasSecret(v),
+  )
+}
+
+/** Flags response bodies that hand back credentials, e.g. a login returning an access token. */
+function scanResponseBody(e: NormalizedEntry, findings: SecurityFinding[]): number {
+  if (!e.bodyText || e.encoding === 'base64' || !RESPONSE_SECRET_HINT.test(e.bodyText)) return 0
+  let found: boolean
+  try {
+    found = responseObjectHasSecret(JSON.parse(e.bodyText))
+  } catch {
+    found = textContainsSecret(e.bodyText)
+  }
+  if (!found) return 0
+  findings.push({
+    entryIndex: e.index,
+    method: e.method,
+    url: e.url.full,
+    location: 'Response Body',
+    name: 'Credential in response',
+    valueSnippet: 'Response returns a token, key or secret',
+  })
+  return 1
+}
+
 export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResult {
   const findings: SecurityFinding[] = []
   let authHeadersCount = 0
@@ -131,6 +170,7 @@ export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResu
     cookiesCount += scanCookies(e, findings)
     queryTokensCount += scanQueryParams(e, findings)
     bodySecretsCount += scanPayload(e, findings)
+    bodySecretsCount += scanResponseBody(e, findings)
   }
 
   return {

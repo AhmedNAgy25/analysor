@@ -35,7 +35,7 @@ export function registerStorageTools(server: McpServer): void {
       action: z.enum(['delete', 'tag', 'prune']).describe('Action to perform'),
       archiveId: z.string().optional().describe("Archive ID (required for 'delete' and 'tag' actions)"),
       tags: z.array(z.string()).optional().describe("Tags to set (for 'tag' action)"),
-      keepCount: z.number().optional().describe("Number of most recent archives to keep (for 'prune' action)"),
+      keepCount: z.number().int().min(0).optional().describe("Number of most recent archives to keep (for 'prune' action)"),
     },
     async ({ action, archiveId, tags, keepCount }) => {
       try {

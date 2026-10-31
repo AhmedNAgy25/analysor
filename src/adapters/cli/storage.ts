@@ -4,6 +4,7 @@ import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from '../../features/ingest/lib/limits
 import { formatLimit } from '../../shared/lib/format.js'
 import { detectFormatFromText } from '../../features/ingest/lib/detect-format.js'
 import { convertExtensionJsonToHar, type ExtensionJsonDoc } from '../../features/ingest/lib/convert-extension-json.js'
+import { harTextFromBytes } from '../../features/ingest/lib/decompress-core.js'
 
 export interface ArchiveMetadata {
   id: string
@@ -268,8 +269,8 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
     )
   }
 
-  const rawText = fs.readFileSync(resolvedPath, 'utf-8')
-  const fileName = path.basename(resolvedPath)
+  const rawText = harTextFromBytes(fs.readFileSync(resolvedPath), path.basename(resolvedPath))
+  const fileName = path.basename(resolvedPath).replace(/\.gz$/i, '')
   return importRawArchive(rawText, fileName, tags)
 }
 
@@ -439,8 +440,8 @@ export function resolveArchive(idOrPath: string): { id: string; raw: string } {
           `HAR_INVALID: Archive exceeds the size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})`,
         )
       }
-      const base = path.basename(directPath, path.extname(directPath))
-      let raw = fs.readFileSync(directPath, 'utf-8')
+      const base = path.basename(directPath).replace(/\.(har\.gz|gz|zip|har|json)$/i, '')
+      let raw = harTextFromBytes(fs.readFileSync(directPath), path.basename(directPath))
       const format = detectFormatFromText(raw)
       if (format === 'extension-json') {
         try {

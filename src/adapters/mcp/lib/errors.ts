@@ -33,9 +33,17 @@ export function formatError(code: ErrorCode, message: string): string {
   return `${code}: ${message}`
 }
 
+/** Splits a leading `CODE: ` off a message produced by storage or parsing, if it is a known code. */
+function splitKnownCode(raw: string): { code?: ErrorCode; rest: string } {
+  const m = /^([A-Z_]+): /.exec(raw)
+  const known = Object.values(ErrorCodes) as string[]
+  return m && known.includes(m[1]) ? { code: m[1] as ErrorCode, rest: raw.slice(m[0].length) } : { rest: raw }
+}
+
 export function classifyAndFormat(err: unknown, fallbackPrefix: string): string {
-  const code = toErrorCode(err)
-  const msg = err instanceof Error ? err.message : String(err)
+  const raw = err instanceof Error ? err.message : String(err)
+  const { code: embedded, rest: msg } = splitKnownCode(raw)
+  const code = embedded ?? toErrorCode(err)
   const prefix = fallbackPrefix ? `${fallbackPrefix}: ` : ''
   return formatError(code, `${prefix}${msg}`.trim())
 }

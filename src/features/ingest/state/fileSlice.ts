@@ -14,6 +14,8 @@ import {
 } from '../lib/storage'
 import { decompressFile } from '../lib/decompress'
 
+const SUPPORTED_UPLOAD = /\.(har|json|har\.gz|gz|zip)$/i
+
 let uid = 0
 
 export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileActions> = (set, get) => ({
@@ -181,13 +183,15 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
   },
 
   async loadFiles(files) {
-    const list = Array.from(files).filter((f) =>
-      /\.(har|har\.gz|gz|zip)$/i.test(f.name.toLowerCase())
-    )
+    // .json covers the Chrome extension's "Analysor JSON" export as well as HAR saved as .json.
+    const all = Array.from(files)
+    const list = all.filter((f) => SUPPORTED_UPLOAD.test(f.name))
     if (!list.length) {
-      set({ error: 'Please choose .har, .har.gz, or .zip files' })
+      set({ error: 'Please choose .har, .json, .har.gz, or .zip files' })
       return
     }
+    const skipped = all.filter((f) => !SUPPORTED_UPLOAD.test(f.name)).map((f) => f.name)
+    if (skipped.length) showToast(`Skipped unsupported file(s): ${skipped.join(', ')}`, 'error')
     for (const file of list) {
       const parentId = `${Date.now()}-${uid++}`
       set({ loading: { id: parentId, name: file.name, stage: 'reading' }, error: null })

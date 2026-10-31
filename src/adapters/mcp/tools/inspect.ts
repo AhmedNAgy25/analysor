@@ -13,7 +13,7 @@ export function registerInspectTool(server: McpServer): void {
     'Returns full details for a single network request by its entry index: request/response headers, cookies, query parameters, timing waterfall breakdown (DNS, TLS, TTFB, download), and formatted request/response body content.',
     {
       archive: z.string().describe('Archive ID or filesystem path'),
-      entryIndex: z.number().describe('Entry index number from query_requests results'),
+      entryIndex: z.number().int().min(0).describe('Entry index number from query_requests results'),
     },
     async ({ archive, entryIndex }) => {
       try {

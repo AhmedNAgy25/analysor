@@ -46,3 +46,26 @@ describe('diffRowKey', () => {
     expect(new Set(urlKeys).size).toBeLessThan(urlKeys.length)
   })
 })
+
+describe('diff matching across releases', () => {
+  const at = (index: number, url: string, over: Partial<Parameters<typeof makeEntry>[0]> = {}) =>
+    makeEntry({ index, url: { protocol: 'https', host: 'app.example.com', port: '', pathname: new URL(url).pathname, search: new URL(url).search, full: url }, time: 200, transferSize: 2000, ...over })
+
+  it('pairs the same endpoint even when a cache-buster parameter differs', () => {
+    const d = diffHars([at(0, 'https://app.example.com/api/user?_rsc=1111&page=2')], [at(0, 'https://app.example.com/api/user?_rsc=9999&page=2')])
+    expect(d.added).toEqual([])
+    expect(d.removed).toEqual([])
+  })
+
+  it('keeps meaningful parameters in the match key', () => {
+    const d = diffHars([at(0, 'https://app.example.com/api/user?page=1')], [at(0, 'https://app.example.com/api/user?page=2')])
+    expect(d.added).toHaveLength(1)
+    expect(d.removed).toHaveLength(1)
+  })
+
+  it('ignores run-to-run jitter but reports a real latency regression', () => {
+    const base = [at(0, 'https://app.example.com/api/a'), at(1, 'https://app.example.com/api/b')]
+    const next = [at(0, 'https://app.example.com/api/a', { time: 230, transferSize: 2010 }), at(1, 'https://app.example.com/api/b', { time: 1900 })]
+    expect(diffHars(base, next).changed.map((c) => c.key)).toEqual(['GET https://app.example.com/api/b'])
+  })
+})

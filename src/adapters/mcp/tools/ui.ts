@@ -35,7 +35,7 @@ export function registerUiTool(server: McpServer): void {
     'Launches the Analysor Web GUI in the default web browser with a specific HAR archive pre-loaded for visual inspection of waterfall, metrics, and diff views.',
     {
       archive: z.string().optional().describe('Archive ID or filesystem path to pre-load in the visual UI. If omitted, opens an empty Analysor session.'),
-      port: z.number().default(5176).describe('Port to serve the embedded web application on (default: 5176)'),
+      port: z.number().int().min(1024).max(65535).default(5176).describe('Port to serve the embedded web application on (default: 5176)'),
     },
     async ({ archive, port }) => {
       try {

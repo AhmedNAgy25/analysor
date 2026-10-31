@@ -36,6 +36,26 @@ function toArr<T>(v: unknown): T[] {
  */
 const DROPPED_HEADERS = ['content-length', 'transfer-encoding']
 
+/** A readable error for files that are cut off, corrupted, or not JSON at all. */
+function invalidJsonError(fileName: string, cause: unknown): Error {
+  const detail = cause instanceof Error ? cause.message : 'parse error'
+  return new Error(`"${fileName}" is not a valid HAR file: the JSON is incomplete or corrupted (Invalid JSON: ${detail})`)
+}
+
+/**
+ * Uses the HAR's parsed query list, falling back to the URL itself when a tool
+ * left the list empty, so query-based filters and secret scans still see the params.
+ */
+function normalizeQuery(list: unknown, url: string): { name: string; value: string }[] {
+  const parsed = toArr<Record<string, unknown>>(list).map((q) => ({ name: toStr(q.name), value: toStr(q.value) }))
+  if (parsed.length || !url.includes('?')) return parsed
+  try {
+    return [...new URL(url).searchParams].map(([name, value]) => ({ name, value }))
+  } catch {
+    return []
+  }
+}
+
 function pickHeaders(list: unknown, filterOut: readonly string[] = DROPPED_HEADERS): HarHeader[] {
   return toArr<Record<string, unknown>>(list)
     .map((h) => ({
@@ -115,10 +135,7 @@ export function normalizeHarDoc(
         httpOnly: typeof c.httpOnly === 'boolean' ? c.httpOnly : undefined,
         secure: typeof c.secure === 'boolean' ? c.secure : undefined,
       })),
-      queryString: toArr<Record<string, unknown>>(request.queryString).map((q) => ({
-        name: toStr(q.name),
-        value: toStr(q.value),
-      })),
+      queryString: normalizeQuery(request.queryString, toStr(request.url)),
       responseHeaders: pickHeaders(response.headers),
       responseCookies: toArr<Record<string, unknown>>(response.cookies).map((c) => ({
         name: toStr(c.name),
@@ -193,7 +210,7 @@ export function parseHar(
   try {
     raw = JSON.parse(rawText) as HarDoc
   } catch (e) {
-    throw new Error(`Invalid JSON in "${fileName}": ${e instanceof Error ? e.message : 'parse error'}`)
+    throw invalidJsonError(fileName, e)
   }
   return normalizeHarDoc(raw, fileName, fileSize, limits)
 }
@@ -219,9 +236,7 @@ export function parseArchive(
   try {
     doc = JSON.parse(rawText)
   } catch (e) {
-    throw new Error(
-      `Invalid JSON in "${fileName}": ${e instanceof Error ? e.message : 'parse error'}`,
-    )
+    throw invalidJsonError(fileName, e)
   }
 
   const format = detectFormat(doc)

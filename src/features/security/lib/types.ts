@@ -2,7 +2,7 @@ export interface SecurityFinding {
   entryIndex: number
   method: string
   url: string
-  location: 'Request Header' | 'Response Header' | 'Query Parameter' | 'Cookie' | 'Payload'
+  location: 'Request Header' | 'Response Header' | 'Query Parameter' | 'Cookie' | 'Payload' | 'Response Body'
   name: string
   valueSnippet: string
 }

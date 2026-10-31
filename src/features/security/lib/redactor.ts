@@ -1,5 +1,5 @@
 import type { HarDoc, HarEntry } from '../../../shared/types/har'
-import { isSensitiveHeader, isSensitiveParam, JWT_REGEX } from './patterns'
+import { isResponseSecretKey, isSensitiveHeader, isSensitiveParam, JWT_REGEX, redactSecretsInText } from './patterns'
 
 export function redactHarDoc(rawHar: HarDoc): HarDoc {
   const cloned = JSON.parse(JSON.stringify(rawHar)) as HarDoc
@@ -53,28 +53,55 @@ export function redactHarDoc(rawHar: HarDoc): HarDoc {
 
     // 6. Redact postData payload
     if (entry.request?.postData?.text) {
-      const mime = entry.request.postData.mimeType || ''
-      const text = entry.request.postData.text
+      entry.request.postData.text = redactRequestBody(entry.request.postData.text, entry.request.postData.mimeType || '')
+    }
 
-      try {
-        const bodyObj = JSON.parse(text) as Record<string, unknown>
-        redactObject(bodyObj)
-        entry.request.postData.text = JSON.stringify(bodyObj, null, 2)
-      } catch {
-        if (mime.includes('x-www-form-urlencoded') || (text.includes('&') && text.includes('='))) {
-          entry.request.postData.text = redactFormUrlEncoded(text)
-        } else {
-          // Regex fallback
-          entry.request.postData.text = text.replace(
-            /("(?:password|secret|token|accessToken|client_secret|privateKey)"\s*:\s*")[^"]+"/gi,
-            '$1[REDACTED]"',
-          )
-        }
-      }
+    // 7. Redact response body (e.g. a login response that returns tokens)
+    const content = entry.response?.content
+    if (content?.text && content.encoding !== 'base64') {
+      content.text = redactResponseBody(content.text)
     }
   }
 
   return cloned
+}
+
+function redactRequestBody(text: string, mime: string): string {
+  try {
+    const bodyObj = JSON.parse(text) as Record<string, unknown>
+    redactObject(bodyObj)
+    return JSON.stringify(bodyObj, null, 2)
+  } catch {
+    if (mime.includes('x-www-form-urlencoded') || (text.includes('&') && text.includes('='))) {
+      return redactSecretsInText(redactFormUrlEncoded(text))
+    }
+    return redactSecretsInText(
+      text.replace(/("(?:password|secret|token|accessToken|client_secret|privateKey)"\s*:\s*")[^"]+"/gi, '$1[REDACTED]"'),
+    )
+  }
+}
+
+/** Response bodies use the stricter key list so ordinary fields (author, keywords) survive. */
+function redactResponseBody(text: string): string {
+  try {
+    const parsed = JSON.parse(text) as unknown
+    return JSON.stringify(redactResponseValue(parsed))
+  } catch {
+    return redactSecretsInText(text)
+  }
+}
+
+function redactResponseValue(value: unknown, key = ''): unknown {
+  if (typeof value === 'string') {
+    return value !== '' && isResponseSecretKey(key) ? '[REDACTED]' : redactSecretsInText(value)
+  }
+  if (Array.isArray(value)) return value.map((v) => redactResponseValue(v))
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = redactResponseValue(v, k)
+    return out
+  }
+  return value
 }
 
 function redactUrlString(urlStr: string): string {
@@ -124,6 +151,9 @@ function redactObject(obj: Record<string, unknown>) {
       obj[key] = '[REDACTED]'
     } else if (typeof val === 'string' && (val.startsWith('Bearer ') || JWT_REGEX.test(val.trim()))) {
       obj[key] = '[REDACTED]'
+    } else if (typeof val === 'string') {
+      // Catch keys and tokens stored under innocent names, e.g. {"aws": "AKIA..."}
+      obj[key] = redactSecretsInText(val)
     } else if (typeof val === 'object' && val !== null) {
       redactObject(val as Record<string, unknown>)
     }

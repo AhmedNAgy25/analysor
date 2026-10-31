@@ -26,8 +26,8 @@ export function registerQueryTool(server: McpServer): void {
       searchQuery: z.string().optional().describe('Full-text search across URL, headers, query params, and body content'),
       errorsOnly: z.boolean().default(false).describe('Show only failed requests (status >= 400 or network errors)'),
       pageRef: z.string().optional().describe('Page reference ID to filter requests belonging to a specific page'),
-      limit: z.number().default(30).describe('Maximum number of results to return'),
-      offset: z.number().default(0).describe('Offset for pagination'),
+      limit: z.number().int().min(1).max(200).default(30).describe('Maximum number of results to return (1-200); page with offset for more'),
+      offset: z.number().int().min(0).default(0).describe('Offset for pagination'),
     },
     async ({ archive, status, method, domain, type, minDurationMs, minSizeBytes, searchQuery, errorsOnly, pageRef, limit, offset }) => {
       try {

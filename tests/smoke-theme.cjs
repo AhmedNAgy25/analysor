@@ -3,7 +3,7 @@ const { chromium } = require('playwright')
 async function run() {
   const browser = await chromium.launch()
   const page = await browser.newPage()
-  await page.goto('http://localhost:5176')
+  await page.goto(`http://localhost:${process.env.PORT || 5176}`)
   await page.waitForSelector('text=Analysor')
   await page.click('button:has-text("Get Started")')
   await page.waitForTimeout(300)

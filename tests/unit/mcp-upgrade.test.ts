@@ -200,6 +200,9 @@ describe('P2-2: Error codes', () => {
   })
   it('classifies HAR_INVALID', () => {
     expect(toErrorCode(new Error('Invalid JSON in "x": oops'))).toBe(ErrorCodes.HAR_INVALID)
+    expect(classifyAndFormat(new Error('ARCHIVE_NOT_FOUND: Archive x missing'), 'Failed to get summary')).toBe(
+      'ARCHIVE_NOT_FOUND: Failed to get summary: Archive x missing',
+    )
     expect(toErrorCode(new Error('is not a valid HAR file (missing log.entries)'))).toBe(ErrorCodes.HAR_INVALID)
   })
   it('classifies ENTRY_NOT_FOUND', () => {

@@ -35,7 +35,7 @@ export function DropZone() {
         <div className="flex flex-col items-center gap-1">
           <h3 className="text-base font-semibold text-text">Drop files here</h3>
           <p className="text-xs text-text-dim max-w-xs leading-relaxed">
-            Drag &amp; drop one or more <span className="font-mono text-text font-medium">.har</span>, <span className="font-mono text-text font-medium">.har.gz</span>, or <span className="font-mono text-text font-medium">.zip</span> files to analyze and compare network performance.
+            Drag &amp; drop one or more <span className="font-mono text-text font-medium">.har</span>, <span className="font-mono text-text font-medium">.json</span>, <span className="font-mono text-text font-medium">.har.gz</span>, or <span className="font-mono text-text font-medium">.zip</span> files to analyze and compare network performance.
           </p>
         </div>
 

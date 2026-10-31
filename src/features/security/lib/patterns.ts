@@ -57,6 +57,34 @@ export const SECRET_REGEXES: RegExp[] = [
   /xox[bpras]-[0-9A-Za-z-]{10,}/,
 ]
 
+/**
+ * Key names that mark a credential inside a response body. Deliberately stricter
+ * than SENSITIVE_PARAM_NAMES: response JSON is full of fields like `author` or
+ * `keywords` that substring matching would flag. Compared without case, `_` or `-`.
+ */
+const RESPONSE_SECRET_KEYS = new Set([
+  'token', 'accesstoken', 'refreshtoken', 'idtoken', 'authtoken', 'sessiontoken', 'bearertoken',
+  'jwt', 'apikey', 'clientsecret', 'secret', 'secretkey', 'password', 'privatekey',
+])
+
+export function isResponseSecretKey(name: string): boolean {
+  return RESPONSE_SECRET_KEYS.has(name.toLowerCase().replace(/[_-]/g, ''))
+}
+
+/** A JWT appearing anywhere inside a longer string (JWT_REGEX only matches a whole value). */
+const JWT_ANYWHERE = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/
+const SECRETS_ANYWHERE: RegExp[] = [...SECRET_REGEXES, JWT_ANYWHERE]
+
+/** True when free text contains a recognisable key or token, wherever it sits. */
+export function textContainsSecret(text: string): boolean {
+  return SECRETS_ANYWHERE.some((r) => r.test(text))
+}
+
+/** Replaces every recognisable key or token inside free text with [REDACTED]. */
+export function redactSecretsInText(text: string): string {
+  return SECRETS_ANYWHERE.reduce((out, r) => out.replace(new RegExp(r.source, 'g'), '[REDACTED]'), text)
+}
+
 export function containsSecret(value: string): boolean {
   if (!value || isAlreadyRedacted(value)) return false
   return SECRET_REGEXES.some((r) => r.test(value)) || JWT_REGEX.test(value.trim())
