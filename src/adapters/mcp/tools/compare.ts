@@ -11,10 +11,10 @@ import { debug } from '../lib/logger.js'
 export function registerCompareTool(server: McpServer): void {
   server.tool(
     'compare_archives',
-    'Compares two HAR archives (baseline vs current) and reports added/removed endpoints, latency regressions, and payload size changes.',
+    'Compares two HAR archives (baseline vs current). Requests are matched by METHOD + URL with common cache-buster query params (_rsc, _, _t, _ts, cb, cachebust, nocache, rnd, rand, timestamp, etc.) ignored. Reports added and removed requests, and matched requests that changed: status differs, or time shifts by >=100 ms and >=25%, or size shifts by >=512 B and >=10%. Lists are capped at 20 each; summary gives full counts. Does not filter dev noise.',
     {
-      baseArchive: z.string().describe('Baseline archive ID or path'),
-      targetArchive: z.string().describe('Target/current archive ID or path'),
+      baseArchive: z.string().describe('Baseline archive ID or filesystem path (.har, .json extension export, .har.gz, or single-capture .zip)'),
+      targetArchive: z.string().describe('Target/current archive ID or filesystem path (.har, .json extension export, .har.gz, or single-capture .zip)'),
     },
     async ({ baseArchive, targetArchive }) => {
       try {

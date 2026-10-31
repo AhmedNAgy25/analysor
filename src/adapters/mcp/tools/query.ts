@@ -10,9 +10,9 @@ import { debug } from '../lib/logger.js'
 export function registerQueryTool(server: McpServer): void {
   server.tool(
     'query_requests',
-    'Searches and filters network requests in a HAR archive. Supports filtering by HTTP status, method, domain, MIME type, minimum duration, minimum size, and full-text search across URLs, headers, query params, and request/response bodies. Returns compact summaries to conserve LLM context tokens.',
+    'Searches and filters network requests in a HAR archive. Supports filtering by HTTP status, method, domain, MIME type, minimum duration, minimum size, and full-text search across URLs, headers, query params, and request/response bodies. Returns compact summaries (index, method, url, status, size, duration, TTFB) to conserve LLM context tokens; use the index of each result with inspect_request. Results are paged: limit 1-200 (default 30) with offset. Does not filter dev noise.',
     {
-      archive: z.string().describe('Archive ID or filesystem path'),
+      archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
       status: z
         .union([z.string(), z.number()])
         .optional()

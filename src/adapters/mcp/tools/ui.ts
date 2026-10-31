@@ -32,10 +32,10 @@ async function isPortFree(port: number): Promise<boolean> {
 export function registerUiTool(server: McpServer): void {
   server.tool(
     'open_in_ui',
-    'Launches the Analysor Web GUI in the default web browser with a specific HAR archive pre-loaded for visual inspection of waterfall, metrics, and diff views.',
+    'Starts the Analysor Web GUI in the background and opens it in the default browser (unless CI/HEADLESS is set) with a stored archive pre-loaded. A file path is imported into storage first so the URL can load it. Returns the URL immediately; returns PORT_IN_USE if the port is taken. The GUI reads archives from the server working directory\'s .analysor/archives/.',
     {
-      archive: z.string().optional().describe('Archive ID or filesystem path to pre-load in the visual UI. If omitted, opens an empty Analysor session.'),
-      port: z.number().int().min(1024).max(65535).default(5176).describe('Port to serve the embedded web application on (default: 5176)'),
+      archive: z.string().optional().describe('Archive ID, or filesystem path to a HAR file (imported once), to pre-load in the visual UI. If omitted, opens an empty Analysor session.'),
+      port: z.number().int().min(1024).max(65535).default(5176).describe('Port to serve the embedded web application on (1024-65535, default 5176)'),
     },
     async ({ archive, port }) => {
       try {

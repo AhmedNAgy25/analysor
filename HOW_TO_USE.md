@@ -23,7 +23,7 @@
    - [Command Reference](#command-reference)
    - [CI/CD Integration & Automation](#cicd-integration--automation)
 5. [AI Agent Integration (Model Context Protocol / MCP)](#5-ai-agent-integration-model-context-protocol--mcp)
-   - [Client Configurations (Cursor, Anti-Gravity, OpenCode, Claude)](#client-configurations)
+   - [Client Configurations (Anti-Gravity, OpenCode, Claude)](#client-configurations)
    - [Tool Catalog & Example Agent Queries](#tool-catalog--example-agent-queries)
 6. [Chrome Extension (Manifest V3)](#6-chrome-extension-manifest-v3)
    - [Installation](#extension-installation)
@@ -48,7 +48,7 @@ Analysor is engineered around four core workflows:
 │ • Requests table  │ • summary, roi    │ • Zero context    │   toolbar  │
 │ • Waterfall view  │ • diff, scan      │   token bloat     │ • DevTools │
 │ • Side-by-side    │ • view (launch)   │ • Works with      │   panel    │
-│ • Secret redaction│ • --json for CI   │   Cursor/AGY/etc. │ • Full HAR │
+│ • Secret redaction│ • --json for CI   │   Claude/AGY/etc. │ • Full HAR │
 └─────────┬─────────┴─────────┬─────────┴─────────┬─────────┴─────┬──────┘
           │                   │                   │               │
           ▼                   ▼                   ▼               ▼
@@ -58,9 +58,11 @@ Analysor is engineered around four core workflows:
 └───────────────────┴────────────────────────────────────────────────────┘
 ```
 
+The CLI and MCP server keep archives in `.analysor/archives/` (with an `index.json`) under the **current working directory**, so each project folder has its own store.
+
 ### Key Principles
 - **100% Offline-First & Zero Leaks:** All parsing and computation happen locally inside your browser or Node environment. No telemetry, no external API calls, and no cloud uploads.
-- **Non-Blocking Parsing:** HAR file parsing is handled in a background Web Worker (`src/lib/parseWorker.ts`), ensuring 100MB+ archives with tens of thousands of requests never freeze the UI.
+- **Non-Blocking Parsing:** HAR file parsing is handled in a background Web Worker (`src/features/ingest/lib/parseWorker.ts`), ensuring 100MB+ archives with tens of thousands of requests never freeze the UI.
 - **Zero-Hex Design System:** Strict HSL-based CSS variable tokens (`var(--color-*)`) supporting seamless Dark and Light themes.
 
 ---
@@ -92,7 +94,7 @@ The Web UI will be accessible at `http://localhost:5176`.
 
 ### Loading Captures & File Formats
 You can import captures through multiple channels:
-1. **Drag & Drop:** Drop one or more `.har` or compressed `.har.gz` files directly into the browser window.
+1. **Drag & Drop:** Drop one or more `.har`, `.json`, `.har.gz` / `.gz`, or `.zip` files directly into the browser window. `.json` covers both HAR saved as JSON and the Chrome extension's Analysor JSON export; every `.har` inside a `.zip` is loaded. Unsupported files in a mixed drop are skipped with a notice.
 2. **Browse Files:** Click the **Upload** button in the header or the main drop zone.
 3. **Try with Sample Data:** On a fresh screen, click **"Try with sample data"** to load a pre-bundled HAR capture instantly for testing.
 4. **Multi-Capture Tabs:** When multiple files are loaded, they appear as tabs in the top header. You can switch between active captures, close captures individually (`×`), or compare any two captures.
@@ -103,11 +105,15 @@ Analysor includes automatic client-side storage persistence:
 - Refreshing the page (`F5`), switching tabs, or navigating away **preserves all loaded files, selected tabs, and metrics**.
 - To reset local storage, click **"Clear all"** in the top header.
 
+### Deep Links
+- The view is part of the URL hash: `#/summary`, `#/requests`, `#/waterfall`, `#/diff`. A tab named in the hash wins over the tab saved from your last visit; with no hash, the last-used tab is restored.
+- `?archive=<id>#/requests` (the form `analysor view` prints) opens that stored archive on that tab without re-uploading or duplicating it.
+
 ---
 
 ### Summary View & Headline Metrics
 The **Summary** view (`1` on keyboard) gives an executive overview of your network traffic:
-- **Headline Metrics:** Total request count, total transferred bytes, uncompressed transfer size, average duration, median duration, 95th percentile (P95), and max latency.
+- **Headline Metrics:** Total request count, transferred bytes, total time, average latency, max latency (with the median), and failed requests (with the succeeded count). A 2xx response that ended in a network error (e.g. `net::ERR_ABORTED`) counts as failed, not succeeded.
 - **Status Breakout:** Pie/bar distribution of HTTP 2xx, 3xx, 4xx, and 5xx responses.
 - **Domain Breakdown:** Bandwidth and request counts grouped by domain (distinguishing first-party vs third-party assets).
 - **Resource Types:** Categorization of XHR/Fetch, Scripts, Stylesheets, Images, Fonts, and HTML documents.
@@ -127,7 +133,8 @@ The **Requests** view (`2` on keyboard) features a high-performance virtualized 
   - `Images`: Media files.
 - **Search Query (`/`):** Full-text search across URLs, query parameters, request headers, and response content.
 - **Column Customization:** Toggle visibility and sort by Status, Method, Domain, URL, Duration, or Transfer Size.
-- **Data Export:** Export current or filtered requests directly to **CSV** or **JSON** using the export buttons in the toolbar.
+- **Protocol Filter:** Restrict the table to `http` or `https` requests.
+- **Data Export:** Export current or filtered requests directly to **CSV** or **JSON** using the export buttons in the toolbar. **Export Filtered HAR (N)** writes exactly the N rows that match the current filter.
 
 ---
 
@@ -174,13 +181,15 @@ The **Diff** view (`4` on keyboard) lets you benchmark two captures against each
    - **Removed Endpoints:** Requests eliminated in the target capture.
    - **Changed Endpoints:** Regressions or improvements in latency and payload size for matching URLs.
 
+Requests are paired by method + URL with cache-buster query parameters ignored (`_rsc`, `_`, `_t`, `_ts`, `cb`, `cachebust`, `cachebuster`, `cache_buster`, `nocache`, `rnd`, `rand`, `timestamp`), so a Next.js `?_rsc=...` call still matches across releases. A matched pair counts as changed only if its status differs, its time moves by at least 100 ms **and** 25%, or its size moves by at least 512 B **and** 10%.
+
 ---
 
 ### ROI Optimization Hunter
 Analysor automatically analyzes network traces to locate the highest return-on-investment optimizations:
-- **Outlier Detection:** Highlights backend stalls where TTFB exceeds 3 standard deviations (e.g. 22-second database query stalls).
-- **Compression Gaps:** Flags uncompressed text, JSON, or SVG responses missing `gzip`/`brotli`.
-- **Duplicate Requests:** Flags identical GET queries fired repeatedly within a short window.
+- **Outlier Detection:** Scores each request against the capture's median duration, with extra weight for stalls of 5 s, 10 s and 20 s or more (e.g. a 22-second database query).
+- **Compression Gaps:** Flags uncompressed text, JSON, XML or SVG responses of 10 KB or more missing `gzip`/`br`/`zstd`/`deflate`.
+- **Duplicate Requests:** Flags the same method and URL requested more than once in the capture.
 - **Quick Wins Panel:** Displays estimated bandwidth savings and millisecond gains if suggested fixes are implemented.
 
 ---
@@ -190,11 +199,12 @@ HTTP Archives often accidentally capture production credentials, session cookies
 - **Automatic Detection:** Upon importing any HAR, Analysor scans for:
   - `Authorization: Bearer <token>`
   - `Authorization: Basic <base64>`
-  - Sensitive Cookies (`sessionid`, `connect.sid`, `jwt`, `token`, `remember_me`)
-  - Leaked API keys (`sk-live-*`, `AKIA*`, `AIza*`)
+  - Cookies (every request or response cookie that is not already redacted is reported)
+  - Leaked API keys (`sk_live_*`, `sk-*`, `AKIA*`, `AIza*`, `ghp_*`, `xox*`) and JWTs
   - Password fields in JSON POST payloads.
+  - Response bodies that hand back credentials (e.g. a login returning `access_token`, `refresh_token`, `id_token`, `api_key`, `client_secret`, `password`, `private_key`, or a known key/JWT value). Base64-encoded bodies are not scanned.
 - **Warning Banner:** If secrets are found, an alert banner appears with a **"Sanitize & Redact Now"** button.
-- **1-Click Redaction:** Masks detected credentials with `[REDACTED]` and allows you to download a sanitized HAR file safe for sharing with third parties.
+- **1-Click Redaction:** Masks detected credentials with `[REDACTED]`. Choose **Redact In-Place (Session)**, **Redact In-Place & Download File**, or **Download Sanitized Copy Only**. Redaction covers headers, cookies, query strings, request bodies, and response bodies, including known secret values found anywhere (AWS `AKIA...`, GitHub `ghp_`/`gho_`/`github_pat_`, OpenAI `sk-`, Stripe `sk_live_`, Google `AIza...`, Slack `xox*`, JWTs). Ordinary fields such as `author` or `keywords` are left alone. Redaction is a Web UI feature; the CLI has no sanitize command.
 
 ---
 
@@ -229,7 +239,16 @@ npm run analysor -- <command> [options]
 
 # Or using tsx directly
 npx tsx bin/analysor.ts <command> [options]
+
+# Full command list
+npx tsx bin/analysor.ts help
 ```
+
+Wherever a command takes an `<archive>`, you can pass a stored archive ID or a file path. Accepted files: `.har`, `.json` (including the extension's Analysor JSON export), `.har.gz` / `.gz`, and a `.zip` holding exactly one `.har` (a ZIP with several captures is refused with a message naming them). The format is detected from the file's bytes.
+
+`--json`, `--include-noise` (alias `--raw`), `--open`, and `--no-open` never take a value, so `analysor summary --json <id>` works. The `--key=value` form is also accepted (e.g. `--port=5191`).
+
+Errors print a single `Error: <message>` line and exit with code 1. Set `DEBUG=analysor` to also print the stack trace.
 
 ### Command Reference
 
@@ -237,7 +256,7 @@ npx tsx bin/analysor.ts <command> [options]
 ```bash
 npm run analysor -- import path/to/capture.har --tag baseline
 ```
-Saves the archive into `.analysor/archives/` with metadata indexed in `.analysor/archives/index.json`.
+Saves the archive into `.analysor/archives/` under the current working directory, with metadata indexed in `.analysor/archives/index.json`. Pass `--json` to print the stored metadata.
 
 #### 2. `list` — List stored archives
 ```bash
@@ -251,31 +270,61 @@ npm run analysor -- summary capture.har
 # Or by stored archive ID:
 npm run analysor -- summary 2026-09-05-auth-flow
 ```
-Pass `--json` to output machine-readable metrics for scripts.
+Pass `--json` to output machine-readable metrics for scripts. Dev noise (HMR, WebSockets, source maps, loopback traffic on another port) is filtered by default; pass `--include-noise` to keep it. The CLI summary shows average, median, and max latency; timing percentiles (p90/p95/p99) are only returned by the MCP `get_archive_summary` tool.
 
 #### 4. `roi` — Find highest-impact bottlenecks
 ```bash
 npm run analysor -- roi capture.har --top 5
 ```
-Outputs ranked bottlenecks with estimated time and bandwidth savings.
+Outputs ranked bottlenecks with estimated time and bandwidth savings. Also accepts `--include-noise` and `--json`.
 
 #### 5. `diff` — Benchmark two captures
 ```bash
 npm run analysor -- diff v1-baseline.har v2-optimized.har
 ```
-Reports added, removed, and regressed endpoints with latency and size deltas.
+Reports added, removed, and regressed endpoints with latency and size deltas. Requests are matched by method + URL with cache-buster parameters ignored, using the same change thresholds as the Web UI's [Diff view](#side-by-side-diff-engine). Also accepts `--include-noise` and `--json`.
 
 #### 6. `scan` — Security audit for leaked credentials
 ```bash
 npm run analysor -- scan capture.har
 ```
-Scans for Bearer tokens, passwords, cookies, and secret keys. Exits with a non-zero code if critical credentials are leaked.
+Scans headers, cookies, query strings, request bodies, and response bodies for Bearer tokens, passwords, and secret keys. Pass `--json` for the full findings list. The command exits with code 0 even when it finds secrets, so to fail a CI job, check `totalFindings` in the `--json` output.
 
 #### 7. `view` — Launch the Web GUI with an archive pre-loaded
 ```bash
 npm run analysor -- view capture.har --port 5176 --open
 ```
-Builds and starts the Analysor web server and opens your browser directly to the specified archive.
+Starts the Analysor web server and prints a URL for the archive. Notes:
+- Works from any folder: the UI is served from the package's own `dist/` (built automatically on first run), while archives come from the current folder's `.analysor/archives/`.
+- Passing a file path imports it first so the URL can load it; the same file name and size is imported only once.
+- The browser opens only with `--open` (never when `CI` or `HEADLESS` is set).
+- Default port is 5176; if it is busy, the next port is used.
+
+#### 8. `tag` / `untag` — Manage archive tags
+```bash
+npm run analysor -- tag 2026-09-05-auth-flow baseline release-1
+npm run analysor -- untag 2026-09-05-auth-flow baseline
+npm run analysor -- tag 2026-09-05-auth-flow --remove release-1
+```
+
+#### 9. `delete` / `prune` — Clean up storage
+```bash
+npm run analysor -- delete 2026-09-05-auth-flow
+npm run analysor -- prune --keep 10
+```
+`delete` (alias `rm`) fails with exit code 1 if no archive has that ID. `prune` keeps the N most recent archives (default 10) and accepts `--json`.
+
+#### 10. `convert` — Extension JSON to HAR
+```bash
+npm run analysor -- convert analysor-capture.analysor.json capture.har
+```
+Converts the Chrome extension's Analysor JSON export to a standard HAR 1.2 file. The output path is optional; pass `--json` for machine-readable output.
+
+#### 11. `mcp` — Start the MCP server
+```bash
+npm run analysor -- mcp
+```
+Starts the same stdio MCP server as `bin/mcp.ts` (see [section 5](#5-ai-agent-integration-model-context-protocol--mcp)).
 
 ---
 
@@ -302,10 +351,13 @@ jobs:
         run: npm ci
 
       - name: Audit for Leaked Credentials
-        run: npx tsx bin/analysor.ts scan tests/fixtures/test.har
+        # scan exits 0 even with findings; fail the job on totalFindings > 0
+        run: |
+          npx tsx bin/analysor.ts scan captures/release.har --json > scan.json
+          node -e "process.exit(require('./scan.json').totalFindings > 0 ? 1 : 0)"
 
       - name: Check ROI Bottlenecks
-        run: npx tsx bin/analysor.ts roi tests/fixtures/test.har --top 5
+        run: npx tsx bin/analysor.ts roi captures/release.har --top 5
 ```
 
 ---
@@ -348,8 +400,8 @@ Add to `.opencode/opencode.json`:
 }
 ```
 
-#### Cursor
-Add to `.cursor/mcp.json`:
+#### Claude Code
+This repository ships a project-level `.mcp.json`:
 ```json
 {
   "mcpServers": {
@@ -383,17 +435,19 @@ Analysor equips AI assistants with 11 specialized tools:
 
 | Tool | Purpose |
 | --- | --- |
-| `list_archives` | List captured HAR archives stored in `.analysor/archives/`. |
-| `get_archive_summary` | Summary metrics, percentiles (p50/p90/p99), domain and status breakouts. |
-| `get_roi_analysis` | Identifies 80/20 optimization targets and duration outliers. |
-| `query_requests` | Search/filter requests by status, method, domain, type, or query. |
-| `inspect_request` | Complete request/response headers, cookies, timings, and truncated bodies. |
-| `analyze_waterfall` | Detects render-blocking resources and long TTFB waterfall chains. |
+| `list_archives` | List captured HAR archives stored in `.analysor/archives/` (`limit` 1-200, default 50). |
+| `get_archive_summary` | Summary metrics, timing median/p90/p95/p99, domain and status breakouts. |
+| `get_roi_analysis` | Identifies 80/20 optimization targets and duration outliers (`topN` 1-50, default 10). |
+| `query_requests` | Search/filter requests by status, method, domain, type, or query (`limit` 1-200, default 30; `offset` >= 0). |
+| `inspect_request` | Complete request/response headers, cookies, timings, and truncated bodies (`entryIndex` >= 0). |
+| `analyze_waterfall` | Four-pillar health score (server speed, latency profile, transfer efficiency, reliability) and an issue list (slow TTFB, DNS, TLS, uncompressed responses). |
 | `compare_archives` | Side-by-side diff between baseline and current captures. |
 | `security_scan` | Scans for exposed API keys, bearer tokens, and session cookies. |
-| `import_archive` | Imports a `.har` file into local storage for indexing. |
-| `manage_storage` | Prune, delete, or tag archives in `.analysor/archives/`. |
-| `open_in_ui` | Launches the interactive Web GUI with an archive pre-loaded. |
+| `import_archive` | Imports a `.har`, `.json`, `.har.gz`/`.gz`, or single-capture `.zip` into local storage for indexing. |
+| `manage_storage` | Prune (`keepCount` >= 0), delete, or tag archives in `.analysor/archives/`. Deleting an unknown ID returns `ARCHIVE_NOT_FOUND`. |
+| `open_in_ui` | Starts the Web GUI in the background (`port` 1024-65535, default 5176) and returns the URL; a file path is imported first. Returns `PORT_IN_USE` if the port is busy. |
+
+Out-of-range arguments return a validation error, and tool errors come back as `CODE: message`.
 
 #### Example Prompts for Your AI
 - *"What is causing the slow load time in our checkout flow archive `checkout-2026`?"*
@@ -443,6 +497,10 @@ The Analysor Chrome Extension captures full, authenticated network traffic from 
 - **Large HAR Files (>100MB):**
   Analysor's Web Worker handles large JSON parsing off the main thread. However, very large archives may take a few seconds to parse. If your browser runs out of memory, consider filtering out media or streaming assets during capture.
 - **Port Conflicts (`EADDRINUSE`):**
-  If port 5176 is occupied, run `analysor view --port 5177` or specify a custom port in `vite.config.ts`.
+  `analysor view` falls back to the next port automatically if 5176 is busy, or choose one with `analysor view --port 5177`. The dev server port (`npm run dev`) is set in `package.json` and `vite.config.ts`.
+- **Debugging CLI errors:**
+  Run the command again with `DEBUG=analysor` to print the stack trace behind a one-line `Error:` message.
+- **Corrupted or truncated files:**
+  A cut-off or damaged capture is reported as `"<file>" is not a valid HAR file: the JSON is incomplete or corrupted (...)`. Re-export it from the browser.
 - **Theme Issues:**
   Analysor strictly enforces zero hardcoded hex codes. If colors appear un-themed, verify that `index.css` is loaded and that your browser supports CSS custom properties.

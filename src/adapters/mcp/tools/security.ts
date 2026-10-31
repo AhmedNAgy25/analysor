@@ -9,9 +9,9 @@ import { debug } from '../lib/logger.js'
 export function registerSecurityTool(server: McpServer): void {
   server.tool(
     'security_scan',
-    'Scans a HAR archive for exposed secrets, credentials, and security issues: leaked API keys, Bearer/Basic auth tokens, session cookies, sensitive query parameters, and credential payloads.',
+    'Scans a HAR archive for exposed secrets: credential request headers (Bearer/Basic/API keys), cookies, sensitive query parameters, request payloads, and response bodies (token/secret/password-style JSON keys and known secret value patterns; base64 bodies are skipped). Returns total counts, a breakdown (authHeaders, cookies, queryTokens, bodySecrets) and up to 50 findings with a truncated value snippet.',
     {
-      archive: z.string().describe('Archive ID or filesystem path'),
+      archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
     },
     async ({ archive }) => {
       try {

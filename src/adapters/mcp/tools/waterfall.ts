@@ -10,10 +10,10 @@ import { debug } from '../lib/logger.js'
 export function registerWaterfallTool(server: McpServer): void {
   server.tool(
     'analyze_waterfall',
-    'Analyzes the request waterfall timeline to identify critical path bottlenecks: long TTFB stalls, slow DNS/TLS, uncompressed assets, render-blocking resources, and sequential dependency chains.',
+    'Returns a 0-100 performance health score with grade, four pillar scores (serverSpeed, latencyProfile, transferEfficiency, reliability), and a list of up to 30 issues (long TTFB, slow DNS, slow TLS, uncompressed text responses) with severity and URL. It does not compute a critical path, render-blocking resources, or dependency chains.',
     {
-      archive: z.string().describe('Archive ID or filesystem path'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
+      archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
     },
     async ({ archive, excludeNoise }) => {
       try {

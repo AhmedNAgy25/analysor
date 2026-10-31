@@ -25,12 +25,14 @@ flowchart LR
 | `components/RequestsView.tsx` | Virtualized requests table container | `RequestsView` |
 | `components/RequestsRow.tsx` | Table row component with lazy drawer expansion | `RequestsRow` |
 | `components/RequestCard.tsx` | Mobile-responsive card view for entries | `RequestCard` |
-| `components/FilterBar.tsx` | Unified search, category pills, and numeric filter bar | `FilterBar` |
+| `components/RequestsHeader.tsx` / `RequestsToolbar.tsx` | Column header row and toolbar above the table | `RequestsHeader`, `RequestsToolbar` |
+| `components/FilterBar.tsx` | Unified search, category pills, and numeric filter bar; its "Export Filtered HAR (N)" button exports exactly the filtered rows (N = row count) via `exportFilteredHar()` | `FilterBar` |
+| `components/filter/*` | Filter bar sections | `PresetPills`, `SelectFilters`, `NumericFilters`, `ToggleFilters` |
 | `components/ColumnConfig.tsx` | Column visibility and width reset dropdown | `ColumnConfig` |
 
 ### Store Shape
 Owns `filterSlice` composed into the unified store:
-- **State**: `filter: FilterState`, `sort: SortState`, `roiMode: boolean`, `expanded: Set<number>`, `cursor: number | null`
+- **State**: `filter: FilterState`, `sort: SortState`, `roiMode: boolean`, `filterDevNoise: boolean`, `expanded: Set<number>`, `cursor: number | null`
 - **Actions**: `setFilter()`, `setSort()`, `setRoiMode()`, `toggleExpand()`, `openEntry()`, `collapseAll()`
 
 ## How to Use

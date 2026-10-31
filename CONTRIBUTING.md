@@ -19,13 +19,15 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 
 - **Single Responsibility Principle (SRP)**: Ensure files and components do exactly one thing.
 - **Zero-Hex CSS Constraint**: All CSS styling must use the HSL variables defined in `src/index.css`. Raw hex codes or ad-hoc colors are prohibited.
-- **State Management**: We use Zustand with a sliced architecture (`src/store/slices/`). Do not create monolithic store files.
+- **Feature Layout**: Code lives in feature slices under `src/features/<name>/` (`components/`, `lib/`, `state/`), with cross-cutting code in `src/shared/` and the CLI/MCP surfaces in `src/adapters/`. See `docs/adr/`.
+- **State Management**: We use one Zustand store composed in `src/store/index.ts` from feature-owned slices (`src/features/ingest/state/fileSlice.ts`, `src/features/requests/state/filterSlice.ts`, `src/features/shell/state/uiSlice.ts`). Do not create monolithic store files.
 - **Linting & Formatting**: Ensure your code passes `npm run lint`. We use oxlint for fast, strict linting.
-- **Testing**: Run `npm run verify:all` before submitting a PR. This includes E2E Playwright tests and theme token validation.
+- **Type Checking**: `npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit` (browser and Node targets).
+- **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176).
 
 ## Pull Requests
 
-1. Create a new branch from `main`.
+1. Create a new branch from `master`.
 2. Ensure your changes include appropriate tests.
 3. Make sure the test suite passes (`npm run verify:all`).
 4. Submit a Pull Request with a clear description of the problem and your solution.

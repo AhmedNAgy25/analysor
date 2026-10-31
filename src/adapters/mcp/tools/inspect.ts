@@ -10,10 +10,10 @@ import { debug } from '../lib/logger.js'
 export function registerInspectTool(server: McpServer): void {
   server.tool(
     'inspect_request',
-    'Returns full details for a single network request by its entry index: request/response headers, cookies, query parameters, timing waterfall breakdown (DNS, TLS, TTFB, download), and formatted request/response body content.',
+    'Returns full details for a single network request by its entry index: request/response headers, cookies, query parameters, timing waterfall breakdown (DNS, TLS, TTFB, download), and request/response body text. Each body is truncated to its first 10,000 characters (a truncated flag is set); request headers are returned unredacted.',
     {
-      archive: z.string().describe('Archive ID or filesystem path'),
-      entryIndex: z.number().int().min(0).describe('Entry index number from query_requests results'),
+      archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
+      entryIndex: z.number().int().min(0).describe('Entry index (integer >= 0) from the `index` field of query_requests or the `entryIndex` field of get_roi_analysis results'),
     },
     async ({ archive, entryIndex }) => {
       try {

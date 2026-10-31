@@ -16,16 +16,17 @@
 
 ## ✨ Features
 
-- **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Cursor**, **Claude Code**, **Claude Desktop**) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
-- **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `view`, and `mcp` with `--json` support for CI/CD and scripting.
+- **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Claude Code**, **Claude Desktop**, or any stdio MCP client) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
+- **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `tag`/`untag`, `delete`, `prune`, `convert`, `view`, and `mcp`, with `--json` support for CI/CD and scripting. Run `npx tsx bin/analysor.ts help` for the full list.
 - **🌐 Chrome Extension (Manifest V3):** Capture complete network traffic with cookies and auth headers on localhost or production with 1-click Toolbar recording or DevTools Panel. ([Extension Guide](./docs/chrome-extension.md))
 - **⚡ ROI Optimization Hunter:** Automatically detects duration outliers (e.g. 22-second backend TTFB stalls, uncompressed text payloads, and duplicate requests) and calculates actionable ROI scores.
-- **🛡️ 100% Offline-First:** Drag & drop one or more `.har` files (or use the Upload button) — everything stays directly in your browser. No data ever hits a server.
+- **🛡️ 100% Offline-First:** Drag & drop one or more `.har`, `.json` (including the extension's Analysor JSON export), `.har.gz`, or `.zip` files (or use the Upload button) — everything stays directly in your browser. No data ever hits a server.
 - **📊 Summary View:** Request/byte/latency metrics, status/method/domain/resource-type breakouts, and fastest/slowest/largest/failed request analysis.
-- **🔍 Advanced Requests View:** Fully virtualized table with search (URL, headers, query, body), rich status/method/type/domain filtering, sorting, and CSV/JSON export.
+- **🔍 Advanced Requests View:** Fully virtualized table with search (URL, headers, query, body), rich status/method/type/domain/protocol filtering, sorting, CSV/JSON export, and **Export Filtered HAR** of exactly the filtered rows.
 - **🔬 Deep Entry Inspector:** Per-request timings bar, headers, cookies, query string, POST data, response body (JSON tree, raw, or image), curl export, cache & initiator info.
 - **🌊 Waterfall View:** Sequential phase timing bars with zoom, pan, and fit-to-capture scaling.
-- **⚖️ Side-by-Side Compare:** Load two HAR captures and contrast their headline metrics simultaneously.
+- **⚖️ Side-by-Side Compare:** Load two HAR captures and contrast their headline metrics and added/removed/changed requests. Requests are matched by method + URL with cache-buster parameters (`_rsc`, `_`, `cb`, `timestamp`, ...) ignored.
+- **🛡️ Secret Scan & Redaction:** Flags credentials in headers, cookies, query strings, request bodies, and response bodies, and downloads a sanitized copy with them masked.
 - **🌗 Beautiful Theming:** Gorgeous Light & Dark modes, strictly built using HSL color tokens (Zero-Hex constraint) for seamless aesthetics.
 - **⌨️ Keyboard Navigation:** Vim-style (`j`/`k`) and arrow key navigation, global shortcuts (`?`), and a robust Command Palette (`Cmd/Ctrl + K`).
 
@@ -65,30 +66,39 @@ To get a local copy up and running, follow these simple steps.
 | `npm run preview`   | Preview the production build                   |
 | `npm run lint`      | Lint with oxlint                               |
 | `npm run check:theme` | Check for zero raw hex values outside `index.css` |
-| `npm run verify`    | Run the Playwright E2E smoke tests |
+| `npm run verify`    | Run the Playwright E2E smoke tests (needs a running server; reads `PORT`, default 5176) |
+| `npm run test:all`  | Run the theme, UX, mobile, and accessibility Playwright smoke tests |
 | `npm run analysor`  | Run the Analysor CLI tool                      |
 | `npm run mcp`       | Start the Model Context Protocol (MCP) server  |
 | `npm run test:unit` | Run Vitest unit tests                          |
 | `npm run test:cli`  | Run CLI smoke tests                            |
 | `npm run test:mcp`  | Run MCP server integration smoke tests         |
-| `npm run verify:all`| Run theme check, lint, build, unit tests, CLI smoke, and MCP smoke tests |
+| `npm run verify:all`| Run theme check, lint, build, Playwright smoke tests, unit tests, CLI smoke, and MCP smoke tests |
 
 ## 🏗️ Project Architecture
 
 Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS 4**, and **Zustand**.
-HAR parsing runs asynchronously in a **Web Worker** (`src/lib/parseWorker.ts`) so large 100MB+ captures never block or freeze the main UI thread.
+HAR parsing runs asynchronously in a **Web Worker** (`src/features/ingest/lib/parseWorker.ts`) so large 100MB+ captures never block or freeze the main UI thread.
 
 ```text
 src/
-  components/
-    shell/        App-level layout containers (Header, Tabs, StatusBar, DropZone)
-    shared/       Reusable UI kit — props-driven, store-decoupled
-    pages/        Page feature view containers (summary/, requests/, detail/, waterfall/, diff/)
-  lib/            Pure logic: har normalization, stats/filtering, export, Web Worker parsing
-  store/          Zustand state management
-    slices/       Modular state slices (fileSlice, uiSlice, filterSlice)
+  features/       Vertical feature slices, each with components/, lib/ (pure logic), state/, index.ts
+    ingest/       File loading, HAR parsing/normalization, Web Worker, decompression, export, fileSlice
+    summary/      Stats and summary view
+    requests/     Requests table, filters, filterSlice
+    detail/       Entry inspector
+    waterfall/    Waterfall timeline
+    compare/      Capture diff
+    security/     Secret scanner and redactor
+    shell/        App layout (Header, Tabs, DropZone), tab routing, uiSlice
+  shared/         Cross-cutting lib/, types/, and ui/ primitives (no business logic)
+  store/          Zustand store composed from feature-owned slices
+  adapters/       Headless surfaces: cli/ (analysor command) and mcp/ (MCP server)
   index.css       Strict CSS variable foundation (Zero-Hex)
-tests/            Playwright smoke tests, token enforcer, and accessibility audits
+bin/              CLI (analysor.ts) and MCP (mcp.ts) entry points
+extension/        Chrome Extension (Manifest V3)
+tests/            Playwright smoke tests, unit/ (Vitest), CLI/MCP smoke tests, token enforcer
+docs/adr/         Architecture decision records
 ```
 
 ## 🤝 Contributing

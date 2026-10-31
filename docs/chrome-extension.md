@@ -30,11 +30,14 @@ The extension provides two complementary interfaces:
 3. Click **▶ Start Recording**.
    - A pulsing red **REC** badge with request counter appears on the extension icon.
 4. Perform your user journey (click buttons, fill forms, navigate pages).
-5. Click **■ Stop & Save HAR**.
-6. The extension automatically assembles a valid HAR 1.2 archive and downloads it to your `Downloads` folder as:
+4. Choose an **Export Format** in the popup: **HAR** (default), **JSON**, or **Both**.
+5. Click **■ Stop & Save**.
+6. The extension assembles the capture and downloads it to your `Downloads` folder as:
    ```
-   analysor-capture-YYYY-MM-DD-HH-MM-SS.har
+   analysor-capture-YYYY-MM-DD-HH-MM-SS.har          (HAR 1.2)
+   analysor-capture-YYYY-MM-DD-HH-MM-SS.analysor.json (Analysor JSON)
    ```
+   depending on the selected format. **Cancel** discards the recording.
 
 ### 2. DevTools Panel (F12)
 *Best when you already have Chrome Developer Tools open.*
@@ -42,13 +45,15 @@ The extension provides two complementary interfaces:
 1. Press `F12` or right-click anywhere on the page and select **Inspect**.
 2. Click on the **Analysor** tab in the top DevTools tab bar.
 3. Click **Record** to begin capturing requests in real time.
-4. When finished, click **Export HAR** to download the archive.
+4. When finished, click **Export ▾** and choose **Export as HAR (.har)**, **Export as JSON (.analysor.json)**, or **Export Both**. Files are named `analysor-devtools-<timestamp>.har` / `.analysor.json`.
 
 ---
 
 ## Importing into Analysor
 
-Once your `.har` file is downloaded, import it into your workspace using the Analysor CLI:
+Both export formats can be analyzed directly. The web UI opens a `.har` or the extension's `.analysor.json` export by drag-and-drop or the Upload button (it also accepts `.har.gz` and `.zip`). The CLI and MCP server accept `.har`, extension `.json`, `.har.gz`, and a single-capture `.zip`; extension JSON is converted to HAR on import. To convert explicitly, run `analysor convert <file>.analysor.json [out.har]`.
+
+Import a downloaded file into your workspace using the Analysor CLI:
 
 ```bash
 # Import into project storage (.analysor/archives/)

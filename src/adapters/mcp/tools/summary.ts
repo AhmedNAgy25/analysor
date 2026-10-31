@@ -11,10 +11,10 @@ import { debug } from '../lib/logger.js'
 export function registerSummaryTool(server: McpServer): void {
   server.tool(
     'get_archive_summary',
-    'Returns high-level performance metrics for a HAR archive: total requests, data transferred, timing percentiles (p50/p90/p99), status code distribution, domain breakdown, slowest/largest/failed requests.',
+    'Returns high-level performance metrics for a HAR archive: total requests, data transferred, timing stats (total, average, median, p90, p95, p99, max), status code distribution, domain breakdown, top 5 slowest/largest requests, and up to 10 failed requests. Start here to get an overview, then drill down with query_requests.',
     {
-      archive: z.string().describe('Archive ID from list_archives or absolute filesystem path to a .har file'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
+      archive: z.string().describe('Archive ID from list_archives or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
     },
     async ({ archive, excludeNoise }) => {
       try {

@@ -7,9 +7,9 @@ import { debug } from '../lib/logger.js'
 export function registerStorageTools(server: McpServer): void {
   server.tool(
     'import_archive',
-    'Imports a HAR file from the filesystem into the .analysor/archives/ local storage for indexing and future analysis.',
+    'Imports a capture from the filesystem into .analysor/archives/ (under the server working directory) for indexing and future analysis. Accepts .har, .json (Analysor extension export, converted to HAR), .har.gz, and a .zip containing exactly one .har. Returns the new archive id.',
     {
-      filePath: z.string().describe('Absolute path to the .har file to import'),
+      filePath: z.string().describe('Absolute path to the .har, .json, .har.gz, or single-capture .zip file to import'),
       tags: z.array(z.string()).optional().describe('Optional tags to categorize the archive'),
     },
     async ({ filePath, tags }) => {
@@ -30,12 +30,12 @@ export function registerStorageTools(server: McpServer): void {
 
   server.tool(
     'manage_storage',
-    'Manages the local .analysor/archives/ storage: delete specific archives, add/update tags, or prune old captures.',
+    'Manages the local .analysor/archives/ storage: delete an archive by id (ARCHIVE_NOT_FOUND if unknown), add tags to an archive, or prune old captures keeping the most recent keepCount (default 10).',
     {
       action: z.enum(['delete', 'tag', 'prune']).describe('Action to perform'),
       archiveId: z.string().optional().describe("Archive ID (required for 'delete' and 'tag' actions)"),
-      tags: z.array(z.string()).optional().describe("Tags to set (for 'tag' action)"),
-      keepCount: z.number().int().min(0).optional().describe("Number of most recent archives to keep (for 'prune' action)"),
+      tags: z.array(z.string()).optional().describe("Tags to add (for 'tag' action)"),
+      keepCount: z.number().int().min(0).optional().describe("Number of most recent archives to keep (integer >= 0, default 10; for 'prune' action)"),
     },
     async ({ action, archiveId, tags, keepCount }) => {
       try {

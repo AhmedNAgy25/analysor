@@ -20,10 +20,10 @@ flowchart LR
 ### Key Files & Functions
 | File | Purpose | Key Exports |
 |:---|:---|:---|
-| `lib/stats.ts` | Statistical aggregation, percentiles, and group distributions | `computeStats()`, `Stats`, `Bucket` |
+| `lib/stats.ts` | Statistical aggregation, percentiles, and group distributions. `okCount` counts 2xx responses without a network error, so a 2xx that ended in e.g. `net::ERR_ABORTED` counts as failed only, so the OK and failed counts never overlap. Also re-exports `filterEntries`, `DEFAULT_FILTER`, `FilterState` from shared | `computeStats()`, `Stats`, `Bucket` |
 | `lib/roi.ts` | Bottleneck scoring engine ranking highest-leverage fixes | `computeRoi()`, `RoiTarget`, `RoiCategory` |
 | `lib/insights.ts` | Performance heuristics (slow DNS, TTFB, uncompressed, etc.) | `analyzeHarPerformance()`, `PerformanceInsightResult` |
-| `lib/report.ts` | Self-contained executive HTML report generator | `generateExecutiveReportHtml()`, `downloadExecutiveReport()` |
+| `lib/report.ts` | Self-contained executive HTML report generator | `generateExecutiveReportHtml()`, `downloadExecutiveReport()`, `sanitizeReportFilename()` |
 | `components/SummaryView.tsx` | Main summary dashboard view with noise filtering | `SummaryView` |
 | `components/NoiseNoticeBanner.tsx` | Notice banner with 1-click toggle between filtered and raw mode | `NoiseNoticeBanner` |
 | `components/MetricCards.tsx` | Overview stat cards (Requests, Bytes, Latency, Failed) | `MetricCards` |

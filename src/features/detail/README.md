@@ -22,10 +22,11 @@ flowchart LR
 | `components/EntryDetail.tsx` | Main inspector drawer and tab container | `EntryDetail` |
 | `components/BodyViewer.tsx` | Payload previewer for JSON, HTML, images, and text | `BodyViewer` |
 | `components/JsonTree.tsx` | Interactive folding JSON tree viewer | `JsonTree` |
-| `components/tabs/*` | Individual inspector tabs | `OverviewTab`, `RequestTab`, `ResponseTab`, `CacheTab`, `WebSocketTab` |
+| `components/tabs/*` | Individual inspector tabs (not re-exported from the barrel) | `OverviewTab`, `RequestTab`, `ResponseTab`, `CacheTab`, `WebSocketTab`, plus `WebSocketFrameTable`, `WebSocketFrameViewer`, and `Shared.tsx` (`SectionTitle`) |
 | `lib/snippets.ts` | Code snippet generators for cURL, fetch, and Python | `buildCurl()`, `buildFetchSnippet()`, `buildPythonSnippet()` |
-| `lib/curl.ts` | Dedicated cURL builder | `buildCurl()` |
+| `lib/curl.ts` | Standalone cURL builder (not re-exported from the barrel; `buildCurl` is exported via `snippets.ts`) | `buildCurl()` |
 | `lib/prettyHtml.ts` | Formatter for raw HTML responses | `prettyHtml()` |
+| `lib/websocket.ts` | WebSocket frame helpers | `getOpcodeLabel()`, `formatFrameTime()` |
 
 ## How to Use
 

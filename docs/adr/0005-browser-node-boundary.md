@@ -19,3 +19,8 @@ Maintain explicit boundary separation via `tsconfig.cli.json`:
 ## Consequences
 - Prevents accidental usage of browser globals in CLI/MCP tools.
 - Strict type-checking via dual compilation targets (`tsconfig.app.json` and `tsconfig.cli.json`).
+
+## Update (2026-10-31)
+The decision is unchanged; two implementation notes for readers:
+- `src/features/shell/lib/tabHash.ts` (URL hash to tab mapping, reads `location`) is browser-only and is listed in the `tsconfig.cli.json` exclusion list.
+- `src/features/ingest/lib/decompress-core.ts` is a Node-safe module (no DOM APIs) shared by the browser upload path (`decompress.ts` wraps it for `File`) and the CLI/MCP, which use its `harTextFromBytes`.

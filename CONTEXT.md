@@ -8,7 +8,7 @@ Analysor is a privacy-first, offline HTTP Archive (`.har`) intelligence platform
 
 | Term | Definition |
 |:---|:---|
-| **Archive** | A persisted `.har` capture stored locally (IndexedDB in browser, filesystem in CLI). Disambiguated from an ephemeral upload ("file") vs persisted record ("archive"). |
+| **Archive** | A persisted `.har` capture stored locally (IndexedDB in browser; `.analysor/archives/` under the current working directory for CLI & MCP). Disambiguated from an ephemeral upload ("file") vs persisted record ("archive"). |
 | **Entry** | A single HTTP request/response transaction (`NormalizedEntry`) within an archive, with parsed timing waterfalls, headers, cookies, and payloads. |
 | **Finding** | A security audit detection (`SecurityFinding`) identifying a credential, secret, API key, or JWT leaked in an entry. |
 | **Capture** | The recording of live browser network activity via the Chrome Extension or DevTools. |
@@ -18,5 +18,5 @@ Analysor is a privacy-first, offline HTTP Archive (`.har`) intelligence platform
 | **Adapter** | A headless surface (`src/adapters/cli`, `src/adapters/mcp`) that exposes feature domain logic over a specific transport (CLI command line, stdio JSON-RPC 2.0). |
 | **Shared Kernel** | Foundational cross-cutting utilities, types, and presentation primitives in `src/shared/` that contain no business logic. |
 | **Zero-Hex Rule** | Strict UI standard prohibiting raw hex colors outside `src/index.css`, enforcing semantic Tailwind design tokens. |
-| **Dev Noise** | Non-production artifacts (WebSockets, Vite/Next.js/Webpack HMR, source maps, browser extension traffic) filtered out of benchmarks to preserve production fidelity. |
+| **Dev Noise** | Non-production artifacts (WebSockets, Vite/Next.js/Webpack HMR, source maps, browser extension traffic, loopback requests on a port other than the Primary Origin's) filtered out of benchmarks by default to preserve production fidelity (ADR 0007). |
 | **Primary Origin** | The host and port of the initial capture navigation, used to separate genuine local app requests from unrelated background loopback daemons. |

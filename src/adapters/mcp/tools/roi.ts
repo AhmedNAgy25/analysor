@@ -10,11 +10,11 @@ import { debug } from '../lib/logger.js'
 export function registerRoiTool(server: McpServer): void {
   server.tool(
     'get_roi_analysis',
-    'Identifies the highest-ROI performance optimization targets in a HAR archive. Ranks requests by impact score (0-100) based on duration outliers, TTFB stalls, payload bloat, and compression gaps. Use this to find the single fix that delivers 80-90% of performance gains.',
+    'Identifies the highest-ROI performance optimization targets in a HAR archive. Ranks requests by impact score (0-100) based on duration outliers, TTFB stalls, payload bloat, and compression gaps. Returns topRoiTargets (each with entryIndex for inspect_request, category, potential savings and a recommendation), quickWins, and cumulative savings. Use this to find the few fixes with the biggest gain.',
     {
-      archive: z.string().describe('Archive ID or filesystem path to .har file'),
+      archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
       topN: z.number().int().min(1).max(50).default(10).describe('Number of top ROI targets to return (1-50)'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true)'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
       weights: z
         .object({
           duration: z.number().min(0).max(1).optional().describe('Weight for duration outlier (default 0.4)'),

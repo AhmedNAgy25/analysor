@@ -18,7 +18,7 @@ flowchart LR
 ### Key Files & Functions
 | File | Purpose | Key Exports |
 |:---|:---|:---|
-| `lib/waterfall.ts` | Scaling, ticks, and timeline range calculations | `timelineSpan()`, `computeTicks()`, `fitScale()`, `timelineWidth()` |
+| `lib/waterfall.ts` | Scaling, ticks, and timeline range calculations | `timelineSpan()`, `computeTicks()`, `fitScale()`, `niceStep()`, `timelineWidth()` |
 | `lib/timings.ts` | Timing segments metadata & colors | `TIMING_SEGMENTS`, `TimingKey` |
 | `components/WaterfallView.tsx` | Virtualized waterfall timeline view | `WaterfallView` |
 
