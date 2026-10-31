@@ -13,6 +13,7 @@ import { memo } from 'react'
 
 export const FilterBar = memo(function FilterBar({
   entries,
+  filteredEntries,
   filter,
   onChange,
   resultCount,
@@ -21,7 +22,10 @@ export const FilterBar = memo(function FilterBar({
   onToggleDevNoise,
   noiseCount,
 }: {
+  /** All entries, used to build the filter option lists. */
   entries: NormalizedEntry[]
+  /** Entries matching the current filter; this is what "Export Filtered HAR" writes. */
+  filteredEntries: NormalizedEntry[]
   filter: FilterState
   onChange: (f: FilterState) => void
   resultCount: number
@@ -90,11 +94,11 @@ export const FilterBar = memo(function FilterBar({
               {activeHar && (
                 <button
                   type="button"
-                  onClick={() => exportFilteredHar(entries, activeHar.name, activeHar.har.pages)}
+                  onClick={() => exportFilteredHar(filteredEntries, activeHar.name, activeHar.har.pages)}
                   className="btn-sm hover:border-accent/60 hover:text-accent text-text font-semibold flex items-center gap-1 cursor-pointer"
                   title="Download filtered HAR capture"
                 >
-                  <Zap className="h-3 w-3 text-accent" /> Export Filtered HAR ({entries.length})
+                  <Zap className="h-3 w-3 text-accent" /> Export Filtered HAR ({filteredEntries.length})
                 </button>
               )}
               <button

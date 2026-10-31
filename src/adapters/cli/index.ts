@@ -49,7 +49,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     case 'tag':
     case 'untag': {
       const { run } = await import('./commands/tag')
-      await run(args)
+      await run(args, cmd === 'untag' ? 'remove' : 'add')
       break
     }
     case 'prune': {

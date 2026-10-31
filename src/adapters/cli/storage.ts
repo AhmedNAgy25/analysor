@@ -273,6 +273,19 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
   return importRawArchive(rawText, fileName, tags)
 }
 
+/**
+ * Returns the stored archive for a HAR file on disk, importing it on first use.
+ * A previous import with the same file name and byte size is reused, so running
+ * `analysor view file.har` repeatedly does not pile up duplicate archives.
+ */
+export function ensureImported(filePath: string, tags: string[] = []): ArchiveMetadata {
+  const resolved = path.resolve(process.cwd(), filePath)
+  const fileName = path.basename(resolved)
+  const size = fs.statSync(resolved).size
+  const existing = readIndex().archives.find((a) => a.fileName === fileName && a.fileSizeBytes === size)
+  return existing ?? importArchive(resolved, tags)
+}
+
 export function listArchives(filter?: { tag?: string }): ArchiveMetadata[] {
   const index = readIndex()
   if (filter?.tag) {

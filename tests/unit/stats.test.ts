@@ -31,6 +31,15 @@ describe('computeStats', () => {
     expect(s.totalBytes).toBe(0)
   })
 
+  it('counts a 2xx that ended in a network error as failed, not OK', () => {
+    const aborted = entry(200, { response: { ...(entry(200).response as object), _error: 'net::ERR_ABORTED' } })
+    const s = statsFor(entry(200), aborted, entry(304), entry(500))
+    expect(s.okCount).toBe(1)
+    expect(s.errCount).toBe(2)
+    // 2xx OK + failed + the 3xx response add up to the total, with no overlap.
+    expect(s.okCount + s.errCount + 1).toBe(s.total)
+  })
+
   it('computes time metrics', () => {
     const s = statsFor(entry(200, { time: 30 }), entry(200, { time: 10 }), entry(200, { time: 20 }))
     expect(s.totalTime).toBe(60)

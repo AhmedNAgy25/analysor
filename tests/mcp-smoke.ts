@@ -104,7 +104,7 @@ async function runMcpSmoke() {
     const summaryData = summaryCall.result as { content: { text: string }[] }
     const summaryParsed = JSON.parse(summaryData.content[0].text)
     assert.strictEqual(summaryParsed.totalRequests, 124, 'Total requests should be 124')
-    assert.strictEqual(summaryParsed.okCount, 108, 'OK count should be 108')
+    assert.strictEqual(summaryParsed.okCount, 78, 'OK count should be 78 (aborted 2xx count as failed)')
     console.log('✓ get_archive_summary tool call passed')
 
     // 4. tools/call: get_roi_analysis (ROI Mode)

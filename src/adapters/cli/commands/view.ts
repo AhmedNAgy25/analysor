@@ -1,5 +1,5 @@
 import { parseArgs, getFlagNum, hasFlag } from '../args'
-import { resolveArchive, getArchivesDir } from '../storage'
+import { resolveArchive, getArchivesDir, ensureImported } from '../storage'
 import { startServer } from '../server'
 import { exec, execSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -25,11 +25,7 @@ export async function run(args: string[]): Promise<void> {
 
   const archivesDir = getArchivesDir()
 
-  let archiveId: string | undefined
-  if (target) {
-    const resolved = resolveArchive(target)
-    archiveId = resolved.id
-  }
+  const archiveId = target ? resolveViewTarget(target) : undefined
 
   let server: Awaited<ReturnType<typeof startServer>>
   try {
@@ -77,4 +73,16 @@ export async function run(args: string[]): Promise<void> {
       process.exit(0)
     })
   })
+}
+
+/**
+ * The UI loads archives from `/api/archives/<id>`, which only serves stored
+ * archives. A file path is therefore imported (once) and its stored id used.
+ */
+function resolveViewTarget(target: string): string {
+  const filePath = path.resolve(process.cwd(), target)
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    return ensureImported(filePath).id
+  }
+  return resolveArchive(target).id
 }

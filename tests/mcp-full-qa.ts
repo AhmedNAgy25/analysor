@@ -114,7 +114,7 @@ async function runFullMcpQa() {
     const summaryData = summaryCall.result as { content: { text: string }[] }
     const summary = JSON.parse(summaryData.content[0].text)
     assert.strictEqual(summary.totalRequests, 124)
-    assert.strictEqual(summary.okCount, 108)
+    assert.strictEqual(summary.okCount, 78)
     assert(summary.timing.total)
     assert(summary.timing.p95)
     console.log('  ✓ get_archive_summary returned valid metrics for base HAR')

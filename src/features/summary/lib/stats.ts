@@ -65,7 +65,9 @@ export function computeStats(source: NormalizedHar | NormalizedEntry[]): Stats {
     if (e.time > maxTime) maxTime = e.time
     if (e.status >= 400 || e.error) failed.push(e)
   }
-  const okCount = entries.filter((e) => e.status >= 200 && e.status < 300).length
+  // A 2xx response that ended in a network error (e.g. net::ERR_ABORTED) is
+  // counted as failed, not OK, so okCount and errCount never overlap.
+  const okCount = entries.filter((e) => e.status >= 200 && e.status < 300 && !e.error).length
   const sortedTimes = entries.map((e) => e.time).sort((a, b) => a - b)
   const medianTime = sortedTimes.length
     ? (sortedTimes[Math.floor((sortedTimes.length - 1) / 2)] +

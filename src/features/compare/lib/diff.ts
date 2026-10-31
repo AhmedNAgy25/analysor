@@ -6,6 +6,14 @@ export interface DiffEntry {
   b?: NormalizedEntry
 }
 
+/**
+ * Stable React key for a diff row. `key` (method + URL) repeats whenever a
+ * request repeats, but each entry appears in at most one row per side.
+ */
+export function diffRowKey(d: DiffEntry): string {
+  return `${d.a?.index ?? '-'}:${d.b?.index ?? '-'}`
+}
+
 export interface DiffResult {
   added: DiffEntry[]
   removed: DiffEntry[]

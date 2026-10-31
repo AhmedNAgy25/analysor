@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { diffHars } from '../../src/features/compare/lib/diff'
+import { readFileSync } from 'node:fs'
+import { diffHars, diffRowKey } from '../../src/features/compare/lib/diff'
+import { parseHar } from '../../src/features/ingest/lib/har'
 import { makeEntry } from './helpers'
 
 describe('diffHars', () => {
@@ -26,5 +28,21 @@ describe('diffHars', () => {
     expect(added).toEqual([])
     expect(removed).toEqual([])
     expect(changed).toEqual([])
+  })
+})
+
+describe('diffRowKey', () => {
+  const load = (name: string) =>
+    parseHar(readFileSync(`sample-hars/${name}`, 'utf8'), name, 1).entries
+
+  it('gives every row a unique key even when requests repeat', () => {
+    const d = diffHars(load('nezuko-system.vercel.app-base.har'), load('nezuko-system.vercel.app-baseEmp.har'))
+    for (const section of [d.added, d.removed, d.changed]) {
+      const keys = section.map(diffRowKey)
+      expect(new Set(keys).size).toBe(keys.length)
+    }
+    // The method+URL key alone does collide in this capture, which is the bug being guarded.
+    const urlKeys = d.removed.map((r) => r.key)
+    expect(new Set(urlKeys).size).toBeLessThan(urlKeys.length)
   })
 })

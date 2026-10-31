@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from '../../../store'
-import { showToast } from '../../../shared/lib/toast'
 
+/**
+ * Opens the archive named by `?archive=` (or `?file=`) once storage is ready.
+ * It reuses `loadArchiveFromBackend`, which reads the stored copy without
+ * POSTing it back, so following a link never creates a duplicate archive.
+ */
 export function useAutoLoadArchive(): void {
-  const loadFiles = useStore((s) => s.loadFiles)
+  const loadArchiveFromBackend = useStore((s) => s.loadArchiveFromBackend)
   const storageHydrated = useStore((s) => s.storageHydrated)
   const files = useStore((s) => s.files)
   const setActive = useStore((s) => s.setActive)
@@ -13,14 +17,10 @@ export function useAutoLoadArchive(): void {
     if (!storageHydrated || handledRef.current) return
 
     const params = new URLSearchParams(window.location.search)
-    const archiveParam = params.get('archive')
-    const fileParam = params.get('file')
-    const target = archiveParam || fileParam
-
+    const target = params.get('archive') || params.get('file')
     if (!target) return
     handledRef.current = true
 
-    // Check if archive is already in store
     const existing = files.find(
       (f) => f.id === target || f.name === target || f.name.replace(/\.har$/i, '') === target,
     )
@@ -29,23 +29,7 @@ export function useAutoLoadArchive(): void {
       return
     }
 
-    // Fetch archive from API endpoint
-    const url = `/api/archives/${encodeURIComponent(target)}`
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`Archive not found (${res.status})`)
-        }
-        return res.blob()
-      })
-      .then((blob) => {
-        const fileName = target.endsWith('.har') ? target : `${target}.har`
-        const file = new File([blob], fileName, { type: 'application/json' })
-        return loadFiles([file])
-      })
-      .catch((err) => {
-        console.error('Analysor auto-load archive error:', err)
-        showToast(`Failed to load archive "${target}": ${err instanceof Error ? err.message : 'Unknown error'}`, 'error')
-      })
-  }, [storageHydrated, files, setActive, loadFiles])
+    // Errors are reported by loadArchiveFromBackend through the store and a toast.
+    void loadArchiveFromBackend(target)
+  }, [storageHydrated, files, setActive, loadArchiveFromBackend])
 }

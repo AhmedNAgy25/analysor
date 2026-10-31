@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { diffHars } from '../lib/diff'
+import { diffHars, diffRowKey } from '../lib/diff'
 import { loadFiles, selectEntryInFile, setActive, setCompare, useStore } from '../../../store'
 import { Empty, Icon } from '../../../shared/ui/ui'
 import { UploadButton } from '../../ingest/components/UploadButton'
@@ -161,7 +161,7 @@ export function DiffView() {
                   Changed ({filteredChanged.length.toLocaleString()})
                 </div>
                 {filteredChanged.slice(0, SECTION_MAX).map((d) => (
-                  <DiffRow key={d.key} d={d} fileId={compare.id} openFileId={selectEntryInFile} kind="changed" />
+                  <DiffRow key={diffRowKey(d)} d={d} fileId={compare.id} openFileId={selectEntryInFile} kind="changed" />
                 ))}
               </div>
             )}
@@ -172,7 +172,7 @@ export function DiffView() {
                   Added (+{filteredAdded.length.toLocaleString()})
                 </div>
                 {filteredAdded.slice(0, SECTION_MAX).map((d) => (
-                  <DiffRow key={d.key} d={d} fileId={compare.id} openFileId={selectEntryInFile} kind="added" />
+                  <DiffRow key={diffRowKey(d)} d={d} fileId={compare.id} openFileId={selectEntryInFile} kind="added" />
                 ))}
               </div>
             )}
@@ -183,7 +183,7 @@ export function DiffView() {
                   Removed (−{filteredRemoved.length.toLocaleString()})
                 </div>
                 {filteredRemoved.slice(0, SECTION_MAX).map((d) => (
-                  <DiffRow key={d.key} d={d} fileId={active.id} openFileId={selectEntryInFile} kind="removed" />
+                  <DiffRow key={diffRowKey(d)} d={d} fileId={active.id} openFileId={selectEntryInFile} kind="removed" />
                 ))}
               </div>
             )}

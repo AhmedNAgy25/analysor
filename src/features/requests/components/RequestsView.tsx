@@ -151,6 +151,7 @@ export function RequestsView() {
     <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" className="flex h-full min-h-0 flex-col">
       <FilterBar
         entries={baseEntries}
+        filteredEntries={sorted}
         filter={filter}
         onChange={setFilter}
         resultCount={filtered.length}

@@ -43,7 +43,8 @@ console.log('Testing: analysor summary...')
 const summaryOut = runCli(`summary ${importMeta.id} --json`)
 const stats = JSON.parse(summaryOut)
 assert.strictEqual(stats.total, 124, 'Stats total should be 124')
-assert.strictEqual(stats.okCount, 108, 'OK count should be 108')
+// 78 clean 2xx + 30 aborted 2xx (counted as failed) + 16 3xx = 124
+assert.strictEqual(stats.okCount, 78, 'OK count should be 78')
 console.log('✓ Summary command passed')
 
 // 5. ROI command (ROI Mode)
