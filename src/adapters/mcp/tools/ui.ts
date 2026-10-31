@@ -3,6 +3,20 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { createServer } from 'node:net'
 import { classifyAndFormat, ErrorCodes, formatError } from '../lib/errors.js'
 import { debug } from '../lib/logger.js'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { ensureImported } from '../../cli/storage.js'
+
+/** Repository root: src/adapters/mcp/tools → four levels up. */
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
+const CLI_ENTRY = path.join(PACKAGE_ROOT, 'bin', 'analysor.ts')
+
+/** The UI can only load stored archives, so a file path is imported (once) and its id used. */
+function toArchiveId(archive: string): string {
+  const filePath = path.resolve(process.cwd(), archive)
+  return fs.existsSync(filePath) && fs.statSync(filePath).isFile() ? ensureImported(filePath).id : archive
+}
 
 async function isPortFree(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -39,13 +53,14 @@ export function registerUiTool(server: McpServer): void {
           }
         }
 
-        const url = archive ? `http://localhost:${port}?archive=${encodeURIComponent(archive)}` : `http://localhost:${port}`
+        const archiveId = archive ? toArchiveId(archive) : undefined
+        const url = archiveId ? `http://localhost:${port}?archive=${encodeURIComponent(archiveId)}` : `http://localhost:${port}`
 
         if (process.env.NODE_ENV !== 'test' && process.env.ANALYSOR_TEST_MODE !== '1') {
           const { spawn } = await import('node:child_process')
-          const args = ['tsx', 'bin/analysor.ts', 'view']
-          if (archive) args.push(archive)
-          args.push('--port', String(port))
+          const args = ['tsx', CLI_ENTRY, 'view']
+          if (archiveId) args.push(archiveId)
+          args.push('--port', String(port), '--open')
 
           const child = spawn('npx', args, {
             cwd: process.cwd(),

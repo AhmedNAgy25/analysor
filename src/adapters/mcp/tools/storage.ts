@@ -45,7 +45,9 @@ export function registerStorageTools(server: McpServer): void {
             if (!archiveId) {
               return { isError: true, content: [{ type: 'text', text: 'ARCHIVE_NOT_FOUND: archiveId is required for delete action' }] }
             }
-            deleteArchive(archiveId)
+            if (!deleteArchive(archiveId)) {
+              return { isError: true, content: [{ type: 'text', text: `ARCHIVE_NOT_FOUND: No archive with id '${archiveId}'` }] }
+            }
             return { content: [{ type: 'text', text: `Deleted archive: ${archiveId}` }] }
 
           case 'tag':

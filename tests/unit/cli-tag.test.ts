@@ -24,6 +24,13 @@ describe('CLI tag / untag and view imports', () => {
     expect(tagsOf(id)).toEqual(['keep', 'added'])
   })
 
+  it('deleteArchive reports whether the archive existed', () => {
+    const { id } = importArchive(SAMPLE)
+    expect(deleteArchive(id)).toBe(true)
+    expect(deleteArchive(id)).toBe(false)
+    expect(deleteArchive('no-such-archive-id')).toBe(false)
+  })
+
   it('ensureImported imports a file once and then reuses the stored archive', () => {
     const before = readIndex().archives.map((a) => a.id)
     const first = ensureImported(SAMPLE)

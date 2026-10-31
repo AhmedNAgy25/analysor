@@ -2,6 +2,7 @@ import { type StateCreator } from 'zustand'
 import type { StoreState, UIState, UIActions, Tab } from '../../../store/types'
 import { savePreferences, loadPreferences } from '../../../shared/lib/preferences'
 import { COLUMNS } from '../../requests/lib/columns'
+import { initialTab } from '../lib/tabHash'
 
 export const createUISlice: StateCreator<StoreState, [], [], UIState & UIActions> = (set, get) => ({
   tab: 'summary',
@@ -12,7 +13,7 @@ export const createUISlice: StateCreator<StoreState, [], [], UIState & UIActions
   initPreferences() {
     const prefs = loadPreferences()
     set({
-      tab: prefs.lastTab as Tab,
+      tab: initialTab(prefs.lastTab as Tab),
       visibleColumns: prefs.visibleColumns,
       columnWidths: prefs.columnWidths,
       tourCompleted: prefs.tourCompleted,

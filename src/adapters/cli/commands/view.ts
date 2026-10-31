@@ -4,7 +4,11 @@ import { startServer } from '../server'
 import { exec, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { bold, dim, cyan, green } from '../formatters'
+
+/** Repository root: src/adapters/cli/commands → four levels up. */
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 
 export async function run(args: string[]): Promise<void> {
   const { positional, flags } = parseArgs(args)
@@ -17,10 +21,12 @@ export async function run(args: string[]): Promise<void> {
   const target = positional[0]
   const port = getFlagNum(flags, 'port') || 5176
 
-  const distDir = path.join(process.cwd(), 'dist')
+  // The web UI ships with the package, so locate it relative to this file rather
+  // than the current folder; archives stay in the current folder's .analysor/.
+  const distDir = path.join(PACKAGE_ROOT, 'dist')
   if (!fs.existsSync(path.join(distDir, 'index.html'))) {
     console.log(`\n  ${dim('Building Analysor web assets for viewing...')}`)
-    execSync('npm run build', { stdio: 'inherit', cwd: process.cwd() })
+    execSync('npm run build', { stdio: 'inherit', cwd: PACKAGE_ROOT })
   }
 
   const archivesDir = getArchivesDir()

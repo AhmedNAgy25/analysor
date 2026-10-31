@@ -312,12 +312,14 @@ export function readArchiveRaw(id: string): string {
   return fs.readFileSync(p, 'utf-8')
 }
 
-export function deleteArchive(id: string): void {
+/** Deletes an archive. Returns false when no file or index entry had that id. */
+export function deleteArchive(id: string): boolean {
   const cleanId = path.basename(id)
   // Canonical confined path (basename + startsWith guard); never path.join
   // raw user input, so traversal segments cannot escape the archives dir.
   const filePath = getArchivePath(cleanId)
-  if (fs.existsSync(filePath)) {
+  const fileExisted = fs.existsSync(filePath)
+  if (fileExisted) {
     try {
       fs.unlinkSync(filePath)
     } catch (e) {
@@ -325,9 +327,12 @@ export function deleteArchive(id: string): void {
     }
   }
 
+  let indexed = false
   withIndexLock((index) => {
+    indexed = index.archives.some((a) => a.id === cleanId)
     index.archives = index.archives.filter((a) => a.id !== cleanId)
   })
+  return fileExisted || indexed
 }
 
 export function tagArchive(id: string, tags: string[]): ArchiveMetadata {

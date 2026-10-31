@@ -12,7 +12,10 @@ export async function run(args: string[]): Promise<void> {
   }
 
   try {
-    deleteArchive(archiveId)
+    if (!deleteArchive(archiveId)) {
+      console.error(`\n  ${red('✗')} No archive with id ${bold(archiveId)}. Run analysor list to see stored ids.\n`)
+      process.exit(1)
+    }
     console.log(`\n  ${green('✓')} Deleted archive: ${bold(archiveId)}\n`)
   } catch (err) {
     console.error(

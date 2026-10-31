@@ -3,16 +3,27 @@ export interface ParsedArgs {
   flags: Record<string, string | boolean | string[]>
 }
 
+/**
+ * Flags that never take a value. Without this list `summary --json <id>` would
+ * read `<id>` as the value of --json and lose the positional argument.
+ */
+const BOOLEAN_FLAGS = new Set(['json', 'include-noise', 'raw', 'open', 'no-open', 'help', 'version'])
+
 export function parseArgs(args: string[]): ParsedArgs {
   const positional: string[] = []
   const flags: Record<string, string | boolean | string[]> = {}
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
-    if (arg.startsWith('--')) {
+    if (arg.startsWith('--') && arg.includes('=')) {
+      const eq = arg.indexOf('=')
+      flags[arg.slice(2, eq)] = arg.slice(eq + 1)
+    } else if (arg.startsWith('--')) {
       const key = arg.slice(2)
       const next = args[i + 1]
-      if (next && !next.startsWith('--')) {
+      if (BOOLEAN_FLAGS.has(key)) {
+        flags[key] = true
+      } else if (next && !next.startsWith('--')) {
         if (key in flags) {
           const existing = flags[key]
           if (Array.isArray(existing)) {

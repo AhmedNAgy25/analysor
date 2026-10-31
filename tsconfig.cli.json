@@ -43,6 +43,7 @@
     "src/features/ingest/lib/parseWorker.ts",
     "src/features/ingest/lib/parseClient.ts",
     "src/features/ingest/lib/storage.ts",
+    "src/features/shell/lib/tabHash.ts",
     "src/features/ingest/lib/export.ts",
     "src/features/ingest/lib/decompress.ts",
     "src/features/ingest/lib/diagnostics.ts"

@@ -1,28 +1,8 @@
 import { useEffect } from 'react'
 import { useStore } from '../../../store/index'
-import type { Tab } from '../../../store/types'
+import { hashFromTab, tabFromHash } from '../lib/tabHash'
 
-const TAB_FROM_HASH: Record<string, Tab> = {
-  '#/summary': 'summary',
-  '#/requests': 'requests',
-  '#/waterfall': 'waterfall',
-  '#/diff': 'diff',
-}
-
-const HASH_FROM_TAB: Record<Tab, string> = {
-  summary: '#/summary',
-  requests: '#/requests',
-  waterfall: '#/waterfall',
-  diff: '#/diff',
-}
-
-export function tabFromHash(): Tab | null {
-  return TAB_FROM_HASH[location.hash] ?? null
-}
-
-export function hashFromTab(tab: Tab): string {
-  return HASH_FROM_TAB[tab]
-}
+export { hashFromTab, tabFromHash } from '../lib/tabHash'
 
 export function useHashRouter() {
   const tab = useStore((s) => s.tab)
@@ -38,9 +18,11 @@ export function useHashRouter() {
     return () => window.removeEventListener('hashchange', syncFromHash)
   }, [])
 
-  // Sync tab → hash on tab change
+  // Sync tab → hash on tab change. Read the live store value: on mount the
+  // effect above has just applied the URL's tab, while `tab` from this render
+  // is still the default, and writing that back would discard the link's tab.
   useEffect(() => {
-    const newHash = hashFromTab(tab)
+    const newHash = hashFromTab(useStore.getState().tab)
     if (location.hash !== newHash) {
       history.replaceState(null, '', newHash)
     }
