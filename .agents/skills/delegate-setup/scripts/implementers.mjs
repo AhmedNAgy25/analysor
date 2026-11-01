@@ -65,20 +65,6 @@ export const IMPLEMENTERS = Object.freeze([
     winShell: true,
   },
   {
-    key: "cline",
-    skill: "cline-delegate",
-    binary: "cline",
-    versionArgs: ["--version"],
-    // No status command exposes login state; usage stays unknown rather than guessed —
-    // the CLI's conversations live under a profile that has no documented stable path.
-    authProbe: null,
-    modelProbe: null,
-    usageProbe: null,
-    // Plan mode is a dispatch flag (--plan), not a lane dial; readOnly is unsupported.
-    supports: ["provider", "model", "timeout"],
-    winShell: true,
-  },
-  {
     key: "codex",
     skill: "codex-delegate",
     binary: "codex",
@@ -108,30 +94,6 @@ export const IMPLEMENTERS = Object.freeze([
     },
     supports: ["model", "effort", "sandbox", "timeout", "readOnly"],
     winShell: true,
-  },
-  {
-    key: "commandcode",
-    skill: "commandcode-delegate",
-    // Command Code uses `cmdc` on Windows because `cmd` is the system shell.
-    // resolveLaunch owns that platform-specific lookup.
-    binary: "cmd",
-    versionArgs: ["--version"],
-    authProbe: { args: ["status"], successPattern: /Authenticated/i, failPattern: /not authenticated|logged out/i },
-    // Must stay a flag: `cmd models` would be read as a prompt. --list-models prints
-    // "vendor/name  description" rows under section headers.
-    modelProbe: { args: ["--list-models"], format: "commandcode" },
-    // projects/<project-slug>/<session-uuid>.jsonl, with a sibling
-    // <session-uuid>.checkpoints.jsonl that must not count as a second session.
-    usageProbe: {
-      homeSubdir: ".commandcode",
-      path: ["projects", "*"],
-      entry: "file",
-      match: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$/i,
-    },
-    // No sandbox or permissionMode dial: headless Command Code has only the withheld-tools
-    // default and --yolo, and --permission-mode does not change either.
-    supports: ["model", "effort", "timeout", "readOnly"],
-    winShell: false,
   },
   {
     key: "opencode",
@@ -169,67 +131,6 @@ export const IMPLEMENTERS = Object.freeze([
     winShell: false,
   },
   {
-    key: "grok",
-    skill: "grok-delegate",
-    binary: "grok",
-    versionArgs: ["version"],
-    versionFallbackArgs: ["--version"],
-    authProbe: { args: ["models"], failPattern: /not authenticated/i },
-    modelProbe: { args: ["models"], format: "grok" },
-    // sessions/<url-encoded-cwd>/<session-uuid>/ — one directory per session; the
-    // prompt_history.jsonl sitting beside them is per-workspace, not per-session.
-    usageProbe: {
-      homeSubdir: ".grok",
-      path: ["sessions", "*"],
-      entry: "dir",
-      match: /^[0-9a-f]{8}-[0-9a-f]{4}-/i,
-    },
-    supports: ["model", "effort", "sandbox", "timeout", "readOnly"],
-    winShell: true,
-  },
-  {
-    key: "kimi",
-    skill: "kimi-delegate",
-    binary: "kimi",
-    versionArgs: ["--version"],
-    authProbe: { args: ["provider", "list"], successPattern: /source=(oauth|api)/ },
-    // No credential-free listing exists: the provider-list JSON and the config file behind it
-    // both inline provider api keys, and this script may not buffer credentials.
-    modelProbe: null,
-    // sessions/<wd_workspace>/session_<uuid>/ — one directory per session.
-    usageProbe: {
-      homeSubdir: ".kimi-code",
-      path: ["sessions", "*"],
-      entry: "dir",
-      match: /^session_/,
-    },
-    supports: ["model", "timeout"],
-    winShell: false,
-  },
-  {
-    key: "qoder",
-    skill: "qoder-delegate",
-    binary: "qodercli",
-    versionArgs: ["--version"],
-    authProbe: null,
-    modelProbe: null,
-    // No documented local session store; usage stays unknown rather than guessed.
-    usageProbe: null,
-    supports: ["model", "permissionMode", "timeout", "readOnly"],
-    winShell: false,
-  },
-  {
-    key: "vibe",
-    skill: "vibe-delegate",
-    binary: "vibe",
-    versionArgs: ["--version"],
-    authProbe: null,
-    modelProbe: null,
-    usageProbe: null,
-    supports: ["timeout", "readOnly"],
-    winShell: false,
-  },
-  {
     key: "cursor",
     skill: "cursor-delegate",
     binary: "cursor-agent",
@@ -251,77 +152,6 @@ export const IMPLEMENTERS = Object.freeze([
     },
     // Cursor sandbox is explicit per dispatch only; it is intentionally not a fleet dial.
     supports: ["model", "force", "timeout", "readOnly"],
-    winShell: true,
-  },
-  {
-    key: "pi",
-    skill: "pi-delegate",
-    binary: "pi",
-    versionArgs: ["--version"],
-    authProbe: null,
-    // Must stay a flag: `pi models` is read as a prompt and hits the API.
-    modelProbe: { args: ["--list-models"], format: "table" },
-    // ~/.pi/agent/sessions/<encoded-cwd>/<timestamp>_<uuid>.jsonl.
-    usageProbe: {
-      homeSubdir: ".pi/agent",
-      path: ["sessions", "*"],
-      entry: "file",
-      match: /\.jsonl$/,
-    },
-    supports: ["provider", "model", "timeout", "readOnly"],
-    winShell: true,
-  },
-  {
-    key: "omp",
-    skill: "omp-delegate",
-    binary: "omp",
-    versionArgs: ["--version"],
-    authProbe: null,
-    // Must stay the `models` subcommand: `omp --list-models` is a stale flag and a
-    // hard error. Catalog output is grouped/JSON, not a stable identifier list, so
-    // this script does not parse it — the skill documents `omp models` instead.
-    modelProbe: null,
-    // ~/.omp/agent/sessions/<encoded-cwd>/<timestamp>_<sessionId>.jsonl.
-    usageProbe: {
-      envDir: "PI_CODING_AGENT_DIR",
-      homeSubdir: ".omp/agent",
-      path: ["sessions", "*"],
-      entry: "file",
-      match: /\.jsonl$/,
-    },
-    supports: ["provider", "model", "effort", "timeout", "readOnly"],
-    winShell: false,
-  },
-  {
-    key: "aider",
-    skill: "aider-delegate",
-    binary: "aider",
-    versionArgs: ["--version"],
-    // Aider has no auth subcommand; it reads provider keys from the environment
-    // and its own config, and reports a failure only once a run reaches the model.
-    authProbe: null,
-    // `aider --list-models` needs a partial-name argument, so there is no listing
-    // that covers the catalog; leaving this null beats probing with a guessed query.
-    modelProbe: null,
-    // No global session store: Aider keeps its chat history in the repo itself
-    // (.aider.chat.history.md), so there is nothing per-user to count.
-    usageProbe: null,
-    supports: ["model", "timeout", "readOnly"],
-    winShell: false,
-  },
-  {
-    key: "copilot",
-    skill: "copilot-delegate",
-    binary: "copilot",
-    versionArgs: ["version"],
-    // No status command exposes login state; copilot login is interactive only
-    // and there is no `copilot auth status` equivalent.
-    authProbe: null,
-    // No credential-free model listing command exists.
-    modelProbe: null,
-    // No documented local session store path is verified.
-    usageProbe: null,
-    supports: ["model", "effort", "timeout", "readOnly"],
     winShell: true,
   },
   {
@@ -423,7 +253,7 @@ export const MODEL_TOKEN = Object.freeze({
   claude: /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]-]*$/,
   /** Keep in lockstep with cursor-delegate SAFE_MODEL. */
   cursor: /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]\,=-]*$/,
-  /** Keep in lockstep with grok/pi/codex/commandcode shell-safe tokens (also used for opencode). */
+  /** Shell-safe model/provider token (used for opencode and codex lanes). */
   shellSafe: /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/,
 });
 

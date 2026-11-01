@@ -506,7 +506,7 @@ function makeResultWriter(opts, version, run) {
       ...extra,
     };
     // Publish atomically so a polling orchestrator never reads a half-written file
-    // (same idiom as claude-delegate's writeJsonAtomic and qoder-delegate).
+    // (same idiom as claude-delegate's writeJsonAtomic).
     const temporary = `${run.resultPath}.${process.pid}.tmp`;
     writeFileSync(temporary, `${JSON.stringify(result, null, 2)}\n`, "utf8");
     renameSync(temporary, run.resultPath);
