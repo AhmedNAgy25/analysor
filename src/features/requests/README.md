@@ -19,7 +19,8 @@ flowchart LR
 | File | Purpose | Key Exports |
 |:---|:---|:---|
 | `lib/requests.ts` | Multi-key sorting and grid layout definitions | `sortEntries()`, `REQUESTS_COLUMNS`, `SortKey` |
-| `lib/columns.ts` | Column widths, min-widths, and grid CSS template builder | `COLUMNS`, `buildGridTemplate()`, `ColumnDef` |
+| `lib/columns.ts` | Column min/max/default widths, grid template (each fixed column reads a `--col-<id>` CSS variable), and resize math: which edge carries the handle (columns right of the flexible Resource column resize from their left edge), clamping so Resource never drops below its minimum | `COLUMNS`, `FLEX_COLUMN`, `buildGridTemplate()`, `columnWidth()`, `resizeEdge()`, `maxWidthFor()`, `resizedWidth()`, `ColumnDef` |
+| `components/ColumnResizer.tsx` | Column border handle: pointer drag (mouse, touch, pen) writes the live width to a CSS variable and saves once on release; arrow keys resize by 10 px; double-click resets | `ColumnResizer` |
 | `state/filterSlice.ts` | Zustand slice for filter criteria, sorting, selection, and cursor | `createFilterSlice()` |
 | `hooks/useRequestShortcuts.ts` | Keyboard navigation hook (J/K/Enter/Esc/Arrows) | `useRequestShortcuts()` |
 | `components/RequestsView.tsx` | Virtualized requests table container | `RequestsView` |

@@ -148,7 +148,7 @@ export function RequestsView() {
   }
 
   return (
-    <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" className="flex h-full min-h-0 flex-col">
+    <div role="tabpanel" id="tabpanel-requests" aria-labelledby="tab-requests" data-col-root className="flex h-full min-h-0 flex-col">
       <FilterBar
         entries={baseEntries}
         filteredEntries={sorted}
@@ -176,7 +176,7 @@ export function RequestsView() {
         />
       </div>
 
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]">
         {sorted.length === 0 ? (
           <Empty message="No requests match the current filters" />
         ) : (

@@ -1,48 +1,16 @@
 import { memo } from 'react'
 import type { SortKey } from '../lib/requests'
-import { COLUMNS } from '../lib/columns'
+import { FLEX_COLUMN, getColumn, resizeEdge } from '../lib/columns'
 import { cx } from '../../../shared/lib/cx'
 import { ColumnConfig } from './ColumnConfig'
-import { useStore } from '../../../store'
-import { useRef } from 'react'
+import { ColumnResizer } from './ColumnResizer'
 
-function ColumnResizer({ id, minWidth, defaultWidth }: { id: string; minWidth: number; defaultWidth: number }) {
-  const columnWidths = useStore(s => s.columnWidths)
-  const setColumnWidth = useStore(s => s.setColumnWidth)
-  const startX = useRef(0)
-  const startWidth = useRef(0)
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    startX.current = e.clientX
-    startWidth.current = columnWidths[id] || defaultWidth
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const delta = e.clientX - startX.current
-      const newWidth = Math.max(minWidth, startWidth.current + delta)
-      setColumnWidth(id, newWidth)
-    }
-
-    const handleMouseUp = () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      document.removeEventListener('mouseup', handleMouseUp)
-    }
-
-    document.addEventListener('mousemove', handleMouseMove)
-    document.addEventListener('mouseup', handleMouseUp)
-  }
-
-  return (
-    <div
-      className="absolute right-0 top-0 bottom-0 w-2 cursor-col-resize hover:bg-accent/40 z-10 -mr-1"
-      onMouseDown={handleMouseDown}
-      onDoubleClick={(e) => {
-        e.stopPropagation()
-        setColumnWidth(id, defaultWidth)
-      }}
-    />
-  )
+const HEADER_ALIGN: Record<string, string> = {
+  status: 'justify-center',
+  resource: 'justify-start text-left px-0.5',
+  size: 'justify-end',
+  time: 'justify-end',
+  timeline: 'justify-start px-0.5',
 }
 
 export const RequestsHeader = memo(function RequestsHeader({
@@ -59,50 +27,36 @@ export const RequestsHeader = memo(function RequestsHeader({
   gridTemplate: string
 }) {
   return (
-    <div className="relative border-b border-border bg-surface px-1 py-0.5">
+    <div className="relative border-b border-border bg-surface py-0.5">
+      {/* Same px-1/pr-6 box and scrollbar gutter as each row, so header and row columns line up. */}
       <div
-        className="grid shrink-0 items-center gap-0 font-mono text-[10px] font-semibold uppercase tracking-wide text-text-faint pr-6"
+        data-col-grid
+        className="grid shrink-0 items-center gap-0 overflow-hidden px-1 pr-6 font-mono text-[10px] font-semibold uppercase tracking-wide text-text-faint [scrollbar-gutter:stable]"
         style={{ gridTemplateColumns: gridTemplate }}
       >
         {visibleColumns.map((id) => {
-          const c = COLUMNS.find((col) => col.id === id)
+          const c = getColumn(id)
           if (!c) return null
-          
-          if (id === 'timeline') {
-            return (
-              <span key={id} className="px-0.5 font-semibold uppercase tracking-wide">
-                Timeline
-              </span>
-            )
-          }
-
-          let headerClass = ''
-          if (id === 'status') headerClass = 'justify-center'
-          if (id === 'resource') headerClass = 'justify-start text-left px-0.5'
-          if (id === 'size' || id === 'time') headerClass = 'justify-end'
-
           return (
-            <div key={id} className="relative flex items-center h-full">
+            <div key={id} className="relative flex h-full items-center">
               <button
                 type="button"
                 onClick={() => c.sortKey && onToggleSort(c.sortKey)}
                 disabled={!c.sortKey}
                 className={cx(
-                  'flex items-center gap-0.5 whitespace-nowrap h-full w-full',
-                  c.sortKey ? 'hover:text-text cursor-pointer' : 'cursor-default',
-                  headerClass,
+                  'flex h-full w-full items-center gap-0.5 whitespace-nowrap',
+                  c.sortKey ? 'cursor-pointer hover:text-text' : 'cursor-default',
+                  HEADER_ALIGN[id],
                   sortKey === c.sortKey && 'text-accent',
                 )}
               >
                 {c.label}
                 {c.sortKey && (
-                  <span className="text-[8px]">
-                    {sortKey === c.sortKey ? (sortDir === 1 ? '▲' : '▼') : ''}
-                  </span>
+                  <span className="text-[8px]">{sortKey === c.sortKey ? (sortDir === 1 ? '▲' : '▼') : ''}</span>
                 )}
               </button>
-              {id !== 'resource' && (
-                <ColumnResizer id={id} minWidth={c.minWidth} defaultWidth={c.defaultWidth} />
+              {id !== FLEX_COLUMN && (
+                <ColumnResizer id={id} edge={resizeEdge(visibleColumns, id)} visibleColumns={visibleColumns} />
               )}
             </div>
           )
