@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Gates and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PORT: 5176
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Theme tokens (Zero-Hex rule)
+        run: npm run check:theme
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check (browser and Node targets)
+        run: npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: CLI and MCP smoke tests
+        run: npm run test:cli && npm run test:mcp
+
+      - name: CLI and MCP QA
+        run: npm run test:qa
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the production web UI
+        run: |
+          npx tsx bin/analysor.ts view --port "$PORT" > view.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf "http://localhost:$PORT/api/health" > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Web UI did not start"; cat view.log; exit 1
+
+      - name: Browser smoke tests
+        run: npm run verify && npm run test:all
+
+      - name: Server log on failure
+        if: failure()
+        run: cat view.log || true

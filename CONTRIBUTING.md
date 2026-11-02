@@ -23,7 +23,7 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 - **State Management**: We use one Zustand store composed in `src/store/index.ts` from feature-owned slices (`src/features/ingest/state/fileSlice.ts`, `src/features/requests/state/filterSlice.ts`, `src/features/shell/state/uiSlice.ts`). Do not create monolithic store files.
 - **Linting & Formatting**: Ensure your code passes `npm run lint`. We use oxlint for fast, strict linting.
 - **Type Checking**: `npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit` (browser and Node targets).
-- **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176).
+- **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176). GitHub Actions runs the same gates, plus the CLI/MCP QA suites, on every push to `master` and every pull request (`.github/workflows/ci.yml`).
 
 ## Pull Requests
 
