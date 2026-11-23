@@ -9,6 +9,7 @@ import {
   tagArchive,
 } from './storage.js'
 import { isPreflightAllowed, setCors } from './cors.js'
+import { PACKAGE_VERSION } from '../lib/package.js'
 
 const MIME_MAP: Record<string, string> = {
   '.html': 'text/html',
@@ -162,7 +163,7 @@ async function handleApiRequest(
   if (parsedUrl.pathname === '/api/health') {
     setCors(req, res)
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ status: 'ok', version: '1.0.0' }))
+    res.end(JSON.stringify({ status: 'ok', version: PACKAGE_VERSION }))
     return true
   }
 

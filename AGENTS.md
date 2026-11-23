@@ -18,6 +18,8 @@ Welcome to the **Analysor** repository. Analysor is a privacy-first, offline HTT
 - **Errors** are returned as `CODE: message` (e.g. `ARCHIVE_NOT_FOUND`, `PORT_IN_USE`).
 
 ### 2. Standalone CLI (`analysor`)
+Published to npm as `analysor` (`npm install -g analysor` gives `analysor` and `analysor-mcp`; the bins are esbuild bundles in `dist-node/`, built by `npm run build`). Inside this repo, use the `tsx` form below.
+
 Execute directly in terminal via `npx tsx bin/analysor.ts <command>` (full list: `npx tsx bin/analysor.ts help`). Archives live in `.analysor/archives/` under the **current working directory**:
 - `npx tsx bin/analysor.ts roi <archive> [--top 5] [--json]` — High-ROI bottleneck hunter
 - `npx tsx bin/analysor.ts summary <archive> [--json]` — Headline metrics, status & domain breakouts (percentiles are MCP-only)

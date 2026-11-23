@@ -73,7 +73,14 @@ The CLI and MCP server keep archives in `.analysor/archives/` (with an `index.js
 - **Node.js**: v20.0.0 or higher recommended.
 - **Package Manager**: `npm` (v10+) or `pnpm`.
 
-### Installation
+### Install from npm
+```bash
+npm install -g analysor     # or prefix any command with npx: npx analysor summary capture.har
+analysor view --open        # web UI at http://localhost:5176
+```
+This gives you `analysor` (CLI and `analysor view` web UI) and `analysor-mcp` (MCP server, same as `analysor mcp`).
+
+### Install from source
 ```bash
 # Clone the repository
 git clone https://github.com/AhmedNAgy25/analysor.git
@@ -232,7 +239,7 @@ HTTP Archives often accidentally capture production credentials, session cookies
 The Analysor CLI allows you to inspect, compare, and audit HAR files directly in your terminal or automate performance gates in CI/CD pipelines.
 
 ### Running the CLI
-Run via npm script or directly with `tsx`:
+Installed from npm, run `analysor <command> [options]` (or `npx analysor <command>`). From a source clone, use the npm script or `tsx`:
 ```bash
 # Using npm
 npm run analysor -- <command> [options]
@@ -347,17 +354,14 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
-        run: npm ci
-
       - name: Audit for Leaked Credentials
         # scan exits 0 even with findings; fail the job on totalFindings > 0
         run: |
-          npx tsx bin/analysor.ts scan captures/release.har --json > scan.json
+          npx -y analysor scan captures/release.har --json > scan.json
           node -e "process.exit(require('./scan.json').totalFindings > 0 ? 1 : 0)"
 
       - name: Check ROI Bottlenecks
-        run: npx tsx bin/analysor.ts roi captures/release.har --top 5
+        run: npx -y analysor roi captures/release.har --top 5
 ```
 
 ---

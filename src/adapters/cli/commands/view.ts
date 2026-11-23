@@ -4,11 +4,8 @@ import { startServer } from '../server'
 import { exec, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { bold, dim, cyan, green } from '../formatters'
-
-/** Repository root: src/adapters/cli/commands → four levels up. */
-const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
+import { IS_BUNDLED, PACKAGE_ROOT } from '../../lib/package'
 
 export async function run(args: string[]): Promise<void> {
   const { positional, flags } = parseArgs(args)
@@ -25,6 +22,8 @@ export async function run(args: string[]): Promise<void> {
   // than the current folder; archives stay in the current folder's .analysor/.
   const distDir = path.join(PACKAGE_ROOT, 'dist')
   if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+    // An installed package always ships dist/; only a source checkout can build it.
+    if (IS_BUNDLED) throw new Error(`Web UI files are missing from ${distDir}. Reinstall analysor.`)
     console.log(`\n  ${dim('Building Analysor web assets for viewing...')}`)
     execSync('npm run build', { stdio: 'inherit', cwd: PACKAGE_ROOT })
   }

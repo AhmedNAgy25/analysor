@@ -5,12 +5,8 @@ import { classifyAndFormat, ErrorCodes, formatError } from '../lib/errors.js'
 import { debug } from '../lib/logger.js'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { ensureImported } from '../../cli/storage.js'
-
-/** Repository root: src/adapters/mcp/tools → four levels up. */
-const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
-const CLI_ENTRY = path.join(PACKAGE_ROOT, 'bin', 'analysor.ts')
+import { cliCommand } from '../../lib/package.js'
 
 /** The UI can only load stored archives, so a file path is imported (once) and its id used. */
 function toArchiveId(archive: string): string {
@@ -58,11 +54,12 @@ export function registerUiTool(server: McpServer): void {
 
         if (process.env.NODE_ENV !== 'test' && process.env.ANALYSOR_TEST_MODE !== '1') {
           const { spawn } = await import('node:child_process')
-          const args = ['tsx', CLI_ENTRY, 'view']
+          const { command, args } = cliCommand()
+          args.push('view')
           if (archiveId) args.push(archiveId)
           args.push('--port', String(port), '--open')
 
-          const child = spawn('npx', args, {
+          const child = spawn(command, args, {
             cwd: process.cwd(),
             detached: true,
             stdio: 'ignore',

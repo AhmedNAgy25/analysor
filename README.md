@@ -17,7 +17,7 @@
 ## ✨ Features
 
 - **🤖 AI Agent Native (MCP):** Connect your local AI coding assistant (**Anti-Gravity**, **OpenCode**, **Claude Code**, **Claude Desktop**, or any stdio MCP client) via a stdio Model Context Protocol server. Gives your AI 11 high-leverage tools to filter, search, compare, and audit archives without context token waste. ([Setup Guide](./docs/mcp-setup.md))
-- **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `tag`/`untag`, `delete`, `prune`, `convert`, `view`, and `mcp`, with `--json` support for CI/CD and scripting. Run `npx tsx bin/analysor.ts help` for the full list.
+- **💻 Standalone CLI (`analysor`):** Fast terminal analysis — `import`, `list`, `summary`, `roi`, `diff`, `scan`, `tag`/`untag`, `delete`, `prune`, `convert`, `view`, and `mcp`, with `--json` support for CI/CD and scripting. Run `analysor help` (or `npx tsx bin/analysor.ts help` from a clone) for the full list.
 - **🌐 Chrome Extension (Manifest V3):** Capture complete network traffic with cookies and auth headers on localhost or production with 1-click Toolbar recording or DevTools Panel. ([Extension Guide](./docs/chrome-extension.md))
 - **⚡ ROI Optimization Hunter:** Automatically detects duration outliers (e.g. 22-second backend TTFB stalls, uncompressed text payloads, and duplicate requests) and calculates actionable ROI scores.
 - **🛡️ 100% Offline-First:** Drag & drop one or more `.har`, `.json` (including the extension's Analysor JSON export), `.har.gz`, or `.zip` files (or use the Upload button) — everything stays directly in your browser. No data ever hits a server.
@@ -38,7 +38,19 @@ To get a local copy up and running, follow these simple steps.
 - Node.js (v20+ recommended)
 - npm or pnpm
 
-### Installation
+### Install from npm
+
+```sh
+npm install -g analysor   # or run once with: npx analysor <command>
+analysor view --open      # web UI at http://localhost:5176
+analysor summary capture.har
+```
+
+This installs two commands: `analysor` (the CLI, including `analysor view` for the web UI) and `analysor-mcp` (the MCP server, also available as `analysor mcp`). Archives are stored in `.analysor/archives/` under the folder you run them in.
+
+To use the MCP server from an AI assistant, point it at `npx -y analysor mcp`. See [docs/mcp-setup.md](./docs/mcp-setup.md).
+
+### Develop from source
 
 1. Clone the repo
    ```sh
@@ -62,7 +74,8 @@ To get a local copy up and running, follow these simple steps.
 | Command             | Description                                    |
 | ------------------- | ---------------------------------------------- |
 | `npm run dev`       | Start the Vite dev server                      |
-| `npm run build`     | Type-check and produce a production build      |
+| `npm run build`     | Type-check and produce a production build (web UI in `dist/`, CLI and MCP bundles in `dist-node/`) |
+| `npm run test:pack` | Pack the npm tarball, install it in an empty folder, and run the installed commands (after `build`) |
 | `npm run preview`   | Preview the production build                   |
 | `npm run lint`      | Lint with oxlint                               |
 | `npm run check:theme` | Check for zero raw hex values outside `index.css` |
@@ -95,7 +108,7 @@ src/
   store/          Zustand store composed from feature-owned slices
   adapters/       Headless surfaces: cli/ (analysor command) and mcp/ (MCP server)
   index.css       Strict CSS variable foundation (Zero-Hex)
-bin/              CLI (analysor.ts) and MCP (mcp.ts) entry points
+bin/              CLI (analysor.ts) and MCP (mcp.ts) entry points, bundled to dist-node/ for npm
 extension/        Chrome Extension (Manifest V3)
 tests/            Playwright smoke tests, unit/ (Vitest), CLI/MCP smoke tests, token enforcer
 docs/adr/         Architecture decision records

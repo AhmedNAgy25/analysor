@@ -1,11 +1,44 @@
 {
   "name": "analysor",
-  "private": true,
   "version": "1.0.0",
+  "description": "Privacy-first, offline HAR (HTTP Archive) analyzer: web UI, CLI, and MCP server for finding slow requests, heavy payloads, regressions, and leaked secrets.",
+  "keywords": [
+    "har",
+    "http-archive",
+    "network",
+    "performance",
+    "devtools",
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "cli",
+    "waterfall"
+  ],
+  "homepage": "https://github.com/AhmedNAgy25/analysor#readme",
+  "bugs": {
+    "url": "https://github.com/AhmedNAgy25/analysor/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AhmedNAgy25/analysor.git"
+  },
+  "license": "MIT",
+  "author": "Ahmed Nagy",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "analysor": "dist-node/analysor.js",
+    "analysor-mcp": "dist-node/mcp.js"
+  },
+  "files": [
+    "dist",
+    "dist-node"
+  ],
   "scripts": {
     "dev": "vite --port 5176",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:node",
     "test:theme": "node tests/smoke-theme.cjs",
     "test:ux": "node tests/smoke-ux.cjs",
     "test:mobile": "node tests/smoke-mobile.cjs",
@@ -24,35 +57,36 @@
     "mcp": "tsx bin/mcp.ts",
     "mcp:inspect": "npx @modelcontextprotocol/inspector npx tsx bin/mcp.ts",
     "mcp:watch": "DEBUG=analysor tsx bin/mcp.ts",
-    "analysor": "tsx bin/analysor.ts"
-  },
-  "bin": {
-    "analysor": "bin/analysor.ts"
+    "analysor": "tsx bin/analysor.ts",
+    "build:node": "esbuild bin/analysor.ts bin/mcp.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=dist-node --log-level=warning",
+    "test:pack": "tsx tests/pack-smoke.ts",
+    "prepublishOnly": "npm run build && npm run test:unit && npm run test:pack"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-virtual": "^3.14.9",
     "fflate": "^0.8.3",
-    "lucide-react": "^1.31.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "tailwindcss": "^4.3.3",
-    "zod": "^4.5.4",
-    "zustand": "^5.0.14"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@tanstack/react-virtual": "^3.14.9",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
+    "esbuild": "^0.28.2",
     "jsdom": "^29.1.1",
+    "lucide-react": "^1.31.0",
     "oxlint": "^1.75.0",
     "playwright": "^1.62.1",
     "playwright-core": "^1.62.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwindcss": "^4.3.3",
     "tsx": "^4.23.12",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "zustand": "^5.0.14"
   }
 }
