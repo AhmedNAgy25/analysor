@@ -25,6 +25,10 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 - **Type Checking**: `npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit` (browser and Node targets).
 - **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176). GitHub Actions runs the same gates, plus the CLI/MCP QA suites, on every push to `master` and every pull request (`.github/workflows/ci.yml`).
 
+## Releasing to npm
+
+Maintainers only. Bump `version` in `package.json` (and the lockfile: `npm version <patch|minor|major> --no-git-tag-version`), then run `npm publish`. `prepublishOnly` builds the web UI and the Node bundles (`dist/`, `dist-node/`), runs the unit tests, and runs `npm run test:pack`, which installs the packed tarball into an empty folder and drives the installed `analysor` and `analysor-mcp` commands. Check the file list with `npm pack --dry-run` first.
+
 ## Pull Requests
 
 1. Create a new branch from `master`.

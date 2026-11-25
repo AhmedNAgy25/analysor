@@ -1,4 +1,5 @@
 import { bold, red } from './formatters'
+import { PACKAGE_VERSION } from '../lib/package'
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   const [cmd, ...args] = argv
@@ -70,7 +71,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     case 'version':
     case '-v':
     case '--version': {
-      console.log('analysor v1.0.0')
+      console.log(`analysor v${PACKAGE_VERSION}`)
       break
     }
     case 'help':

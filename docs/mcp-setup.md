@@ -14,11 +14,25 @@ Accepted capture formats: `.har`, `.json` (the Chrome extension's Analysor JSON 
 
 ## Quick Start
 
-Test the server locally:
+### From npm (any assistant, any machine)
+No clone needed. Register this command with your assistant:
+```json
+{
+  "mcpServers": {
+    "analysor": {
+      "command": "npx",
+      "args": ["-y", "analysor", "mcp"]
+    }
+  }
+}
+```
+For Claude Code: `claude mcp add analysor -- npx -y analysor mcp`. With a global install (`npm install -g analysor`), the command can be just `analysor-mcp`.
+
+### From a source clone
 ```bash
 npx tsx bin/mcp.ts
 ```
-The server will initialize on `stdio` and wait for JSON-RPC 2.0 messages.
+Either way, the server initializes on `stdio` and waits for JSON-RPC 2.0 messages. The per-assistant sections below use the source-clone path.
 
 ---
 

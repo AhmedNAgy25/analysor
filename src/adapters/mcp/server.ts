@@ -12,10 +12,11 @@ import { registerCompareTool } from './tools/compare.js'
 import { registerSecurityTool } from './tools/security.js'
 import { registerStorageTools } from './tools/storage.js'
 import { registerUiTool } from './tools/ui.js'
+import { PACKAGE_VERSION } from '../lib/package.js'
 
 export const server = new McpServer({
   name: 'analysor-mcp',
-  version: '1.0.0',
+  version: PACKAGE_VERSION,
 })
 
 registerListTool(server)
@@ -32,7 +33,7 @@ registerUiTool(server)
 export async function runServer() {
   const transport = new StdioServerTransport()
   await server.connect(transport)
-  console.error('✓ Analysor MCP Server v1.0.0 running on stdio transport')
+  console.error(`✓ Analysor MCP Server v${PACKAGE_VERSION} running on stdio transport`)
 }
 
 // When run directly as script
