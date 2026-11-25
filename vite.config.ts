@@ -7,7 +7,7 @@ import path from 'node:path'
 import type { IncomingMessage } from 'node:http'
 
 import {
-  importRawArchive,
+  importUpload,
   getStorageStats,
   pruneArchives,
   deleteArchive,
@@ -15,6 +15,7 @@ import {
   getArchivesDir,
 } from './src/adapters/cli/storage.ts'
 import { isPreflightAllowed, setCors } from './src/adapters/cli/cors.ts'
+import { PACKAGE_VERSION } from './src/adapters/lib/package.ts'
 
 function readJsonBody<T>(req: IncomingMessage, maxBytes = 250 * 1024 * 1024): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -72,7 +73,7 @@ function archiveApiPlugin(): Plugin {
         if (parsedUrl.pathname === '/api/health') {
           setCors(req, res)
           res.setHeader('Content-Type', 'application/json')
-          res.end(JSON.stringify({ status: 'ok', version: '1.0.0' }))
+          res.end(JSON.stringify({ status: 'ok', version: PACKAGE_VERSION }))
           return
         }
 
@@ -106,9 +107,9 @@ function archiveApiPlugin(): Plugin {
               res.end(JSON.stringify({ error: "Both 'fileName' and 'content' are required" }))
               return
             }
-            const meta = importRawArchive(body.content, body.fileName, body.tags || [])
-            res.statusCode = 201
-            res.end(JSON.stringify({ ok: true, id: meta.id, meta }))
+            const { meta, reused } = importUpload(body.content, body.fileName, body.tags || [])
+            res.statusCode = reused ? 200 : 201
+            res.end(JSON.stringify({ ok: true, id: meta.id, reused, meta }))
           } catch (err) {
             res.statusCode = 400
             res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))

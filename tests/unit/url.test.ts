@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { splitUrl } from '../../src/shared/lib/url'
+import { displayHost, splitUrl } from '../../src/shared/lib/url'
+
+describe('displayHost', () => {
+  it('shows a port only when the URL has one', () => {
+    expect(displayHost(splitUrl('http://localhost:5000/api'))).toBe('localhost:5000')
+    expect(displayHost(splitUrl('https://example.com/'))).toBe('example.com')
+    expect(displayHost(splitUrl('http://[::1]:3000/'))).toBe('[::1]:3000')
+  })
+})
 
 describe('splitUrl', () => {
   it('splits a full URL', () => {

@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import type { NormalizedEntry } from '../../../shared/types/har'
 import type { RoiTarget } from '../../summary'
 import { formatBytes, formatMs } from '../../../shared/lib/format'
+import { displayHost } from '../../../shared/lib/url'
 import { cx } from '../../../shared/lib/cx'
 import { typeColor, statusColor } from '../../../shared/lib/colors'
 import { Icon, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
@@ -97,7 +98,7 @@ export const RequestsRow = memo(function RequestsRow({
               {e.resourceType}
             </span>
             <span className="min-w-0 truncate font-mono text-[10.5px] text-text-dim" dir="ltr">
-              <span className="text-text-faint">{e.url.host}</span>
+              <span className="text-text-faint">{displayHost(e.url)}</span>
               {e.url.pathname}
             </span>
             {roiTarget && (

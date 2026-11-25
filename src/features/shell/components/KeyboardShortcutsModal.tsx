@@ -15,7 +15,7 @@ const SHORTCUTS = [
 ]
 
 export function KeyboardShortcutsModal({ onClose }: { onClose: () => void }) {
-  const ref = useFocusTrap(true)
+  const ref = useFocusTrap(true, onClose)
   
   return (
     <div

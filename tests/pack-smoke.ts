@@ -25,6 +25,8 @@ function packAndInstall(work: string): string {
   const paths = info.files.map((f) => f.path)
   check(paths.includes('dist-node/analysor.js') && paths.includes('dist/index.html'), 'tarball holds the CLI bundle and web UI')
   check(!paths.some((p) => p.startsWith('src/') || p.startsWith('tests/') || p.startsWith('.agents/')), 'tarball leaves out source, tests and agent files')
+  const assets = paths.filter((p) => p.startsWith('dist/') && p.endsWith('.js'))
+  check(assets.length > 0 && !assets.some((p) => fs.readFileSync(path.join(ROOT, p), 'utf8').includes('Dev Inspector')), 'web UI leaves out the developer panel')
   const project = path.join(work, 'project')
   fs.mkdirSync(project)
   fs.writeFileSync(path.join(project, 'package.json'), '{"name":"pack-smoke","private":true}')

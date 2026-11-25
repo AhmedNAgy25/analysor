@@ -1,13 +1,13 @@
-import type { Stats } from '../lib/stats'
+import { NO_RESPONSE, type Stats } from '../lib/stats'
 import { formatBytes } from '../../../shared/lib/format'
 import { cx } from '../../../shared/lib/cx'
 
 const GROUP_COLORS: Record<string, string> = {
-  '2s': 'bg-ok',
-  '3s': 'bg-cyan',
-  '4s': 'bg-warn',
-  '5s': 'bg-err',
-  '0': 'bg-err',
+  '2xx': 'bg-ok',
+  '3xx': 'bg-cyan',
+  '4xx': 'bg-warn',
+  '5xx': 'bg-err',
+  [NO_RESPONSE]: 'bg-err',
 }
 
 const PALETTE = ['bg-accent', 'bg-ok', 'bg-warn', 'bg-purple', 'bg-cyan', 'bg-err', 'bg-text-dim']

@@ -1,4 +1,5 @@
 import type { NormalizedEntry } from '../types/har'
+import { displayHost } from './url.js'
 
 export interface FilterState {
   q: string
@@ -70,7 +71,8 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
         return false
       }
     }
-    if (f.domain && e.url.host !== f.domain) return false
+    // `localhost` matches every port; `localhost:5000` only that one
+    if (f.domain && e.url.host !== f.domain && displayHost(e.url) !== f.domain) return false
     if (f.initiator && e.initiatorType !== f.initiator) return false
     if (Number.isFinite(minBytes) && e.transferSize < minBytes) return false
     if (Number.isFinite(maxTimeMs) && e.time > maxTimeMs) return false

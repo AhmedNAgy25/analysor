@@ -127,8 +127,8 @@ function App() {
       </main>
       <StatusBar />
 
-      {/* Floating Developer Inspector Panel (Controlled via VITE_ENABLE_DEVTOOLS env flag) */}
-      <DevToolsModal />
+      {/* Floating Developer Inspector Panel (dev server only, with VITE_ENABLE_DEVTOOLS) */}
+      {import.meta.env.DEV && <DevToolsModal />}
 
       {showCommandPalette && (
         <CommandPalette

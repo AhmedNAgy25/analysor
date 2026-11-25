@@ -1,41 +1,63 @@
 import { useEffect, useRef } from 'react'
 
-export function useFocusTrap(active: boolean) {
+const FOCUSABLE =
+  'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+function trapTab(e: KeyboardEvent, container: HTMLElement) {
+  // Read on every press: a dialog's buttons can change while it is open
+  const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE)
+  if (focusable.length === 0) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
+/** A confirmation opened on top of a dialog handles Escape itself. */
+function isConfirmOpen(): boolean {
+  return document.querySelector('[role="alertdialog"]') !== null
+}
+
+/**
+ * Keeps keyboard focus inside a dialog, gives it back on close, and runs
+ * `onEscape` when Escape is pressed anywhere while the dialog is open.
+ */
+export function useFocusTrap(active: boolean, onEscape?: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onEscapeRef = useRef(onEscape)
+
+  useEffect(() => {
+    onEscapeRef.current = onEscape
+  }, [onEscape])
 
   useEffect(() => {
     if (!active) return
-    previousFocusRef.current = document.activeElement as HTMLElement
-
     const container = containerRef.current
     if (!container) return
 
-    // Focus first focusable element
-    const focusable = container.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )
-    if (focusable.length === 0) return
+    previousFocusRef.current = document.activeElement as HTMLElement
+    container.querySelector<HTMLElement>(FOCUSABLE)?.focus()
 
-    const first = focusable[0]
-    first?.focus()
-
-    const trapFocus = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        trapTab(e, container)
+      } else if (e.key === 'Escape' && onEscapeRef.current && !e.defaultPrevented && !isConfirmOpen()) {
         e.preventDefault()
-        last?.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first?.focus()
+        // Keep page-level shortcuts from acting on the same key press
+        e.stopPropagation()
+        onEscapeRef.current()
       }
     }
 
-    document.addEventListener('keydown', trapFocus)
+    document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('keydown', trapFocus)
+      document.removeEventListener('keydown', onKeyDown)
       previousFocusRef.current?.focus()
     }
   }, [active])

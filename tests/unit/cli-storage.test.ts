@@ -13,6 +13,7 @@ import {
   readIndex,
   writeIndex,
   importRawArchive,
+  importUpload,
   getStorageStats,
 } from '../../src/adapters/cli/storage'
 
@@ -34,6 +35,34 @@ describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
       } catch {
         // Ignored
       }
+    }
+  })
+
+  it('reuses a stored upload only when both the name and the content match', () => {
+    const har = (comment: string) =>
+      JSON.stringify({ log: { version: '1.2', creator: { name: 't', version: '1' }, comment, entries: [] } })
+    const ids = new Set<string>()
+    try {
+      const first = importUpload(har('aa'), 'upload-twice.har')
+      ids.add(first.meta.id)
+      expect(first.reused).toBe(false)
+
+      const again = importUpload(har('aa'), 'upload-twice.har', ['later'])
+      ids.add(again.meta.id)
+      expect(again.reused).toBe(true)
+      expect(again.meta.id).toBe(first.meta.id)
+      expect(again.meta.tags).toContain('later')
+
+      // Same name and size, different content (e.g. a redacted copy)
+      const edited = importUpload(har('bb'), 'upload-twice.har')
+      ids.add(edited.meta.id)
+      expect(edited.reused).toBe(false)
+
+      const renamed = importUpload(har('aa'), 'upload-other.har')
+      ids.add(renamed.meta.id)
+      expect(renamed.reused).toBe(false)
+    } finally {
+      ids.forEach((id) => deleteArchive(id))
     }
   })
 

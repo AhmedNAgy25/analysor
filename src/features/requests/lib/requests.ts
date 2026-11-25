@@ -1,4 +1,5 @@
 import type { NormalizedEntry } from '../../../shared/types/har'
+import { displayHost } from '../../../shared/lib/url.js'
 
 export type SortKey = 'index' | 'method' | 'status' | 'host' | 'size' | 'time'
 
@@ -37,7 +38,7 @@ export function sortEntries(
       break
     case 'host':
       sorted.sort((a, b) =>
-        (a.url.host + a.url.pathname).localeCompare(b.url.host + b.url.pathname) * dir,
+        (displayHost(a.url) + a.url.pathname).localeCompare(displayHost(b.url) + b.url.pathname) * dir,
       )
       break
     case 'size':

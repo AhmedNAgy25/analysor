@@ -14,7 +14,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
 
-  const ref = useFocusTrap(true)
+  const ref = useFocusTrap(true, onClose)
   const listRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 
@@ -57,9 +57,6 @@ export function CommandPalette({
       e.preventDefault()
       const item = filteredCommands[selectedIndex]
       if (item) item.action()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      onClose()
     }
   }
 

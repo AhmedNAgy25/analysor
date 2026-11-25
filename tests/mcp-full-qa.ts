@@ -158,6 +158,7 @@ async function runFullMcpQa() {
     const queryData = queryCall.result as { content: { text: string }[] }
     const queryRes = JSON.parse(queryData.content[0].text)
     assert(Array.isArray(queryRes.results), 'query_requests must return results array')
+    assert(typeof queryRes.excludedNoise === 'number', 'query_requests must report excluded noise')
     assert(queryRes.results.length > 0 && queryRes.results.length <= 10, 'Must respect limit')
     for (const r of queryRes.results) {
       assert.strictEqual(r.status, 200)

@@ -14,7 +14,7 @@ export function registerRoiTool(server: McpServer): void {
     {
       archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
       topN: z.number().int().min(1).max(50).default(10).describe('Number of top ROI targets to return (1-50)'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port are noise unless the captured app made them (its own local API stays); pass false to include everything'),
       weights: z
         .object({
           duration: z.number().min(0).max(1).optional().describe('Weight for duration outlier (default 0.4)'),

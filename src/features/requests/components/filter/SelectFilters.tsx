@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { NormalizedEntry } from '../../../../shared/types/har'
 import type { FilterState } from '../../../../shared/lib/filter'
+import { displayHost } from '../../../../shared/lib/url'
 import { Select } from '../../../../shared/ui/Select'
 
 const STATUS_OPTIONS = [
@@ -8,7 +9,7 @@ const STATUS_OPTIONS = [
   { value: '3', label: '3xx redirect' },
   { value: '4', label: '4xx client error' },
   { value: '5', label: '5xx server error' },
-  { value: '0', label: 'Failed (0)' },
+  { value: '0', label: 'No response' },
 ]
 
 const PROTOCOL_OPTIONS = [
@@ -33,7 +34,7 @@ interface SelectFiltersProps {
 }
 
 export function SelectFilters({ entries, filter, onChange, pages }: SelectFiltersProps) {
-  const domains = useMemo(() => [...new Set(entries.map((e) => e.url.host))].sort(), [entries])
+  const domains = useMemo(() => [...new Set(entries.map((e) => displayHost(e.url)))].sort(), [entries])
   const methods = useMemo(() => [...new Set(entries.map((e) => e.method))].sort(), [entries])
   const types = useMemo(
     () => [...new Set(entries.map((e) => e.resourceType))].sort(),

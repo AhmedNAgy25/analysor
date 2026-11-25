@@ -1,6 +1,7 @@
 import type { HarFile } from '../../../store/types'
 import type { NormalizedEntry } from '../../../shared/types/har'
 import { escapeHtml, formatBytes, formatMs } from '../../../shared/lib/format'
+import { displayHost } from '../../../shared/lib/url.js'
 import { analyzeHarPerformance, type PerformanceInsightResult } from './insights'
 import { computeRoi, type RoiAnalysis, type RoiTarget } from './roi'
 import { computeStats, type Stats } from './stats'
@@ -819,7 +820,7 @@ function renderDiagnosticsAndSecurity(
           </div>`
             : `<div>
             <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
-              Detected ${security.authHeadersCount} auth headers, ${security.cookiesCount} cookies, and ${security.queryTokensCount} query tokens.
+              Detected ${security.authHeadersCount} auth headers, ${security.cookiesCount} cookies, ${security.queryTokensCount} query tokens, and ${security.bodySecretsCount} body secrets. Most harmful first.
             </div>
             <table>
               <thead>
@@ -832,7 +833,7 @@ function renderDiagnosticsAndSecurity(
               <tbody>
                 ${security.findings.slice(0, 5).map((f) => `
                   <tr>
-                    <td><span class="badge badge-err">${escapeHtml(f.location)}</span></td>
+                    <td><span class="badge ${f.severity === 'high' ? 'badge-err' : f.severity === 'medium' ? 'badge-warn' : 'badge-info'}">${escapeHtml(f.location)}</span></td>
                     <td class="mono" style="font-weight: 600;">${escapeHtml(f.name)}</td>
                     <td class="mono" style="color: var(--text-muted); font-size: 11px;">${escapeHtml(f.valueSnippet)}</td>
                   </tr>
@@ -885,7 +886,7 @@ function renderSlowestTable(slowest: NormalizedEntry[], streamingExcludedCount =
                 <td><span class="badge badge-neutral mono">${escapeHtml(e.method)}</span></td>
                 <td><span class="badge ${e.status >= 400 ? 'badge-err' : 'badge-ok'} mono">${e.status}</span></td>
                 <td class="mono" style="font-size: 11.5px; word-break: break-all;">
-                  <span style="color: var(--text-muted);">${escapeHtml(e.url.host)}</span>${escapeHtml(e.url.pathname)}
+                  <span style="color: var(--text-muted);">${escapeHtml(displayHost(e.url))}</span>${escapeHtml(e.url.pathname)}
                 </td>
                 <td class="mono" style="color: var(--warn);">${formatMs(e.timings.wait)}</td>
                 <td class="mono" style="font-weight: 700;">${formatMs(e.time)}</td>

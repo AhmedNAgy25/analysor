@@ -75,9 +75,9 @@
   --color-timing-dns: #0e7a86;
   --color-timing-ssl: #8250df;
   --color-timing-connect: #9a6700;
-  --color-timing-send: #0969da;
+  --color-timing-send: #bf3989;
   --color-timing-wait: #1a7f37;
-  --color-timing-receive: #d1242f;
+  --color-timing-receive: #0969da;
 }
 
 /* ── Dark palette ── */
@@ -111,9 +111,9 @@
   --color-timing-dns: #39c5cf;
   --color-timing-ssl: #bc8cff;
   --color-timing-connect: #d29922;
-  --color-timing-send: #58a6ff;
+  --color-timing-send: #f778ba;
   --color-timing-wait: #3fb950;
-  --color-timing-receive: #f85149;
+  --color-timing-receive: #58a6ff;
 }
 
 @theme {

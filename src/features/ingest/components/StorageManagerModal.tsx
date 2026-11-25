@@ -14,7 +14,7 @@ import { StorageQuotaBar } from './StorageQuotaBar'
 import { ArchiveListItem } from './ArchiveListItem'
 
 export function StorageManagerModal({ onClose }: { onClose: () => void }) {
-  const ref = useFocusTrap(true)
+  const ref = useFocusTrap(true, onClose)
   const storageStats = useStore((s) => s.storageStats)
   const storageBackend = useStore((s) => s.storageBackend)
 

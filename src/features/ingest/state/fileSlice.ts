@@ -233,13 +233,15 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
               ? { fileId: id, fileName: name, totalFindings: security.totalFindings }
               : get().securityNotice
 
+          // The server returns the stored id for a capture it already has
+          const isOpen = currentFiles.some((f) => f.id === id)
           set({
-            files: [...currentFiles, hf],
-            activeId: activeId ?? id,
+            files: isOpen ? currentFiles.map((f) => (f.id === id ? hf : f)) : [...currentFiles, hf],
+            activeId: isOpen ? id : (activeId ?? id),
             loading: null,
             securityNotice: nextNotice,
           })
-          showToast(`✓ Loaded ${name}`, 'success')
+          showToast(isOpen ? `✓ ${name} is already open` : `✓ Loaded ${name}`, 'success')
         }
       } catch (e) {
         set({

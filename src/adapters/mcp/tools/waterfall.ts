@@ -13,7 +13,7 @@ export function registerWaterfallTool(server: McpServer): void {
     'Returns a 0-100 performance health score with grade, four pillar scores (serverSpeed, latencyProfile, transferEfficiency, reliability), and a list of up to 30 issues (long TTFB, slow DNS, slow TLS, uncompressed text responses) with severity and URL. It does not compute a critical path, render-blocking resources, or dependency chains.',
     {
       archive: z.string().describe('Archive ID from list_archives, or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port are noise unless the captured app made them (its own local API stays); pass false to include everything'),
     },
     async ({ archive, excludeNoise }) => {
       try {

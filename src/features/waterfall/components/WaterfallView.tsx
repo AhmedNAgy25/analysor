@@ -6,8 +6,9 @@ import { useActiveHar, selectEntry, setHoveredEntry, useStore } from '../../../s
 import { cx } from '../../../shared/lib/cx'
 import { Empty, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
 import { formatMs, formatRelative } from '../../../shared/lib/format'
+import { displayHost } from '../../../shared/lib/url'
 import { TIMING_SEGMENTS } from '../lib/timings'
-import { computeTicks, fitScale, timelineSpan, timelineWidth } from '../lib/waterfall'
+import { computeTicks, fitScale, timelineSpan, timelineWidth, zoomScale } from '../lib/waterfall'
 import {
   detectPrimaryOrigin,
   filterNoise,
@@ -57,8 +58,8 @@ function WaterfallRow({
       <div className="sticky left-0 z-10 flex min-w-0 items-center gap-1 border-r border-border bg-surface px-1.5" style={{ zIndex: 1 }}>
         <MethodBadge method={e.method} />
         <StatusBadge status={e.status} />
-        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-text-dim" dir="ltr">
-          <span className="text-text-faint">{e.url.host}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-text-dim" dir="ltr" title={e.url.full}>
+          <span className="text-text-faint">{displayHost(e.url)}</span>
           {e.url.pathname}
         </span>
         <span className="shrink-0 font-mono text-[9.5px] text-text-faint">{formatMs(e.time)}</span>
@@ -139,7 +140,7 @@ export function WaterfallView() {
   const totalPx = timelineWidth(maxSpan, scale, containerW)
   const ticks = computeTicks(maxSpan, scale)
 
-  const zoom = (factor: number) => setMsPerPx((v) => Math.max((v ?? scale) * factor, 0.01))
+  const zoom = (direction: 'in' | 'out') => setMsPerPx((v) => zoomScale(v ?? scale, direction))
 
   const jumpToEntry = (e: NormalizedEntry) => {
     setSelected(e.index)
@@ -176,7 +177,7 @@ export function WaterfallView() {
         <div className="ml-auto flex items-center gap-0.5">
           <button
             type="button"
-            onClick={() => zoom(1.6)}
+            onClick={() => zoom('in')}
             className="btn-sm"
             title="Zoom in"
           >
@@ -184,7 +185,7 @@ export function WaterfallView() {
           </button>
           <button
             type="button"
-            onClick={() => zoom(1 / 1.6)}
+            onClick={() => zoom('out')}
             className="btn-sm"
             title="Zoom out"
           >
