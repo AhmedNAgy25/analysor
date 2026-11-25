@@ -18,6 +18,7 @@ import { WaterfallView } from './features/waterfall'
 import { DiffView } from './features/compare'
 import { SecurityAuditModal } from './features/security'
 import { StorageManagerModal, DevToolsModal } from './features/ingest'
+import { WhatsNewModal, useWhatsNew } from './features/whats-new'
 import { ToastContainer, LoadingOverlay, Icon } from './shared'
 import { clearError, dismissSecurityNotice, useActiveHar, useStore } from './store/index'
 
@@ -32,6 +33,7 @@ function App() {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false)
   const [showSecurityAuditModal, setShowSecurityAuditModal] = useState(false)
   const [showStorageModal, setShowStorageModal] = useState(false)
+  const whatsNew = useWhatsNew()
 
   // Hydrate persistent HAR files from IndexedDB on initial mount
   useEffect(() => {
@@ -60,6 +62,7 @@ function App() {
         onOpenCommandPalette={() => setShowCommandPalette(true)}
         onOpenShortcuts={() => setShowShortcutsModal(true)}
         onOpenStorageManager={() => setShowStorageModal(true)}
+        onOpenWhatsNew={whatsNew.open}
       />
       <Tabs />
 
@@ -134,6 +137,7 @@ function App() {
         <CommandPalette
           onClose={() => setShowCommandPalette(false)}
           onOpenSecurityAudit={() => setShowSecurityAuditModal(true)}
+          onOpenWhatsNew={whatsNew.open}
         />
       )}
 
@@ -150,6 +154,10 @@ function App() {
 
       {showStorageModal && (
         <StorageManagerModal onClose={() => setShowStorageModal(false)} />
+      )}
+
+      {whatsNew.releases.length > 0 && (
+        <WhatsNewModal releases={whatsNew.releases} onClose={whatsNew.close} />
       )}
 
       <TourModal />
