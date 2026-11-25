@@ -34,7 +34,8 @@
   },
   "files": [
     "dist",
-    "dist-node"
+    "dist-node",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "dev": "vite --port 5176",
@@ -60,6 +61,7 @@
     "analysor": "tsx bin/analysor.ts",
     "build:node": "esbuild bin/analysor.ts bin/mcp.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outdir=dist-node --log-level=warning",
     "test:pack": "tsx tests/pack-smoke.ts",
+    "release": "tsx scripts/release.ts",
     "prepublishOnly": "npm run build && npm run test:unit && npm run test:pack"
   },
   "dependencies": {

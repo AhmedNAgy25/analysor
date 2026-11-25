@@ -24,7 +24,8 @@
     "src/shared/lib/**/*.ts",
     "src/features/*/lib/**/*.ts",
     "src/adapters/**/*.ts",
-    "bin/**/*.ts"
+    "bin/**/*.ts",
+    "scripts/**/*.ts"
   ],
   "exclude": [
     "src/shared/index.ts",
