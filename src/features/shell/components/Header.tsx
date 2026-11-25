@@ -11,11 +11,13 @@ export function Header({
   onOpenCommandPalette,
   onOpenShortcuts,
   onOpenStorageManager,
+  onOpenWhatsNew,
 }: {
   onOpenSecurityAudit?: () => void
   onOpenCommandPalette?: () => void
   onOpenShortcuts?: () => void
   onOpenStorageManager?: () => void
+  onOpenWhatsNew?: () => void
 }) {
   const files = useStore((s) => s.files)
   const loading = useStore((s) => s.loading)
@@ -66,6 +68,7 @@ export function Header({
         onOpenCommandPalette={onOpenCommandPalette}
         onOpenShortcuts={onOpenShortcuts}
         onOpenStorageManager={onOpenStorageManager}
+        onOpenWhatsNew={onOpenWhatsNew}
       />
 
       <ConfirmDialog

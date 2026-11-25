@@ -7,9 +7,11 @@ import { CommandItemRow } from './CommandItemRow'
 export function CommandPalette({
   onClose,
   onOpenSecurityAudit,
+  onOpenWhatsNew,
 }: {
   onClose: () => void
   onOpenSecurityAudit: () => void
+  onOpenWhatsNew: () => void
 }) {
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -18,7 +20,7 @@ export function CommandPalette({
   const listRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 
-  const commands = useCommandItems(onClose, onOpenSecurityAudit)
+  const commands = useCommandItems(onClose, onOpenSecurityAudit, onOpenWhatsNew)
 
   const filteredCommands = useMemo(() => {
     if (!query.trim()) return commands

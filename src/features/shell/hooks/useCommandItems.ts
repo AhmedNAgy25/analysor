@@ -17,7 +17,11 @@ export interface CommandItem {
   action: () => void
 }
 
-export function useCommandItems(onClose: () => void, onOpenSecurityAudit: () => void) {
+export function useCommandItems(
+  onClose: () => void,
+  onOpenSecurityAudit: () => void,
+  onOpenWhatsNew: () => void,
+) {
   const activeHar = useActiveHar()
 
   return useMemo(() => {
@@ -100,6 +104,15 @@ export function useCommandItems(onClose: () => void, onOpenSecurityAudit: () => 
         },
       },
       {
+        id: 'tool-whats-new',
+        category: 'Tools',
+        label: "What's New in Analysor",
+        action: () => {
+          onClose()
+          onOpenWhatsNew()
+        },
+      },
+      {
         id: 'tool-clear-all',
         category: 'Tools',
         label: 'Clear All Loaded HAR Files',
@@ -126,5 +139,5 @@ export function useCommandItems(onClose: () => void, onOpenSecurityAudit: () => 
     }
 
     return list
-  }, [activeHar, onClose, onOpenSecurityAudit])
+  }, [activeHar, onClose, onOpenSecurityAudit, onOpenWhatsNew])
 }

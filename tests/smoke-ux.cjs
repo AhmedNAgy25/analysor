@@ -1,11 +1,39 @@
 const { chromium } = require('playwright')
 
+const WHATS_NEW = 'role=dialog[name="What\'s New"]'
+
+async function checkWhatsNew(page) {
+  const isOpen = () => page.locator(WHATS_NEW).isVisible()
+  const reload = async () => {
+    await page.reload()
+    await page.waitForSelector('button[aria-label="What\'s New"]')
+  }
+  if (await isOpen()) throw new Error('New users should see the tour, not What\'s New')
+
+  await page.click('button[aria-label="What\'s New"]')
+  await page.waitForSelector(`${WHATS_NEW} >> text=1.0.0`)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector(WHATS_NEW, { state: 'detached' })
+
+  // Someone who used a version from before this dialog existed
+  await page.evaluate(() => {
+    const key = 'analysor-preferences'
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), lastSeenVersion: '' }))
+  })
+  await reload()
+  if (!(await isOpen())) throw new Error('What\'s New should open after an update')
+  await page.click(`${WHATS_NEW} >> button:has-text("Got it")`)
+  await reload()
+  if (await isOpen()) throw new Error('What\'s New should open only once')
+}
+
 async function run() {
   const browser = await chromium.launch()
   const page = await browser.newPage()
   await page.goto(`http://localhost:${process.env.PORT || 5176}`)
   await page.waitForSelector('text=Analysor')
   await page.click('button:has-text("Get Started")')
+  await checkWhatsNew(page)
 
   // 1. Try with sample data
   await page.click('button:has-text("Try with sample data")')

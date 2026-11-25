@@ -7,6 +7,7 @@ export interface UserPreferences {
   visibleColumns: string[] // column IDs that are visible
   columnWidths: Record<string, number> // column ID -> width in px
   tourCompleted: boolean
+  lastSeenVersion: string // newest version whose notes were shown, '' when none
 }
 
 const DEFAULTS: UserPreferences = {
@@ -16,6 +17,7 @@ const DEFAULTS: UserPreferences = {
   visibleColumns: ['index', 'method', 'status', 'resource', 'size', 'time', 'timeline'],
   columnWidths: {},
   tourCompleted: false,
+  lastSeenVersion: '',
 }
 
 export function loadPreferences(): UserPreferences {
