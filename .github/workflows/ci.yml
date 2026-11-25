@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [dev]
   pull_request:
+  # release.yml runs these gates for every push to master
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

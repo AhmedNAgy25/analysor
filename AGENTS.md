@@ -45,6 +45,9 @@ Execute directly in terminal via `npx tsx bin/analysor.ts <command>` (full list:
    npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit
    ```
 
+## Branches & Releases
+Work goes on a branch from `dev` and into `dev` by pull request, with a line under **Unreleased** in `CHANGELOG.md`. `master` holds released code only: merging a new `package.json` version into it publishes to npm (`.github/workflows/release.yml`). Never push, merge or tag `master` yourself. See `CONTRIBUTING.md`.
+
 ## Agent skills
 
 ### Issue tracker
