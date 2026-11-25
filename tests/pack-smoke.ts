@@ -6,11 +6,12 @@
  */
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
+import { createServer } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const PORT = 5199
+const FETCH_TIMEOUT_MS = 2000
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }
 
 function check(cond: unknown, label: string): void {
@@ -35,14 +36,32 @@ function runCli(project: string, args: string[]): string {
   return execFileSync(path.join(project, 'node_modules', '.bin', 'analysor'), args, { cwd: project, encoding: 'utf8' })
 }
 
+/** A port the OS reports as free, so another program holding a fixed port cannot break the test. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer()
+    probe.once('error', reject)
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address()
+      probe.close(() => (address && typeof address === 'object' ? resolve(address.port) : reject(new Error('no free port'))))
+    })
+  })
+}
+
+/** Fetch that gives up instead of waiting forever on a port that accepts but never answers. */
+function fetchWithTimeout(url: string): Promise<Response> {
+  return fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+}
+
 async function checkViewServer(project: string): Promise<void> {
+  const port = await freePort()
   const bin = path.join(project, 'node_modules', '.bin', 'analysor')
-  const child = spawn(bin, ['view', '--port', String(PORT)], { cwd: project, stdio: 'ignore' })
+  const child = spawn(bin, ['view', '--port', String(port)], { cwd: project, stdio: 'ignore' })
   try {
     for (let i = 0; i < 40; i++) {
-      const res = await fetch(`http://localhost:${PORT}/api/health`).catch(() => null)
+      const res = await fetchWithTimeout(`http://localhost:${port}/api/health`).catch(() => null)
       if (res?.ok) {
-        const page = await (await fetch(`http://localhost:${PORT}/`)).text()
+        const page = await (await fetchWithTimeout(`http://localhost:${port}/`)).text()
         check(page.includes('<div id="root">'), 'installed `analysor view` serves the web UI')
         return
       }
