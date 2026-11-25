@@ -11,7 +11,7 @@ export interface ArchiveListItemProps {
   onAddTag: (id: string, currentTags: string[]) => Promise<void>
   onRemoveTag: (id: string, currentTags: string[], tag: string) => Promise<void>
   onOpen: (id: string) => Promise<void>
-  onDelete: (id: string) => void
+  onDelete: () => void
 }
 
 export function ArchiveListItem({
@@ -115,7 +115,7 @@ export function ArchiveListItem({
 
         <button
           type="button"
-          onClick={() => onDelete(item.id)}
+          onClick={onDelete}
           className="btn-sm h-7 w-7 justify-center p-0 text-text-faint hover:border-err/60 hover:text-err cursor-pointer"
           title="Delete archive permanently"
         >

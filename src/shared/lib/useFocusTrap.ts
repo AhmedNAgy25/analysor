@@ -9,7 +9,11 @@ function trapTab(e: KeyboardEvent, container: HTMLElement) {
   if (focusable.length === 0) return
   const first = focusable[0]
   const last = focusable[focusable.length - 1]
-  if (e.shiftKey && document.activeElement === first) {
+  if (!container.contains(document.activeElement)) {
+    // The focused element is gone, e.g. the row it was in was deleted
+    e.preventDefault()
+    first.focus()
+  } else if (e.shiftKey && document.activeElement === first) {
     e.preventDefault()
     last.focus()
   } else if (!e.shiftKey && document.activeElement === last) {
@@ -18,7 +22,7 @@ function trapTab(e: KeyboardEvent, container: HTMLElement) {
   }
 }
 
-/** A confirmation opened on top of a dialog handles Escape itself. */
+/** A confirmation opened on top of a dialog handles Tab and Escape itself. */
 function isConfirmOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null
 }
@@ -45,9 +49,10 @@ export function useFocusTrap(active: boolean, onEscape?: () => void) {
     container.querySelector<HTMLElement>(FOCUSABLE)?.focus()
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isConfirmOpen()) return
       if (e.key === 'Tab') {
         trapTab(e, container)
-      } else if (e.key === 'Escape' && onEscapeRef.current && !e.defaultPrevented && !isConfirmOpen()) {
+      } else if (e.key === 'Escape' && onEscapeRef.current) {
         e.preventDefault()
         // Keep page-level shortcuts from acting on the same key press
         e.stopPropagation()
