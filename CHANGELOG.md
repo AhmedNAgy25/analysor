@@ -6,6 +6,8 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-25
+
 ### Added
 
 - Storage asks before deleting a capture or pruning old ones.

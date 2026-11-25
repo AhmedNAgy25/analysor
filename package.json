@@ -1,6 +1,6 @@
 {
   "name": "analysor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Privacy-first, offline HAR (HTTP Archive) analyzer: web UI, CLI, and MCP server for finding slow requests, heavy payloads, regressions, and leaked secrets.",
   "keywords": [
     "har",
