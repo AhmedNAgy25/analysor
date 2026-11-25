@@ -4,7 +4,7 @@ import { useFocusTrap } from '../../../shared/lib/useFocusTrap'
 
 export function TourModal() {
   const show = useStore(s => !s.tourCompleted)
-  const ref = useFocusTrap(show)
+  const ref = useFocusTrap(show, completeTour)
   
   if (!show) return null
 

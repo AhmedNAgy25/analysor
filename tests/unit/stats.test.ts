@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeStats } from '../../src/features/summary/lib/stats'
+import { computeStats, NO_RESPONSE } from '../../src/features/summary/lib/stats'
 import { DEFAULT_FILTER, filterEntries } from '../../src/shared/lib/filter'
 import { parseHar } from '../../src/features/ingest/lib/har'
 
@@ -50,9 +50,43 @@ describe('computeStats', () => {
 
   it('groups by status', () => {
     const s = statsFor(entry(200), entry(204), entry(500))
-    expect(s.byStatus.map((b) => b.key)).toEqual(['2s', '5s'])
+    expect(s.byStatus.map((b) => b.key)).toEqual(['2xx', '5xx'])
     expect(s.byStatus[0].count).toBe(2)
-  })})
+  })
+
+  it('names requests that got no status, including the -1 some recorders write', () => {
+    const s = statsFor(entry(0), entry(-1))
+    expect(s.byStatus.map((b) => b.key)).toEqual([NO_RESPONSE])
+    expect(s.byStatus[0].count).toBe(2)
+  })
+
+  it('keeps services on different ports apart', () => {
+    const at = (url: string) => entry(200, { request: { ...(entry(200).request as object), url } })
+    const s = statsFor(at('http://localhost:3000/'), at('http://localhost:5000/api'))
+    expect(s.byDomain.map((b) => b.key).sort()).toEqual(['localhost:3000', 'localhost:5000'])
+  })
+})
+
+describe('domain filter', () => {
+  const har = parseHar(
+    JSON.stringify({
+      log: {
+        version: '1.2',
+        creator: { name: 'c', version: '1' },
+        entries: ['http://localhost:3000/', 'http://localhost:5000/api'].map((url) =>
+          entry(200, { request: { ...(entry(200).request as object), url } }),
+        ),
+      },
+    }),
+    'x.har',
+    1,
+  )
+
+  it('matches a bare host on every port and a host with port exactly', () => {
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, domain: 'localhost' })).toHaveLength(2)
+    expect(filterEntries(har.entries, { ...DEFAULT_FILTER, domain: 'localhost:5000' })).toHaveLength(1)
+  })
+})
 
 describe('filterEntries', () => {
   const har = parseHar(

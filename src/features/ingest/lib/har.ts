@@ -110,7 +110,8 @@ export function normalizeHarDoc(
       startedAt: Date.parse(toStr(e.startedDateTime)) || 0,
       method: toStr(request.method, 'GET'),
       url: splitUrl(toStr(request.url)),
-      status: toNumber(response.status, 0),
+      // Some recorders write -1 for a request that got no response
+      status: Math.max(toNumber(response.status, 0), 0),
       statusText: toStr(response.statusText),
       mimeType,
       resourceType: toStr(rawEntry._resourceType) || guessResourceType(mimeType),

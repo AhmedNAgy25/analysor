@@ -21,8 +21,9 @@ When fed into performance engines, these dev artifacts previously caused:
 2. **Analysis-Layer Classification**:
    - Classify entries into `DEV_TOOLING`, `BROWSER_NOISE`, `UNRELATED_LOOPBACK`, or `CLEAN` via `src/shared/lib/noise-filter.ts`.
    - Automatically detect the `PrimaryOrigin` from the first navigation document to distinguish legitimate local app endpoints (e.g. `http://localhost:3000/api`) from unrelated background port daemons.
+   - A local frontend usually calls an API on another port (e.g. `:3000` → `:5000`). Such a request is `CLEAN` when its `Origin`, `Referer` or initiator is the Primary Origin's loopback port; background daemons carry none of these and stay `UNRELATED_LOOPBACK`.
 3. **Default Filtering with User Control**:
-   - By default, filter out dev noise from Performance Scores, ROI calculations, Waterfalls, and Requests views.
+   - By default, filter out dev noise from Performance Scores, ROI calculations, Waterfalls, Requests views, and the MCP `query_requests` tool, so every surface reports the same totals.
    - Present a visible `NoiseNoticeBanner` informing the user what was excluded and providing a 1-click toggle to inspect raw unfiltered traffic.
 4. **Scoring Exceptions for Localhost & Streaming**:
    - WebSockets (status 101, `ws:`, `wss:`) are exempt from TTFB and latency penalties.

@@ -20,6 +20,13 @@ export function fitScale(maxSpan: number, containerWidth: number): number {
   return Math.max(maxSpan / Math.max(containerWidth, 100), 0.05)
 }
 
+const ZOOM_STEP = 1.6
+
+/** The scale is ms per pixel, so zooming in makes it smaller. */
+export function zoomScale(scale: number, direction: 'in' | 'out'): number {
+  return Math.max(direction === 'in' ? scale / ZOOM_STEP : scale * ZOOM_STEP, 0.01)
+}
+
 const NICE_STEPS = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 30000, 60000, 120000, 300000]
 
 export function niceStep(scale: number): number {

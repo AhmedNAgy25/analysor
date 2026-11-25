@@ -4,7 +4,7 @@ import { jumpToFilter, loadFiles, selectEntry, useActiveHar, useCompareHar, useS
 import { formatClock, formatRelative, formatBytes, formatMs } from '../../../shared/lib/format'
 import { analyzeHarPerformance } from '../lib/insights'
 import { computeRoi } from '../lib/roi'
-import { computeStats } from '../lib/stats'
+import { computeStats, NO_RESPONSE } from '../lib/stats'
 import { downloadExecutiveReport } from '../lib/report'
 import { Empty, Icon } from '../../../shared/ui/ui'
 import { UploadButton } from '../../ingest/components/UploadButton'
@@ -69,7 +69,7 @@ export function SummaryView() {
   const jump = (group: string, key: string) => {
     switch (group) {
       case 'status':
-        jumpToFilter({ status: key === '0' ? '0' : key[0] })
+        jumpToFilter({ status: key === NO_RESPONSE ? '0' : key[0] })
         break
       case 'method':
         jumpToFilter({ method: key === '(none)' ? '' : key })

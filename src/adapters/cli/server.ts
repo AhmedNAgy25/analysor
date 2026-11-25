@@ -4,7 +4,7 @@ import path from 'node:path'
 import {
   deleteArchive,
   getStorageStats,
-  importRawArchive,
+  importUpload,
   pruneArchives,
   tagArchive,
 } from './storage.js'
@@ -97,9 +97,9 @@ async function handleArchivesMutation(
         res.end(JSON.stringify({ error: "Both 'fileName' and 'content' are required" }))
         return true
       }
-      const meta = importRawArchive(body.content, body.fileName, body.tags || [])
-      res.statusCode = 201
-      res.end(JSON.stringify({ ok: true, id: meta.id, meta }))
+      const { meta, reused } = importUpload(body.content, body.fileName, body.tags || [])
+      res.statusCode = reused ? 200 : 201
+      res.end(JSON.stringify({ ok: true, id: meta.id, reused, meta }))
     } catch (err) {
       res.statusCode = 400
       res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))

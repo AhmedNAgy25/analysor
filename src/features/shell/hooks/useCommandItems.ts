@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { displayHost } from '../../../shared/lib/url'
 import {
   clearAll,
   jumpToFilter,
@@ -115,7 +116,7 @@ export function useCommandItems(onClose: () => void, onOpenSecurityAudit: () => 
           id: `req-${e.index}`,
           category: 'Request Jump',
           label: `${e.method} ${e.url.pathname}`,
-          detail: `${e.status} · ${e.url.host}`,
+          detail: `${e.status} · ${displayHost(e.url)}`,
           action: () => {
             selectEntry(e.index)
             onClose()

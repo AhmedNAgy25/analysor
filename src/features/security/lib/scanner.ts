@@ -1,5 +1,7 @@
 import type { NormalizedEntry, HarHeader } from '../../../shared/types/har'
 import type { SecurityAuditResult, SecurityFinding } from './types'
+import { listExposedCookies } from './cookies'
+import { compareFindings, rateFinding } from './severity'
 import {
   isAlreadyRedacted,
   isSensitiveHeader,
@@ -9,6 +11,41 @@ import {
   textContainsSecret,
 } from './patterns'
 
+interface Sighting {
+  location: SecurityFinding['location']
+  name: string
+  /** Used to merge identical findings and rate them; never reported. */
+  value: string
+  valueSnippet: string
+}
+
+class FindingCollector {
+  private readonly byKey = new Map<string, SecurityFinding>()
+
+  add(e: NormalizedEntry, { location, name, value, valueSnippet }: Sighting): void {
+    const key = JSON.stringify([location, name, value, valueSnippet])
+    const existing = this.byKey.get(key)
+    if (existing) {
+      existing.occurrences++
+      return
+    }
+    this.byKey.set(key, {
+      entryIndex: e.index,
+      method: e.method,
+      url: e.url.full,
+      location,
+      name,
+      valueSnippet,
+      severity: rateFinding(location, name, value),
+      occurrences: 1,
+    })
+  }
+
+  sorted(): SecurityFinding[] {
+    return [...this.byKey.values()].sort(compareFindings)
+  }
+}
+
 function truncateSnippet(val: string): string {
   return val.slice(0, 15) + (val.length > 15 ? '…' : '')
 }
@@ -17,60 +54,40 @@ function scanHeaders(
   headers: HarHeader[],
   location: 'Request Header' | 'Response Header',
   e: NormalizedEntry,
-  findings: SecurityFinding[],
-): number {
-  let count = 0
+  out: FindingCollector,
+): void {
   for (const h of headers) {
-    const isResponseCookie = location === 'Response Header' && h.name.toLowerCase() === 'set-cookie'
-    if ((isResponseCookie && !isAlreadyRedacted(h.value)) || isSensitiveHeader(h.name, h.value)) {
-      count++
-      findings.push({
-        entryIndex: e.index,
-        method: e.method,
-        url: e.url.full,
-        location,
-        name: h.name,
-        valueSnippet: truncateSnippet(h.value),
-      })
+    // Cookies are reported one by one by scanCookies
+    if (['cookie', 'set-cookie'].includes(h.name.toLowerCase())) continue
+    if (isSensitiveHeader(h.name, h.value)) {
+      out.add(e, { location, name: h.name, value: h.value, valueSnippet: truncateSnippet(h.value) })
     }
   }
-  return count
 }
 
-function scanCookies(e: NormalizedEntry, findings: SecurityFinding[]): number {
-  const unredactedCookies = [...e.requestCookies, ...e.responseCookies].filter(
-    (c) => !isAlreadyRedacted(c.value),
-  )
-  if (unredactedCookies.length === 0) return 0
-
-  const count = unredactedCookies.length
-  findings.push({
-    entryIndex: e.index,
-    method: e.method,
-    url: e.url.full,
-    location: 'Cookie',
-    name: `${count} cookie(s)`,
-    valueSnippet: unredactedCookies.map((c) => c.name).join(', ') || 'Response Cookies',
-  })
-  return count
+function scanCookies(e: NormalizedEntry, out: FindingCollector): void {
+  for (const c of listExposedCookies(e)) {
+    const valueSnippet = c.direction === 'sent' ? 'Sent by the browser' : 'Set by the server'
+    out.add(e, { location: 'Cookie', name: c.name, value: c.value, valueSnippet })
+  }
 }
 
-function scanQueryParams(e: NormalizedEntry, findings: SecurityFinding[]): number {
-  let count = 0
+function scanQueryParams(e: NormalizedEntry, out: FindingCollector): void {
   for (const q of e.queryString) {
     if (isSensitiveParam(q.name, q.value)) {
-      count++
-      findings.push({
-        entryIndex: e.index,
-        method: e.method,
-        url: e.url.full,
+      out.add(e, {
         location: 'Query Parameter',
         name: q.name,
+        value: q.value,
         valueSnippet: truncateSnippet(q.value),
       })
     }
   }
-  return count
+}
+
+/** The endpoint a body belongs to, so repeated calls to it count as one finding. */
+function endpointOf(e: NormalizedEntry): string {
+  return `${e.method} ${e.url.full.split('?')[0]}`
 }
 
 function checkObjectForSecrets(obj: Record<string, unknown>): boolean {
@@ -87,8 +104,8 @@ function checkObjectForSecrets(obj: Record<string, unknown>): boolean {
   return false
 }
 
-function scanPayload(e: NormalizedEntry, findings: SecurityFinding[]): number {
-  if (!e.hasPostData || !e.postDataText) return 0
+function scanPayload(e: NormalizedEntry, out: FindingCollector): void {
+  if (!e.hasPostData || !e.postDataText) return
 
   const lower = e.postDataText.toLowerCase()
   const hasSensitiveKeywords =
@@ -100,7 +117,7 @@ function scanPayload(e: NormalizedEntry, findings: SecurityFinding[]): number {
     lower.includes('bearer') ||
     containsSecret(e.postDataText)
 
-  if (!hasSensitiveKeywords) return 0
+  if (!hasSensitiveKeywords) return
 
   let hasUnredactedSecret = false
   try {
@@ -111,18 +128,13 @@ function scanPayload(e: NormalizedEntry, findings: SecurityFinding[]): number {
   }
 
   if (hasUnredactedSecret) {
-    findings.push({
-      entryIndex: e.index,
-      method: e.method,
-      url: e.url.full,
+    out.add(e, {
       location: 'Payload',
       name: 'Sensitive payload data',
+      value: endpointOf(e),
       valueSnippet: 'Contains credential/token/secret payload',
     })
-    return 1
   }
-
-  return 0
 }
 
 /** Cheap pre-check so large captures only JSON-parse bodies that might hold a credential. */
@@ -137,48 +149,47 @@ function responseObjectHasSecret(value: unknown): boolean {
 }
 
 /** Flags response bodies that hand back credentials, e.g. a login returning an access token. */
-function scanResponseBody(e: NormalizedEntry, findings: SecurityFinding[]): number {
-  if (!e.bodyText || e.encoding === 'base64' || !RESPONSE_SECRET_HINT.test(e.bodyText)) return 0
+function scanResponseBody(e: NormalizedEntry, out: FindingCollector): void {
+  if (!e.bodyText || e.encoding === 'base64' || !RESPONSE_SECRET_HINT.test(e.bodyText)) return
   let found: boolean
   try {
     found = responseObjectHasSecret(JSON.parse(e.bodyText))
   } catch {
     found = textContainsSecret(e.bodyText)
   }
-  if (!found) return 0
-  findings.push({
-    entryIndex: e.index,
-    method: e.method,
-    url: e.url.full,
-    location: 'Response Body',
-    name: 'Credential in response',
-    valueSnippet: 'Response returns a token, key or secret',
-  })
-  return 1
+  if (found) {
+    out.add(e, {
+      location: 'Response Body',
+      name: 'Credential in response',
+      value: endpointOf(e),
+      valueSnippet: 'Response returns a token, key or secret',
+    })
+  }
 }
 
 export function scanHarForSecrets(entries: NormalizedEntry[]): SecurityAuditResult {
-  const findings: SecurityFinding[] = []
-  let authHeadersCount = 0
-  let cookiesCount = 0
-  let queryTokensCount = 0
-  let bodySecretsCount = 0
+  const out = new FindingCollector()
 
   for (const e of entries) {
-    authHeadersCount += scanHeaders(e.requestHeaders, 'Request Header', e, findings)
-    authHeadersCount += scanHeaders(e.responseHeaders, 'Response Header', e, findings)
-    cookiesCount += scanCookies(e, findings)
-    queryTokensCount += scanQueryParams(e, findings)
-    bodySecretsCount += scanPayload(e, findings)
-    bodySecretsCount += scanResponseBody(e, findings)
+    scanHeaders(e.requestHeaders, 'Request Header', e, out)
+    scanHeaders(e.responseHeaders, 'Response Header', e, out)
+    scanCookies(e, out)
+    scanQueryParams(e, out)
+    scanPayload(e, out)
+    scanResponseBody(e, out)
   }
+
+  const findings = out.sorted()
+  const countIn = (...locations: SecurityFinding['location'][]): number =>
+    findings.filter((f) => locations.includes(f.location)).length
 
   return {
     totalFindings: findings.length,
-    authHeadersCount,
-    cookiesCount,
-    queryTokensCount,
-    bodySecretsCount,
+    highSeverityCount: findings.filter((f) => f.severity === 'high').length,
+    authHeadersCount: countIn('Request Header', 'Response Header'),
+    cookiesCount: countIn('Cookie'),
+    queryTokensCount: countIn('Query Parameter'),
+    bodySecretsCount: countIn('Payload', 'Response Body'),
     findings,
   }
 }

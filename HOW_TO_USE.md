@@ -173,7 +173,7 @@ Clicking any request row opens the **Deep Entry Inspector** side panel:
 ### Waterfall Timeline & Phase Analysis
 The **Waterfall** view (`3` on keyboard) displays a chronological timeline of all requests:
 - Understand concurrency, request chaining, and connection reuse.
-- **Zoom & Pan:** Use the zoom controls (`+`, `-`, `Reset`) or hold `Shift` + scroll to inspect tight microsecond spikes.
+- **Zoom & Pan:** Use the zoom controls (`+`, `−`, `Fit`) and hold `Shift` + scroll to move along the timeline.
 - **Hover Inspection:** Hover over any segment to see exact millisecond timings for DNS, TLS, TTFB, and download.
 
 ---
@@ -277,7 +277,7 @@ npm run analysor -- summary capture.har
 # Or by stored archive ID:
 npm run analysor -- summary 2026-09-05-auth-flow
 ```
-Pass `--json` to output machine-readable metrics for scripts. Dev noise (HMR, WebSockets, source maps, loopback traffic on another port) is filtered by default; pass `--include-noise` to keep it. The CLI summary shows average, median, and max latency; timing percentiles (p90/p95/p99) are only returned by the MCP `get_archive_summary` tool.
+Pass `--json` to output machine-readable metrics for scripts. Dev noise (HMR, WebSockets, source maps, loopback traffic on another port that your app did not make) is filtered by default; pass `--include-noise` to keep it. The CLI summary shows average, median, and max latency; timing percentiles (p90/p95/p99) are only returned by the MCP `get_archive_summary` tool.
 
 #### 4. `roi` — Find highest-impact bottlenecks
 ```bash
@@ -446,7 +446,7 @@ Analysor equips AI assistants with 11 specialized tools:
 | `inspect_request` | Complete request/response headers, cookies, timings, and truncated bodies (`entryIndex` >= 0). |
 | `analyze_waterfall` | Four-pillar health score (server speed, latency profile, transfer efficiency, reliability) and an issue list (slow TTFB, DNS, TLS, uncompressed responses). |
 | `compare_archives` | Side-by-side diff between baseline and current captures. |
-| `security_scan` | Scans for exposed API keys, bearer tokens, and session cookies. |
+| `security_scan` | Scans for exposed API keys, bearer tokens, passwords, and session cookies; merges repeats and lists the most harmful first. |
 | `import_archive` | Imports a `.har`, `.json`, `.har.gz`/`.gz`, or single-capture `.zip` into local storage for indexing. |
 | `manage_storage` | Prune (`keepCount` >= 0), delete, or tag archives in `.analysor/archives/`. Deleting an unknown ID returns `ARCHIVE_NOT_FOUND`. |
 | `open_in_ui` | Starts the Web GUI in the background (`port` 1024-65535, default 5176) and returns the URL; a file path is imported first. Returns `PORT_IN_USE` if the port is busy. |

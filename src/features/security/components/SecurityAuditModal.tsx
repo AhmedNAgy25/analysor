@@ -16,7 +16,7 @@ export function SecurityAuditModal({
 }) {
   const [isProcessing, setIsProcessing] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
-  const ref = useFocusTrap(true)
+  const ref = useFocusTrap(true, onClose)
 
   const audit = useMemo(
     () => scanHarForSecrets(activeFile.har.entries),

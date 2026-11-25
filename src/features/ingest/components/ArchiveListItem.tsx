@@ -68,7 +68,11 @@ export function ArchiveListItem({
                 onChange={(e) => onSetTagInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void onAddTag(item.id, item.tags)
-                  if (e.key === 'Escape') onSetActiveTagId(null)
+                  if (e.key === 'Escape') {
+                    // Cancel the tag only; without this the dialog would close too
+                    e.preventDefault()
+                    onSetActiveTagId(null)
+                  }
                 }}
                 placeholder="tag name..."
                 autoFocus

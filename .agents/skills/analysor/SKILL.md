@@ -23,7 +23,7 @@ Call `get_roi_analysis`:
   "topN": 5
 }
 ```
-`topN` is 1–50 (default 10). Dev noise (HMR, WebSockets, source maps, loopback requests on another port) is filtered by default; pass `"excludeNoise": false` to include it.
+`topN` is 1–50 (default 10). Dev noise (HMR, WebSockets, source maps, loopback requests on another port that the app did not make) is filtered by default; pass `"excludeNoise": false` to include it.
 
 Returns:
 - **`topRoiTargets`**: ranked requests with a composite **ROI Score (0–100)** (duration outlier, payload bloat, TTFB stalls, compression gaps, duplicates), a `category`, potential savings, a per-request `recommendation`, and an `entryIndex` for `inspect_request`.
@@ -69,7 +69,7 @@ When running within an MCP client, the following 11 tools are available:
 5. `inspect_request`: Deep inspection of headers, query parameters, cookies, timings, and body payload.
 6. `analyze_waterfall`: 0–100 health score, four pillar scores, and an issue list (TTFB, DNS, TLS, uncompressed). Not a critical-path analysis.
 7. `compare_archives`: Diff two captures (matched by method + URL, cache-busters ignored) with added/removed/changed requests and latency/byte deltas.
-8. `security_scan`: Detect leaked API keys, tokens, basic auth, and passwords in headers, cookies, query params, request payloads and response bodies.
+8. `security_scan`: Detect leaked API keys, tokens, basic auth, and passwords in headers, cookies, query params, request payloads and response bodies. Findings are distinct values, rated by `severity` and sorted most harmful first.
 9. `import_archive`: Add an external capture (`.har`, extension `.json`, `.har.gz`, single-capture `.zip`) to managed project storage.
 10. `manage_storage`: Delete, tag, or prune archives.
 11. `open_in_ui`: Start the Web GUI in the background and open the browser with the archive (id or file path) pre-loaded; returns the URL immediately.
@@ -92,5 +92,5 @@ Then `security_scan` for leaks, or `compare_archives` for before/after.
 - Accepted inputs: `.har`, `.json` (Chrome extension export), `.har.gz`/`.gz`, and a `.zip` containing exactly one `.har`.
 - `query_requests`: `limit` 1–200 (default 30), `offset` >= 0. `list_archives`: `limit` 1–200 (default 50). `get_roi_analysis`: `topN` 1–50. `inspect_request`: `entryIndex` integer >= 0. `open_in_ui`: `port` 1024–65535. Out-of-range values return a validation error.
 - `inspect_request` truncates request and response bodies to the first 10,000 characters (`truncated: true`).
-- Dev noise is filtered by default in the summary, ROI and waterfall tools (`excludeNoise: false` / `--include-noise` to disable). `query_requests` and `compare_archives` do not filter noise.
+- Dev noise is filtered by default in the summary, ROI, waterfall and `query_requests` tools (`excludeNoise: false` / `--include-noise` to disable). A local frontend's own API on another port is kept. `compare_archives` does not filter noise.
 - Errors are `CODE: message`, e.g. `ARCHIVE_NOT_FOUND`, `ENTRY_NOT_FOUND`, `PORT_IN_USE`.

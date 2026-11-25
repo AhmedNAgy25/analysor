@@ -172,24 +172,24 @@ export interface ImportLimits {
   maxEntries?: number
 }
 
+/** The text an import stores: HAR as is, an extension export converted to HAR. */
+function toStoredText(rawText: string): string {
+  if (detectFormatFromText(rawText) !== 'extension-json') return rawText
+  try {
+    const doc = JSON.parse(rawText) as ExtensionJsonDoc
+    return JSON.stringify(convertExtensionJsonToHar(doc), null, 2)
+  } catch (err) {
+    throw new Error(`EXTENSION_JSON_INVALID: Failed to parse or convert Extension JSON: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
 export function importRawArchive(
   rawText: string,
   originalName: string,
   tags: string[] = [],
   limits: ImportLimits = {},
 ): ArchiveMetadata {
-  let processedText = rawText
-  const detectedFormat = detectFormatFromText(rawText)
-  if (detectedFormat === 'extension-json') {
-    try {
-      const doc = JSON.parse(rawText) as ExtensionJsonDoc
-      const harDoc = convertExtensionJsonToHar(doc)
-      processedText = JSON.stringify(harDoc, null, 2)
-    } catch (err) {
-      throw new Error(`EXTENSION_JSON_INVALID: Failed to parse or convert Extension JSON: ${err instanceof Error ? err.message : String(err)}`)
-    }
-  }
-
+  const processedText = toStoredText(rawText)
   const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
   const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
   if (processedText.length > maxBytes) {
@@ -272,6 +272,32 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
   const rawText = harTextFromBytes(fs.readFileSync(resolvedPath), path.basename(resolvedPath))
   const fileName = path.basename(resolvedPath).replace(/\.gz$/i, '')
   return importRawArchive(rawText, fileName, tags)
+}
+
+function hasStoredText(archive: ArchiveMetadata, text: string): boolean {
+  const filePath = getArchivePath(archive.id)
+  return fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf-8') === text
+}
+
+export interface UploadResult {
+  meta: ArchiveMetadata
+  /** True when the same capture was already stored and nothing was written. */
+  reused: boolean
+}
+
+/**
+ * Stores an uploaded capture, or returns the one already stored when the name and
+ * the content are the same, so uploading a file twice does not duplicate it.
+ */
+export function importUpload(rawText: string, originalName: string, tags: string[] = []): UploadResult {
+  const text = toStoredText(rawText)
+  const fileName = path.basename(originalName)
+  const size = Buffer.byteLength(text, 'utf-8')
+  const existing = readIndex().archives.find(
+    (a) => a.fileName === fileName && a.fileSizeBytes === size && hasStoredText(a, text),
+  )
+  if (!existing) return { meta: importRawArchive(text, fileName, tags), reused: false }
+  return { meta: tags.length > 0 ? tagArchive(existing.id, tags) : existing, reused: true }
 }
 
 /**

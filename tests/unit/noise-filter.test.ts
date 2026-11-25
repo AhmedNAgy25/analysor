@@ -6,6 +6,8 @@ import {
   isLoopbackHost,
   countNoiseByType,
 } from '../../src/shared/lib/noise-filter'
+import { splitUrl } from '../../src/shared/lib/url'
+import type { NormalizedEntry } from '../../src/shared/types/har'
 import { makeEntry } from './helpers'
 
 describe('noise-filter', () => {
@@ -117,6 +119,32 @@ describe('noise-filter', () => {
       const result = classifyEntry(diffPortDaemon, primaryOrigin)
       expect(result.isNoise).toBe(true)
       expect(result.category).toBe('unrelated_loopback')
+    })
+
+    describe("a local app's own API on another port", () => {
+      const primaryOrigin = { host: 'localhost', port: '3000', isLoopback: true }
+      const apiUrl = splitUrl('http://127.0.0.1:5000/api/v1/auth/login')
+      const classify = (over: Partial<NormalizedEntry>) =>
+        classifyEntry(makeEntry({ url: apiUrl, ...over }), primaryOrigin).category
+
+      it('is kept when Origin, Referer or the initiator is the app', () => {
+        expect(classify({ requestHeaders: [{ name: 'Origin', value: 'http://localhost:3000' }] })).toBe('clean')
+        expect(classify({ requestHeaders: [{ name: 'referer', value: 'http://localhost:3000/login' }] })).toBe('clean')
+        expect(classify({ initiatorUrl: 'http://localhost:3000/_next/app.js' })).toBe('clean')
+      })
+
+      it('is noise when another program or site made the call', () => {
+        expect(classify({})).toBe('unrelated_loopback')
+        expect(classify({ requestHeaders: [{ name: 'Origin', value: 'http://localhost:8080' }] })).toBe('unrelated_loopback')
+        expect(classify({ requestHeaders: [{ name: 'Origin', value: 'http://example.com:3000' }] })).toBe('unrelated_loopback')
+        expect(classify({ requestHeaders: [{ name: 'Origin', value: 'null' }] })).toBe('unrelated_loopback')
+      })
+
+      it('still drops HMR sockets and source maps the app asked for', () => {
+        const initiatorUrl = 'http://localhost:3000/'
+        expect(classify({ initiatorUrl, status: 101 })).toBe('dev_tooling')
+        expect(classify({ initiatorUrl, url: splitUrl('http://localhost:5000/app.js.map') })).toBe('dev_tooling')
+      })
     })
 
     it('preserves legitimate application traffic on local app', () => {

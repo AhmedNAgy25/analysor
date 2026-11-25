@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth } from '../../src/features/waterfall/lib/waterfall'
+import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth, zoomScale } from '../../src/features/waterfall/lib/waterfall'
 import { makeEntry } from './helpers'
 
 describe('fitScale', () => {
   it('scales span to container', () => {
     expect(fitScale(10_000, 1000)).toBe(10)
     expect(fitScale(10_000, 0)).toBeGreaterThan(0)
+  })
+})
+
+describe('zoomScale', () => {
+  it('widens the bars when zooming in and narrows them when zooming out', () => {
+    const scale = 10
+    expect(timelineWidth(10_000, zoomScale(scale, 'in'), 900)).toBeGreaterThan(timelineWidth(10_000, scale, 900))
+    expect(zoomScale(scale, 'out')).toBeGreaterThan(scale)
+    expect(zoomScale(zoomScale(scale, 'in'), 'out')).toBeCloseTo(scale)
+    expect(zoomScale(0.01, 'in')).toBe(0.01)
   })
 })
 

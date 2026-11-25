@@ -1,6 +1,7 @@
 import type { DiffEntry } from '../lib/diff'
 import { MethodBadge, StatusBadge } from '../../../shared/ui/ui'
 import { formatBytes, formatMs } from '../../../shared/lib/format'
+import { displayHost } from '../../../shared/lib/url'
 
 export interface DiffRowProps {
   d: DiffEntry
@@ -24,7 +25,7 @@ export function DiffRow({ d, fileId, openFileId, kind }: DiffRowProps) {
       <StatusBadge status={e.status} />
 
       <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-text-dim" dir="ltr">
-        <span className="text-text-faint">{e.url.host}</span>
+        <span className="text-text-faint">{displayHost(e.url)}</span>
         <span className="text-text font-medium">{e.url.pathname}</span>
       </span>
 

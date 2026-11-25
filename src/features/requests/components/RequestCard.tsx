@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import type { NormalizedEntry } from '../../../shared/types/har'
 import type { RoiTarget } from '../../summary'
 import { formatBytes, formatMs } from '../../../shared/lib/format'
+import { displayHost } from '../../../shared/lib/url'
 import { cx } from '../../../shared/lib/cx'
 import { typeColor, statusColor } from '../../../shared/lib/colors'
 import { Icon, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
@@ -83,7 +84,7 @@ export const RequestCard = memo(function RequestCard({
         
         <div className="flex items-center gap-1 mt-0.5 ml-5">
           <span className="min-w-0 truncate font-mono text-[11px] text-text-dim" dir="ltr">
-            <span className="text-text-faint">{e.url.host}</span>
+            <span className="text-text-faint">{displayHost(e.url)}</span>
             {e.url.pathname}
           </span>
           {roiTarget && (

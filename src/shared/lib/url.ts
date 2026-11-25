@@ -7,6 +7,11 @@ export interface UrlParts {
   full: string
 }
 
+/** Host as a person would write it: `localhost:5000`, without a default port. */
+export function displayHost({ host, port }: Pick<UrlParts, 'host' | 'port'>): string {
+  return port ? `${host}:${port}` : host
+}
+
 export function splitUrl(url: string): UrlParts {
   let protocol = ''
   let host = ''

@@ -1,4 +1,5 @@
 import type { NormalizedEntry } from '../types/har.js'
+import { splitUrl } from './url.js'
 
 export type NoiseCategory = 'dev_tooling' | 'browser_noise' | 'unrelated_loopback' | 'clean'
 
@@ -52,6 +53,23 @@ export function detectPrimaryOrigin(entries: NormalizedEntry[]): PrimaryOrigin |
   const isLoopback = isLoopbackHost(host)
 
   return { host, port, isLoopback }
+}
+
+/**
+ * True when the captured app itself made this request. A local frontend usually
+ * talks to an API on another port, and the browser names the calling page in
+ * `Origin` / `Referer` (or the initiator), which a background daemon never has.
+ */
+function isCalledByPrimaryApp(entry: NormalizedEntry, primaryOrigin: PrimaryOrigin): boolean {
+  const callers = entry.requestHeaders
+    .filter((h) => ['origin', 'referer'].includes(h.name.toLowerCase()))
+    .map((h) => h.value)
+  if (entry.initiatorUrl) callers.push(entry.initiatorUrl)
+
+  return callers.some((caller) => {
+    const { host, port } = splitUrl(caller)
+    return isLoopbackHost(host) && port === primaryOrigin.port
+  })
 }
 
 /**
@@ -196,8 +214,10 @@ export function classifyEntry(
     }
 
     if (primaryOrigin.isLoopback && isLoopbackHost(host)) {
-      // Both are loopback: check if hitting an entirely different local server port
-      if (primaryOrigin.port && url.port && primaryOrigin.port !== url.port) {
+      // Both are loopback: another port is the app's own API if the app called it,
+      // and an unrelated local service otherwise.
+      const isOtherPort = primaryOrigin.port && url.port && primaryOrigin.port !== url.port
+      if (isOtherPort && !isCalledByPrimaryApp(entry, primaryOrigin)) {
         return {
           isNoise: true,
           category: 'unrelated_loopback',

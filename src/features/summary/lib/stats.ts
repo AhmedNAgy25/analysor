@@ -1,4 +1,5 @@
 import type { NormalizedEntry, NormalizedHar } from '../../../shared/types/har'
+import { displayHost } from '../../../shared/lib/url.js'
 
 export interface Bucket {
   key: string
@@ -27,10 +28,11 @@ export interface Stats {
   largest: NormalizedEntry[]
 }
 
-const GROUP_OF = (code: number): string => {
-  if (code === 0) return '0'
-  return `${Math.floor(code / 100)}s`
-}
+/** Requests that never got an HTTP status: blocked, aborted or failed to connect. */
+export const NO_RESPONSE = 'No response'
+
+const statusClass = (code: number): string =>
+  code > 0 ? `${Math.floor(code / 100)}xx` : NO_RESPONSE
 
 function group(
   entries: NormalizedEntry[],
@@ -86,9 +88,9 @@ export function computeStats(source: NormalizedHar | NormalizedEntry[]): Stats {
     okCount,
     errCount: failed.length,
     failed,
-    byStatus: group(entries, (e) => GROUP_OF(e.status), 8),
+    byStatus: group(entries, (e) => statusClass(e.status), 8),
     byMethod: group(entries, (e) => e.method, 8),
-    byDomain: group(entries, (e) => e.url.host, 10),
+    byDomain: group(entries, (e) => displayHost(e.url), 10),
     byMime: group(entries, (e) => e.mimeType || 'unknown', 10),
     byType: group(entries, (e) => e.resourceType, 10),
     byInitiator: group(entries, (e) => e.initiatorType || 'unknown', 8),

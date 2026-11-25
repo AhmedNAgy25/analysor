@@ -789,7 +789,7 @@ Analysor is a unified, offline-first network intelligence and HTTP Archive (HAR)
     ```
   - **Scenario 3: Developer Diagnostics & Storage Purge**
     ```gherkin
-    Given developer diagnostics enabled via `VITE_ENABLE_DEVTOOLS=true`
+    Given developer diagnostics enabled via `VITE_ENABLE_DEVTOOLS=true` while running `npm run dev`
     When the user clicks the floating "Dev Inspector" tool
     Then a modal opens displaying IndexedDB item count, estimated byte size, and Web Worker status
     And clicking "Purge Storage" clears IndexedDB safely with a confirmation dialog

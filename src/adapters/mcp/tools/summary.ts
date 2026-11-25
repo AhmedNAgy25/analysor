@@ -14,7 +14,7 @@ export function registerSummaryTool(server: McpServer): void {
     'Returns high-level performance metrics for a HAR archive: total requests, data transferred, timing stats (total, average, median, p90, p95, p99, max), status code distribution, domain breakdown, top 5 slowest/largest requests, and up to 10 failed requests. Start here to get an overview, then drill down with query_requests.',
     {
       archive: z.string().describe('Archive ID from list_archives or filesystem path to a .har, .json (Analysor extension export), .har.gz, or single-capture .zip file'),
-      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port than the main site are treated as noise; pass false to include them'),
+      excludeNoise: z.boolean().default(true).describe('Filter out dev tooling (HMR, WebSockets, maps) and local background noise (default true). Loopback requests on a different port are noise unless the captured app made them (its own local API stays); pass false to include everything'),
     },
     async ({ archive, excludeNoise }) => {
       try {
