@@ -1,0 +1,132 @@
+name: Release
+
+# Publishes to npm when master gets a version that is not on npm yet.
+# A push with an already published version only runs the gates.
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - name: Work out what is left to publish
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES_FILE: notes.md
+        run: npx tsx scripts/plan-release.ts
+
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.release == 'true'
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  # Builds without publish rights, so a dependency cannot reach npm
+  pack:
+    name: Pack
+    needs: [verify, plan]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm run test:pack
+
+      - run: npm pack
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: analysor-*.tgz
+          if-no-files-found: error
+
+  publish:
+    name: Publish to npm
+    needs: [plan, pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # npm trusted publishing: no stored token
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+
+      - name: Publish
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: npm publish "./analysor-$VERSION.tgz" --ignore-scripts --access public
+
+  github-release:
+    name: Tag and GitHub Release
+    needs: [verify, plan, publish]
+    # Also runs when npm already has the version but an earlier run stopped before this step
+    if: >-
+      !cancelled()
+      && needs.verify.result == 'success'
+      && needs.plan.outputs.release == 'true'
+      && (needs.publish.result == 'success' || needs.plan.outputs.publish == 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+
+      - name: Create the tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "Analysor $TAG" --notes-file notes.md

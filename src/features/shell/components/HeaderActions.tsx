@@ -1,4 +1,4 @@
-import { Shield, Moon, Sun, HardDrive } from 'lucide-react'
+import { Shield, Moon, Sun, HardDrive, Sparkles } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getStoredTheme, cycleTheme, applyTheme, resolveTheme, type Theme } from '../../../shared/lib/theme'
 import { useStore } from '../../../store/index'
@@ -10,11 +10,13 @@ export function HeaderActions({
   onOpenCommandPalette,
   onOpenShortcuts,
   onOpenStorageManager,
+  onOpenWhatsNew,
 }: {
   onOpenSecurityAudit?: () => void
   onOpenCommandPalette?: () => void
   onOpenShortcuts?: () => void
   onOpenStorageManager?: () => void
+  onOpenWhatsNew?: () => void
 }) {
   const [themeMode, setThemeMode] = useState<Theme>('system')
   
@@ -79,6 +81,19 @@ export function HeaderActions({
       >
         {resolvedTheme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
       </button>
+
+      {/* Left out on phones, where the header is full; the command palette has it too */}
+      {onOpenWhatsNew && (
+        <button
+          type="button"
+          onClick={onOpenWhatsNew}
+          className="btn-sm hidden sm:inline-flex h-7 w-7 justify-center p-0 text-text-dim hover:text-text cursor-pointer"
+          aria-label="What's New"
+          title="What's New"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {onOpenShortcuts && (
         <button
