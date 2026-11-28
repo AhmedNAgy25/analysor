@@ -12,6 +12,16 @@
   </p>
 </div>
 
+![Summary: performance grade, headline metrics and High-ROI targets with ~21 s of potential savings](docs/images/summary.webp)
+
+| Requests, sorted by ROI | Waterfall |
+| :---: | :---: |
+| ![Requests table filtered to High ROI, with the 19 s chatbot call on top](docs/images/requests-roi.webp) | ![Waterfall with the 19 s request standing out at the end](docs/images/waterfall.webp) |
+| **Compare two captures** | **The same analysis in the terminal** |
+| ![Diff of two captures: 252 to 292 requests, 284 ms faster on average](docs/images/diff.webp) | ![analysor roi printing the top 5 bottlenecks and ~21 s of savings](docs/images/cli-roi.webp) |
+
+The Summary, Requests, Waterfall and terminal screenshots use `sample-hars/nezuko-system.vercel.app-baseEmp.har` from this repository, so `analysor roi sample-hars/nezuko-system.vercel.app-baseEmp.har` gives the same numbers.
+
 ---
 
 ## ✨ Features

@@ -6,6 +6,10 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ## [Unreleased]
 
+### Added
+
+- The README shows screenshots of the Summary, Requests, Waterfall and Diff views and of `analysor roi`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added
