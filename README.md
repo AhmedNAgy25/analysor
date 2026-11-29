@@ -12,6 +12,8 @@
   </p>
 </div>
 
+> **Stable version:** install it with `npm install -g analysor`, or download the [latest release](https://github.com/AhmedNAgy25/analysor/releases/latest). On GitHub, the default `dev` branch holds work that is not released yet, and `master` holds the released code.
+
 ![Summary: performance grade, headline metrics and High-ROI targets with ~21 s of potential savings](docs/images/summary.webp)
 
 | Requests, sorted by ROI | Waterfall |
