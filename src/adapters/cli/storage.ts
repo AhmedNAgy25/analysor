@@ -254,7 +254,7 @@ export function importRawArchive(
   return meta!
 }
 
-export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
+function readArchiveFile(filePath: string): { rawText: string; fileName: string } {
   const resolvedPath = path.resolve(process.cwd(), filePath)
   if (!fs.existsSync(resolvedPath)) {
     throw new Error(`ARCHIVE_NOT_FOUND: Archive file not found at: ${filePath}`)
@@ -271,12 +271,24 @@ export function importArchive(filePath: string, tags: string[] = []): ArchiveMet
 
   const rawText = harTextFromBytes(fs.readFileSync(resolvedPath), path.basename(resolvedPath))
   const fileName = path.basename(resolvedPath).replace(/\.gz$/i, '')
+  return { rawText, fileName }
+}
+
+export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
+  const { rawText, fileName } = readArchiveFile(filePath)
   return importRawArchive(rawText, fileName, tags)
 }
 
 function hasStoredText(archive: ArchiveMetadata, text: string): boolean {
   const filePath = getArchivePath(archive.id)
   return fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf-8') === text
+}
+
+function findMatchingArchive(fileName: string, text: string): ArchiveMetadata | undefined {
+  const size = Buffer.byteLength(text, 'utf-8')
+  return readIndex().archives.find(
+    (a) => a.fileName === fileName && a.fileSizeBytes === size && hasStoredText(a, text),
+  )
 }
 
 export interface UploadResult {
@@ -292,25 +304,18 @@ export interface UploadResult {
 export function importUpload(rawText: string, originalName: string, tags: string[] = []): UploadResult {
   const text = toStoredText(rawText)
   const fileName = path.basename(originalName)
-  const size = Buffer.byteLength(text, 'utf-8')
-  const existing = readIndex().archives.find(
-    (a) => a.fileName === fileName && a.fileSizeBytes === size && hasStoredText(a, text),
-  )
+  const existing = findMatchingArchive(fileName, text)
   if (!existing) return { meta: importRawArchive(text, fileName, tags), reused: false }
   return { meta: tags.length > 0 ? tagArchive(existing.id, tags) : existing, reused: true }
 }
 
 /**
- * Returns the stored archive for a HAR file on disk, importing it on first use.
- * A previous import with the same file name and byte size is reused, so running
- * `analysor view file.har` repeatedly does not pile up duplicate archives.
+ * Reuses a stored archive when its name and content match the file on disk.
  */
 export function ensureImported(filePath: string, tags: string[] = []): ArchiveMetadata {
-  const resolved = path.resolve(process.cwd(), filePath)
-  const fileName = path.basename(resolved)
-  const size = fs.statSync(resolved).size
-  const existing = readIndex().archives.find((a) => a.fileName === fileName && a.fileSizeBytes === size)
-  return existing ?? importArchive(resolved, tags)
+  const { rawText, fileName } = readArchiveFile(filePath)
+  const text = toStoredText(rawText)
+  return findMatchingArchive(fileName, text) ?? importRawArchive(text, fileName, tags)
 }
 
 export function listArchives(filter?: { tag?: string }): ArchiveMetadata[] {
