@@ -8,6 +8,15 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 - Proposing new features
 - Becoming a maintainer
 
+## Picking an Issue
+
+Issues labeled `good first issue` or `help wanted` are open to anyone.
+
+- **The first pull request wins, not the first comment.** A comment such as "I'm on it" does not reserve an issue. To claim one, open a pull request, even a draft, and link the issue (`Fixes #123`).
+- **It is fine to comment first** to say how you plan to fix it, especially for larger changes. That helps others avoid duplicate work, but it is not a reservation.
+- **If two pull requests fix the same issue,** the maintainer reviews them in the order they were opened and merges the first one that is complete and correct.
+- **If you can no longer work on something,** a short comment helps others pick it up.
+
 ## Development Setup
 
 1. Fork the repo and clone your fork
