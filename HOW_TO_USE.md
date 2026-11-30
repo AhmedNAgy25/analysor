@@ -373,13 +373,13 @@ Analysor features a built-in **stdio Model Context Protocol (MCP)** server (`bin
 ### Client Configurations
 
 #### Anti-Gravity (AGY)
-Add to `~/.gemini/config/mcp_config.json`:
+Add to `~/.gemini/config/mcp_config.json`. Replace `/path/to/analysor` with the absolute path to your local checkout:
 ```json
 {
   "mcpServers": {
     "analysor": {
       "command": "npx",
-      "args": ["tsx", "/home/ahmed/analysor/bin/mcp.ts"],
+      "args": ["tsx", "/path/to/analysor/bin/mcp.ts"],
       "env": {
         "NODE_ENV": "development"
       }
@@ -469,9 +469,9 @@ The Analysor Chrome Extension captures full, authenticated network traffic from 
 1. Open Google Chrome (or Chromium-based browser: Edge, Brave, Arc).
 2. Go to `chrome://extensions/`.
 3. Toggle on **Developer mode** in the upper-right corner.
-4. Click **Load unpacked** and choose the `extension/` folder in this repository:
+4. Click **Load unpacked** and choose the `extension/` folder in your local checkout (replace `/path/to/analysor` with its actual path):
    ```
-   /home/ahmed/analysor/extension
+   /path/to/analysor/extension
    ```
 5. The **Analysor** icon will appear in your browser toolbar.
 

@@ -2,7 +2,7 @@
 
 > **Analysis Date:** September 2026 · Reviewed 2026-10-31 (status lines added per gap; original descriptions kept as written)  
 > **Target System:** Analysor (Web GUI, Standalone CLI, MCP Server, Chrome Extension)  
-> **Repository:** `/home/ahmed/analysor`
+> **Repository:** `/path/to/analysor`
 
 ---
 
