@@ -10,6 +10,10 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 - The README shows screenshots of the Summary, Requests, Waterfall and Diff views and of `analysor roi`.
 
+### Fixed
+
+- `analysor view` opens an edited capture even when its filename and size stay the same.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added
