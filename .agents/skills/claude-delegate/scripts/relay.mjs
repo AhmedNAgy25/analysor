@@ -126,7 +126,7 @@ const SCHEMA = "delegate-relay.result.v1";
 const MAX_BRIEF_BYTES = 10_000_000;
 const MAX_TIMER_MS = 2_147_483_647;
 const EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max", "ultracode"]);
-const SAFE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]-]*$/;
+const SAFE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:@/[\]-]*$/;
 const SAFE_SESSION = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 
 const IMPLEMENTER_KEY = "claude";

@@ -76,8 +76,8 @@
  */
 
 import {spawn, execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, existsSync, appendFileSync, statSync, readlinkSync, lstatSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
-import {join, resolve, basename, dirname, sep, isAbsolute, relative } from "node:path";
+import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, existsSync, statSync, readlinkSync, lstatSync, openSync, readSync, closeSync, realpathSync } from "node:fs";
+import {join, resolve, basename, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { constants, tmpdir, homedir } from "node:os";
 import { StringDecoder } from "node:string_decoder";
