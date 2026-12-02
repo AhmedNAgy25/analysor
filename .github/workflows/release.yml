@@ -16,6 +16,12 @@ permissions:
 jobs:
   verify:
     uses: ./.github/workflows/ci.yml
+    # ci.yml asks for pull-requests: read to list a pull request's files; a release never skips gates.
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      force-full: true
 
   plan:
     name: Plan

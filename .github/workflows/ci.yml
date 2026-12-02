@@ -6,6 +6,11 @@ on:
   pull_request:
   # release.yml runs these gates for every push to master
   workflow_call:
+    inputs:
+      force-full:
+        description: Run every gate, even when only documentation changed.
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,10 +18,53 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+
+      # Only "code=false" skips the gates. Any failure here leaves the gates running.
+      - name: Classify the change
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          FORCE_FULL: ${{ inputs.force-full }}
+        run: |
+          echo "code=true" >> "$GITHUB_OUTPUT"
+          [ "$FORCE_FULL" = "true" ] && { echo "Full run requested by the caller."; exit 0; }
+          case "$EVENT" in
+            pull_request) files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename') ;;
+            push)
+              case "$BEFORE" in ''|0000000000000000000000000000000000000000) exit 0 ;; esac
+              # The compare API lists at most 300 files; a bigger push runs everything.
+              files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) >= 300 then "" else .files[].filename end') ;;
+            *) exit 0 ;;
+          esac
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | bash scripts/ci/docs-only.sh; then
+            echo "Documentation only: skipping the build and test gates."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
     name: Gates and tests
+    needs: changes
+    # A skipped job counts as passed for the required check, so docs-only pull requests can merge.
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
