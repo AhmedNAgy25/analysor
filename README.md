@@ -1,6 +1,7 @@
 <div align="center">
+  <img src="docs/images/logo.svg" alt="Analysor logo" width="96" height="96" />
   <h1>Analysor</h1>
-  <p><strong>A fast, offline-first viewer for HAR (HTTP Archive) files.</strong></p>
+  <p><strong>A privacy-first, offline analyzer for HAR (HTTP Archive) files: performance, security, reports and AI agents.</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
   [![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
