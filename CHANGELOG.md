@@ -10,6 +10,10 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 - The README shows screenshots of the Summary, Requests, Waterfall and Diff views and of `analysor roi`.
 
+### Changed
+
+- The Chrome extension and the README use the Analysor logo, the same waterfall bars as the web UI's tab icon.
+
 ### Fixed
 
 - `analysor view` opens an edited capture even when its filename and size stay the same.

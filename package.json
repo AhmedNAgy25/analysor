@@ -1,7 +1,7 @@
 {
   "name": "analysor",
   "version": "1.1.0",
-  "description": "Privacy-first, offline HAR (HTTP Archive) analyzer: web UI, CLI, and MCP server for finding slow requests, heavy payloads, regressions, and leaked secrets.",
+  "description": "Privacy-first, offline HAR analyzer. Find slow requests and heavy payloads with ROI scoring, compare before/after captures to prove each optimization, scan and redact leaked secrets, and share executive reports. Web UI, CLI, Chrome capture extension, and an MCP server with 11 tools for AI agents.",
   "keywords": [
     "har",
     "http-archive",
