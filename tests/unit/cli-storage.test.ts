@@ -14,6 +14,9 @@ import {
   writeIndex,
   importRawArchive,
   importUpload,
+  importStagedUpload,
+  replaceArchiveContent,
+  readArchiveRaw,
   getStorageStats,
 } from '../../src/adapters/cli/storage'
 
@@ -175,25 +178,25 @@ describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
     )
   })
 
-  it('refuses importArchive before reading oversized files', () => {
-    // Sparse file: stat reports 201 MB without allocating it.
+  it('rejects importArchive of binary data instead of a HAR file', () => {
+    // Sparse file: stat reports 201 MB without allocating it. There is no size
+    // gate anymore; the zero-filled content is rejected as binary data.
     const bigPath = path.join(getArchivesDir(), '..', 'sparse-big.har')
     fs.writeFileSync(bigPath, '{"log":{}}')
     fs.truncateSync(bigPath, 201 * 1024 * 1024)
     try {
-      expect(() => importArchive(bigPath)).toThrow(/exceeds the size limit/)
+      expect(() => importArchive(bigPath)).toThrow(/binary data/)
     } finally {
       fs.unlinkSync(bigPath)
     }
   })
 
-  it('refuses resolveArchive before reading oversized files', () => {
-    // Sparse file: stat reports 201 MB without allocating it.
+  it('rejects resolveArchive of binary data instead of a HAR file', () => {
     const bigPath = path.join(getArchivesDir(), '..', 'sparse-resolve.har')
     fs.writeFileSync(bigPath, '{"log":{}}')
     fs.truncateSync(bigPath, 201 * 1024 * 1024)
     try {
-      expect(() => resolveArchive(bigPath)).toThrow(/exceeds the size limit/)
+      expect(() => resolveArchive(bigPath)).toThrow(/binary data/)
     } finally {
       fs.unlinkSync(bigPath)
     }
@@ -250,5 +253,88 @@ describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
     } finally {
       fs.unlinkSync(sentinel)
     }
+  })
+
+  describe('staged streaming import and replace', () => {
+    const harText = (comment: string, auth = 'Bearer SECRET1') =>
+      JSON.stringify({
+        log: {
+          version: '1.2',
+          creator: { name: 't', version: '1' },
+          comment,
+          entries: [
+            {
+              startedDateTime: '2026-01-01T00:00:00.000Z',
+              request: {
+                method: 'GET',
+                url: 'https://example.com/x',
+                headers: [{ name: 'Authorization', value: auth }],
+              },
+              response: { status: 200, headers: [], content: { size: 0, mimeType: 'text/plain', text: '' } },
+            },
+          ],
+        },
+      })
+
+    const staged = (text: string) => {
+      const p = path.join(getArchivesDir(), `.test-staged-${Math.random().toString(36).slice(2)}.tmp`)
+      fs.writeFileSync(p, text, 'utf-8')
+      return p
+    }
+
+    it('stores a staged upload and reuses it when the same content arrives again', () => {
+      const first = importStagedUpload(staged(harText('one')), 'staged-upload.har', ['staged-tag'])
+      try {
+        expect(first.reused).toBe(false)
+        expect(readArchiveRaw(first.meta.id)).toContain('SECRET1')
+        expect(first.meta.entryCount).toBe(1)
+        expect(first.meta.url).toBe('https://example.com/x')
+
+        const again = importStagedUpload(staged(harText('one')), 'staged-upload.har')
+        expect(again.reused).toBe(true)
+        expect(again.meta.id).toBe(first.meta.id)
+      } finally {
+        deleteArchive(first.meta.id)
+      }
+    })
+
+    it('rejects a staged upload that is not a HAR and leaves no archive behind', () => {
+      expect(() => importStagedUpload(staged('{"nope":true}'), 'bad-staged.har')).toThrow(/HAR_INVALID/)
+      expect(listArchives().some((a) => a.fileName === 'bad-staged.har')).toBe(false)
+    })
+
+    it('replaces stored content while preserving id, name, tags, and capture time', () => {
+      const { meta } = importStagedUpload(staged(harText('orig')), 'replace-me.har', ['keep-me'])
+      try {
+        const redacted = harText('orig', 'Bearer [REDACTED]')
+        const replaced = replaceArchiveContent(meta.id, staged(redacted))
+        expect(replaced.id).toBe(meta.id)
+        expect(replaced.fileName).toBe(meta.fileName)
+        expect(replaced.tags).toEqual(['keep-me'])
+        expect(replaced.capturedAt).toBe(meta.capturedAt)
+        expect(replaced.fileSizeBytes).toBe(Buffer.byteLength(redacted))
+        expect(readArchiveRaw(meta.id)).toBe(redacted)
+        expect(readArchiveRaw(meta.id)).not.toContain('SECRET1')
+      } finally {
+        deleteArchive(meta.id)
+      }
+    })
+
+    it('refuses to replace an unknown archive and discards the staged file', () => {
+      const temp = staged(harText('orig'))
+      expect(() => replaceArchiveContent('no-such-archive', temp)).toThrow(/ARCHIVE_NOT_FOUND/)
+      expect(fs.existsSync(temp)).toBe(false)
+    })
+
+    it('leaves the stored archive untouched when the replacement is invalid', () => {
+      const { meta } = importStagedUpload(staged(harText('orig')), 'replace-invalid.har')
+      try {
+        const before = readArchiveRaw(meta.id)
+        expect(() => replaceArchiveContent(meta.id, staged('not json at all'))).toThrow(/HAR_INVALID/)
+        expect(readArchiveRaw(meta.id)).toBe(before)
+      } finally {
+        deleteArchive(meta.id)
+      }
+    })
   })
 })
