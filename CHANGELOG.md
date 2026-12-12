@@ -17,6 +17,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 ### Fixed
 
 - `analysor view` opens an edited capture even when its filename and size stay the same.
+- The MCP server's bundled dependencies no longer contain known security vulnerabilities.
 
 ## [1.1.0] - 2026-11-28
 
