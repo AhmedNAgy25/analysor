@@ -205,13 +205,15 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
           const size = new Blob([text]).size
           const { har, stats, parseMs } = await parseInWorker(text, name, size)
 
-          // If connected to unified filesystem backend, save to .analysor/archives
+          // If connected to unified filesystem backend, save to .analysor/archives.
+          // The raw text is streamed as the body (no JSON wrapping), so large
+          // captures are bounded by disk on the server, not by a body cap.
           if (get().storageBackend === 'fs') {
             try {
-              const res = await fetch('/api/archives', {
+              const res = await fetch(`/api/archives?fileName=${encodeURIComponent(name)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fileName: name, content: text, tags: [] }),
+                body: new Blob([text], { type: 'application/json' }),
               })
               if (res.ok) {
                 const data = (await res.json()) as { ok: boolean; id: string }
@@ -314,8 +316,10 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
 
   async sanitizeFile(fileId, options = {}) {
     const { inPlace = true, download = false } = options
+    const backend = get().storageBackend
+    const outcome = { stored: false, backend }
     const file = get().files.find((f) => f.id === fileId)
-    if (!file) return
+    if (!file) return outcome
 
     const redactedRawHar = redactHarDoc(file.har.raw)
     const jsonStr = JSON.stringify(redactedRawHar, null, 2)
@@ -341,20 +345,49 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
         }
 
         await saveHarFileToStorage(updatedFile)
-
         set({
           files: get().files.map((f) => (f.id === fileId ? updatedFile : f)),
         })
+
+        // In server (fs) mode the stored archive in .analysor/archives is a
+        // second persistent copy: replacing it is what keeps the secrets from
+        // coming back when the archive is reopened. The session is already
+        // sanitized at this point, so a failed server write is reported as a
+        // warning — never as success.
+        if (backend === 'fs') {
+          try {
+            const res = await fetch(`/api/archives/${encodeURIComponent(fileId)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: new Blob([jsonStr], { type: 'application/json' }),
+            })
+            if (!res.ok) throw new Error(`Server responded ${res.status}`)
+            outcome.stored = true
+            void get().fetchStorageStats()
+          } catch (e) {
+            console.error('Failed to update stored archive:', e)
+            showToast(
+              'Sanitized in this session only — the stored archive on the server was NOT updated',
+              'error',
+            )
+            return outcome
+          }
+        } else {
+          outcome.stored = true
+        }
+
         if (download) {
-          showToast('✓ Sanitized copy downloaded', 'success')
+          showToast(backend === 'fs' ? '✓ Sanitized copy downloaded; stored archive updated' : '✓ Sanitized copy downloaded', 'success')
         } else {
           showToast('✓ File sanitized', 'success')
         }
       } catch (e) {
         console.error('Failed to sanitize file in place:', e)
+        showToast('Failed to sanitize file', 'error')
       }
     } else if (download) {
       showToast('✓ Sanitized copy downloaded', 'success')
     }
+    return outcome
   },
 })

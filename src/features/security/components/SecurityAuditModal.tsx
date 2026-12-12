@@ -16,6 +16,7 @@ export function SecurityAuditModal({
 }) {
   const [isProcessing, setIsProcessing] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const ref = useFocusTrap(true, onClose)
 
   const audit = useMemo(
@@ -23,12 +24,26 @@ export function SecurityAuditModal({
     [activeFile.har.entries],
   )
 
+  const reportOutcome = (stored: boolean, backend: 'fs' | 'idb', downloaded: boolean) => {
+    if (stored) {
+      const where = backend === 'fs' ? 'session and the stored archive' : 'memory and IndexedDB'
+      setSuccessMessage(`Capture sanitized in ${where}${downloaded ? ' and downloaded' : ''}!`)
+    } else {
+      setErrorMessage(
+        'Sanitized in this session only — the stored archive on the server was NOT updated. Download a sanitized copy to keep a clean file.',
+      )
+    }
+    setTimeout(() => {
+      setSuccessMessage(null)
+      setErrorMessage(null)
+    }, 6000)
+  }
+
   const handleRedactInPlace = async () => {
     setIsProcessing(true)
     try {
-      await sanitizeFile(activeFile.id, { inPlace: true, download: false })
-      setSuccessMessage('Capture sanitized in memory and IndexedDB!')
-      setTimeout(() => setSuccessMessage(null), 4000)
+      const outcome = await sanitizeFile(activeFile.id, { inPlace: true, download: false })
+      reportOutcome(outcome.stored, outcome.backend, false)
     } finally {
       setIsProcessing(false)
     }
@@ -37,9 +52,8 @@ export function SecurityAuditModal({
   const handleRedactAndDownload = async () => {
     setIsProcessing(true)
     try {
-      await sanitizeFile(activeFile.id, { inPlace: true, download: true })
-      setSuccessMessage('Capture sanitized in session and downloaded!')
-      setTimeout(() => setSuccessMessage(null), 4000)
+      const outcome = await sanitizeFile(activeFile.id, { inPlace: true, download: true })
+      reportOutcome(outcome.stored, outcome.backend, true)
     } finally {
       setIsProcessing(false)
     }
@@ -138,6 +152,14 @@ export function SecurityAuditModal({
           <div className="flex items-center gap-2 border-b border-ok/40 bg-ok/15 px-4 py-2 text-xs text-ok animate-fadeIn shrink-0">
             <Check className="h-4 w-4 text-ok shrink-0" />
             <span className="font-semibold">{successMessage}</span>
+          </div>
+        )}
+
+        {/* Stored-Copy Failure Banner */}
+        {errorMessage && (
+          <div className="flex items-center gap-2 border-b border-err/40 bg-err/15 px-4 py-2 text-xs text-err animate-fadeIn shrink-0">
+            <ShieldAlert className="h-4 w-4 text-err shrink-0" />
+            <span className="font-semibold">{errorMessage}</span>
           </div>
         )}
 

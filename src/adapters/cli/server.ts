@@ -1,11 +1,16 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import { pipeline } from 'node:stream/promises'
+import { randomUUID } from 'node:crypto'
 import {
   deleteArchive,
+  getArchivesDir,
   getStorageStats,
-  importUpload,
+  importStagedUpload,
   pruneArchives,
+  readIndex,
+  replaceArchiveContent,
   tagArchive,
 } from './storage.js'
 import { isPreflightAllowed, setCors } from './cors.js'
@@ -71,6 +76,29 @@ function handleCorsPreflight(req: http.IncomingMessage, res: http.ServerResponse
   res.end()
 }
 
+/**
+ * Streams a raw request body to a temp file in the archives dir, so archive
+ * uploads and replacements are bounded by disk, not by memory or a body cap.
+ * The staged-import/replace helpers in storage.ts consume the temp file.
+ */
+async function streamBodyToTempFile(req: http.IncomingMessage): Promise<string> {
+  const tempPath = path.join(getArchivesDir(), `.upload-${process.pid}-${randomUUID()}.tmp`)
+  try {
+    await pipeline(req, fs.createWriteStream(tempPath))
+  } catch (err) {
+    try {
+      fs.unlinkSync(tempPath)
+    } catch {}
+    throw err
+  }
+  return tempPath
+}
+
+function mutationErrorStatus(err: unknown): number {
+  const msg = err instanceof Error ? err.message : String(err)
+  return msg.includes('ARCHIVE_NOT_FOUND') ? 404 : 400
+}
+
 async function handleArchivesMutation(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -86,23 +114,55 @@ async function handleArchivesMutation(
     return true
   }
 
-  // Import/Save
+  // Import/Save: raw HAR body streamed to disk; fileName/tags via query params.
   if (parsedUrl.pathname === '/api/archives' && req.method === 'POST') {
     setCors(req, res)
     res.setHeader('Content-Type', 'application/json')
+    const fileName = parsedUrl.searchParams.get('fileName')
+    if (!fileName) {
+      res.statusCode = 400
+      res.end(JSON.stringify({ error: "The 'fileName' query parameter is required" }))
+      return true
+    }
     try {
-      const body = await readJsonBody<{ fileName: string; content: string; tags?: string[] }>(req)
-      if (!body.content || !body.fileName) {
-        res.statusCode = 400
-        res.end(JSON.stringify({ error: "Both 'fileName' and 'content' are required" }))
-        return true
-      }
-      const { meta, reused } = importUpload(body.content, body.fileName, body.tags || [])
+      const tempPath = await streamBodyToTempFile(req)
+      const { meta, reused } = importStagedUpload(tempPath, fileName, parsedUrl.searchParams.getAll('tag'))
       res.statusCode = reused ? 200 : 201
       res.end(JSON.stringify({ ok: true, id: meta.id, reused, meta }))
     } catch (err) {
+      if (!res.writableEnded) {
+        res.statusCode = mutationErrorStatus(err)
+        res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))
+      }
+    }
+    return true
+  }
+
+  // Replace content (e.g. after an in-place sanitize): raw HAR body streamed to disk.
+  if (parsedUrl.pathname.startsWith('/api/archives/') && req.method === 'PUT') {
+    setCors(req, res)
+    res.setHeader('Content-Type', 'application/json')
+    const rawId = parsedUrl.pathname.replace('/api/archives/', '')
+    if (rawId === 'prune' || rawId.endsWith('/tags') || !rawId.trim()) {
       res.statusCode = 400
-      res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))
+      res.end(JSON.stringify({ error: 'Invalid archive ID' }))
+      return true
+    }
+    const id = path.basename(decodeURIComponent(rawId))
+    if (!readIndex().archives.some((a) => a.id === id)) {
+      res.statusCode = 404
+      res.end(JSON.stringify({ error: `ARCHIVE_NOT_FOUND: Archive not found: ${id}` }))
+      return true
+    }
+    try {
+      const tempPath = await streamBodyToTempFile(req)
+      const meta = replaceArchiveContent(id, tempPath)
+      res.end(JSON.stringify({ ok: true, id: meta.id, meta }))
+    } catch (err) {
+      if (!res.writableEnded) {
+        res.statusCode = mutationErrorStatus(err)
+        res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }))
+      }
     }
     return true
   }

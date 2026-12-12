@@ -54,6 +54,13 @@ export interface FileState {
   storageBackend: 'fs' | 'idb'
 }
 
+export interface SanitizeOutcome {
+  /** True when the persistent copy (server archive or IndexedDB) was updated too. */
+  stored: boolean
+  /** Backend that owns the persistent copy: 'fs' (analysor view server) or 'idb' (browser only). */
+  backend: 'fs' | 'idb'
+}
+
 export interface FileActions {
   initStorage: () => Promise<void>
   loadFiles: (files: FileList | File[]) => Promise<void>
@@ -64,7 +71,7 @@ export interface FileActions {
   toggleCompare: (id: string) => void
   clearError: () => void
   dismissSecurityNotice: () => void
-  sanitizeFile: (fileId: string, options?: { inPlace?: boolean; download?: boolean }) => Promise<void>
+  sanitizeFile: (fileId: string, options?: { inPlace?: boolean; download?: boolean }) => Promise<SanitizeOutcome>
   fetchStorageStats: () => Promise<void>
   pruneStorage: (options?: { keepCount?: number; maxAgeDays?: number }) => Promise<string[]>
   tagStorageArchive: (id: string, tags: string[]) => Promise<void>
