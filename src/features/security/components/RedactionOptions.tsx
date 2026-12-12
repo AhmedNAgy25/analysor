@@ -67,7 +67,7 @@ export function RedactionOptions({
               disabled={isProcessing}
               onClick={handleInPlace}
               className="btn-sm-accent h-7 rounded-r-none border-r-0 px-3 text-xs font-semibold cursor-pointer shadow-sm flex items-center gap-1.5 hover:brightness-110"
-              title="Redact in-memory and update IndexedDB in-place"
+              title="Redact in-place and update the stored copy"
             >
               <Zap className="h-3.5 w-3.5 text-accent" />
               {isProcessing ? 'Redacting…' : 'Redact In-Place (Session)'}
@@ -91,7 +91,7 @@ export function RedactionOptions({
                   Choose Redaction Target
                 </div>
                 <div className="p-1 flex flex-col gap-1">
-                  {/* Option 1: In-Place Session & IndexedDB */}
+                  {/* Option 1: In-Place Session & Stored Copy */}
                   <button
                     type="button"
                     onClick={handleInPlace}
@@ -99,10 +99,10 @@ export function RedactionOptions({
                   >
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
                       <HardDrive className="h-3.5 w-3.5 text-accent" />
-                      <span>Redact in Memory &amp; IndexedDB</span>
+                      <span>Redact in Memory &amp; Stored Copy</span>
                     </div>
                     <span className="text-[10.5px] text-text-dim leading-snug">
-                      Updates active session &amp; local database in-place without needing to re-upload.
+                      Updates the active session and its stored copy (server archive or local database) in-place.
                     </span>
                   </button>
 

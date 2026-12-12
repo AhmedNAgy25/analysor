@@ -4,8 +4,6 @@ import {
   decompressFile,
   gunzipCapped,
   unzipCapped,
-  MAX_ARCHIVE_FILES,
-  MAX_HAR_BYTES,
 } from '../../src/features/ingest/lib/decompress'
 
 const HAR_TEXT = JSON.stringify({
@@ -56,13 +54,13 @@ describe('decompressFile', () => {
     expect(() => unzipCapped(zip, 'total.zip', 1000)).toThrow(/size limit/)
   })
 
-  it('rejects ZIPs with more files than allowed', async () => {
-    const members: Record<string, Uint8Array> = {}
-    for (let i = 0; i < MAX_ARCHIVE_FILES + 1; i++) {
-      members[`f${i}.har`] = strToU8(HAR_TEXT)
-    }
-    const zip = zipSync(members)
-    await expect(decompressFile(toFile('many.zip', zip))).rejects.toThrow(/more than/)
+  it('rejects ZIPs with more files than an explicit cap allows', () => {
+    const zip = zipSync({
+      'a.har': strToU8(HAR_TEXT),
+      'b.har': strToU8(HAR_TEXT),
+      'c.har': strToU8(HAR_TEXT),
+    })
+    expect(() => unzipCapped(zip, 'many.zip', undefined, 2)).toThrow(/more than/)
   })
 
   it('rejects ZIPs with no .har members', async () => {
@@ -78,10 +76,5 @@ describe('decompressFile', () => {
 
   it('rejects unsupported file types', async () => {
     await expect(decompressFile(toFile('a.txt', 'hello'))).rejects.toThrow(/Unsupported file type/)
-  })
-
-  it('exposes sane default caps', () => {
-    expect(MAX_HAR_BYTES).toBe(200 * 1024 * 1024)
-    expect(MAX_ARCHIVE_FILES).toBeGreaterThan(0)
   })
 })

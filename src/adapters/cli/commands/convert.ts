@@ -4,8 +4,6 @@ import { parseArgs, hasFlag } from '../args'
 import { bold, green, cyan, red } from '../formatters'
 import { detectFormatFromText } from '../../../features/ingest/lib/detect-format.js'
 import { convertExtensionJsonToHar, type ExtensionJsonDoc } from '../../../features/ingest/lib/convert-extension-json.js'
-import { MAX_HAR_BYTES } from '../../../features/ingest/lib/limits.js'
-import { formatLimit } from '../../../shared/lib/format.js'
 
 export async function run(args: string[]): Promise<void> {
   const { positional, flags } = parseArgs(args)
@@ -20,14 +18,6 @@ export async function run(args: string[]): Promise<void> {
   const resolved = path.resolve(process.cwd(), inputPath)
   if (!fs.existsSync(resolved)) {
     console.error(`\n  ${red('Error:')} File not found: ${inputPath}\n`)
-    process.exit(1)
-  }
-
-  const stat = fs.statSync(resolved)
-  if (stat.size > MAX_HAR_BYTES) {
-    console.error(
-      `\n  ${red('Error:')} File exceeds size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})\n`,
-    )
     process.exit(1)
   }
 
