@@ -100,18 +100,37 @@ export function isAlreadyRedacted(val?: string): boolean {
   )
 }
 
+const HEADER_SENSITIVE_WORDS = new Set([
+  'auth',
+  'token',
+  'secret',
+  'credential',
+  'credentials',
+  'bearer',
+])
+
+const PARAM_SENSITIVE_WORDS = new Set(['token', 'secret', 'password', 'auth', 'key'])
+
+/**
+ * Splits a header or parameter name into lowercase words on camelCase boundaries
+ * and non-letter separators so `api_key`, `apiKey`, `APIKey`, and `x-auth-token`
+ * match by word rather than substring.
+ */
+function hasSensitiveWord(name: string, words: ReadonlySet<string>): boolean {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .some((word) => word !== '' && words.has(word))
+}
+
 export function isSensitiveHeader(name: string, value?: string): boolean {
   if (isAlreadyRedacted(value)) return false
   const lower = name.toLowerCase()
   if (SENSITIVE_HEADER_EXACT.has(lower)) return true
   if (lower === ':authority' || lower === 'access-control-allow-credentials') return false
-  if (
-    lower.includes('auth') ||
-    lower.includes('token') ||
-    lower.includes('secret') ||
-    lower.includes('credential') ||
-    lower.includes('bearer')
-  ) {
+  if (hasSensitiveWord(name, HEADER_SENSITIVE_WORDS)) {
     return true
   }
   if (value && (value.startsWith('Bearer ') || value.startsWith('Basic ') || containsSecret(value))) {
@@ -127,13 +146,7 @@ export function isSensitiveParam(name: string, value?: string): boolean {
   if (isAlreadyRedacted(value)) return false
   const lower = name.toLowerCase()
   if (SENSITIVE_PARAM_NAMES.has(lower)) return true
-  if (
-    lower.includes('token') ||
-    lower.includes('secret') ||
-    lower.includes('password') ||
-    lower.includes('auth') ||
-    lower.includes('key')
-  ) {
+  if (hasSensitiveWord(name, PARAM_SENSITIVE_WORDS)) {
     return true
   }
   if (value && containsSecret(value)) {

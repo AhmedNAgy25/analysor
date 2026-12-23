@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseHar } from '../../src/features/ingest/lib/har'
 import { redactHarDoc, scanHarForSecrets } from '../../src/features/security/lib/index'
+import { isSensitiveHeader, isSensitiveParam } from '../../src/features/security/lib/patterns'
 import type { HarDoc } from '../../src/shared/types/har'
 
 const mockHarJson: HarDoc = {
@@ -126,5 +127,75 @@ describe('security scanner and redaction', () => {
     expect(scan.queryTokensCount).toBe(0)
     expect(scan.bodySecretsCount).toBe(0)
     expect(scan.totalFindings).toBe(0)
+  })
+
+  it('matches sensitive parameter and header names by word, not substring', () => {
+    for (const safe of ['author', 'keyword', 'keywords', 'authority', 'monkey']) {
+      expect(isSensitiveParam(safe, 'shoes')).toBe(false)
+      expect(isSensitiveHeader(safe, 'value')).toBe(false)
+    }
+    expect(isSensitiveHeader(':authority', 'example.com')).toBe(false)
+    expect(isSensitiveHeader('access-control-allow-credentials', 'true')).toBe(false)
+
+    for (const param of ['api_key', 'apiKey', 'APIKey', 'x-auth-token', 'dbPassword', 'user_secret', 'clientAuth', 'oauth2_token']) {
+      expect(isSensitiveParam(param, 'val')).toBe(true)
+    }
+    for (const header of ['x-auth-token', 'X-Custom-Auth', 'X-Session-Token', 'X-Client-Secret', 'X-User-Credential', 'X-User-Credentials', 'X-AuthToken']) {
+      expect(isSensitiveHeader(header, 'val')).toBe(true)
+    }
+  })
+
+  it('keeps innocent query params like keyword and author during scan and redaction', () => {
+    const har: HarDoc = {
+      log: {
+        version: '1.2',
+        creator: { name: 'test', version: '1.0' },
+        entries: [
+          {
+            startedDateTime: '2024-01-01T00:00:00.000Z',
+            time: 100,
+            request: {
+              method: 'GET',
+              url: 'https://example.com/search?keyword=shoes&author=Sam&apiKey=secret123',
+              httpVersion: 'HTTP/2',
+              headers: [{ name: 'author', value: 'Sam' }],
+              queryString: [
+                { name: 'keyword', value: 'shoes' },
+                { name: 'author', value: 'Sam' },
+                { name: 'apiKey', value: 'secret123' },
+              ],
+              cookies: [],
+              headersSize: 0,
+              bodySize: 0,
+            },
+            response: {
+              status: 200,
+              statusText: 'OK',
+              httpVersion: 'HTTP/2',
+              headers: [],
+              cookies: [],
+              content: { size: 0, mimeType: 'application/json', text: '{}' },
+              redirectURL: '',
+              headersSize: 0,
+              bodySize: 0,
+            },
+            cache: {},
+            timings: { wait: 10 },
+          },
+        ],
+      },
+    }
+    const scan = scanHarForSecrets(parseHar(JSON.stringify(har), 'search.har', 500).entries)
+    expect(scan.queryTokensCount).toBe(1)
+    expect(scan.authHeadersCount).toBe(0)
+
+    const redacted = redactHarDoc(har)
+    const req = redacted.log.entries[0].request
+    expect(req.queryString.find((q) => q.name === 'keyword')?.value).toBe('shoes')
+    expect(req.queryString.find((q) => q.name === 'author')?.value).toBe('Sam')
+    expect(req.queryString.find((q) => q.name === 'apiKey')?.value).toBe('[REDACTED]')
+    expect(req.url).toContain('keyword=shoes')
+    expect(req.url).toContain('author=Sam')
+    expect(req.url).not.toContain('secret123')
   })
 })
