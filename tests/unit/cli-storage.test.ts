@@ -19,10 +19,13 @@ import {
   readArchiveRaw,
   getStorageStats,
 } from '../../src/adapters/cli/storage'
+import { useTempCwd } from './helpers'
 
 describe('CLI Archive Storage Manager (src/cli/storage.ts)', () => {
-  const sampleHar = 'sample-hars/nezuko-system.vercel.app-base.har'
+  const sampleHar = path.resolve('sample-hars/nezuko-system.vercel.app-base.har')
   let importedId = ''
+
+  useTempCwd()
 
   beforeEach(() => {
     // Import sample HAR before tests
