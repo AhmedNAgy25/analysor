@@ -89,8 +89,9 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
     }
 
     if (f.cacheStatus) {
-      if (f.cacheStatus === 'hit' && e.transferSize > 0 && e.status !== 304) return false
-      if (f.cacheStatus === 'miss' && (e.transferSize === 0 || e.status === 304)) return false
+      const failed = e.status === 0 || Boolean(e.error)
+      if (f.cacheStatus === 'hit' && (failed || (e.transferSize > 0 && e.status !== 304))) return false
+      if (f.cacheStatus === 'miss' && (failed || e.transferSize === 0 || e.status === 304)) return false
       if (f.cacheStatus === '304' && e.status !== 304) return false
     }
 
