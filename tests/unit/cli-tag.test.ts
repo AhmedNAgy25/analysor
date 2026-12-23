@@ -1,15 +1,19 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { deleteArchive, ensureImported, importArchive, readArchiveRaw, readIndex } from '../../src/adapters/cli/storage'
 import { run as runTag } from '../../src/adapters/cli/commands/tag'
+import { useTempCwd } from './helpers'
 
-const SAMPLE = 'sample-hars/nezuko-system.vercel.app-baseEmp.har'
+const SAMPLE = resolve('sample-hars/nezuko-system.vercel.app-baseEmp.har')
 const tagsOf = (id: string) => readIndex().archives.find((a) => a.id === id)?.tags ?? []
 
 describe('CLI tag / untag and view imports', () => {
   const created: string[] = []
+
+  useTempCwd()
+
   afterEach(() => {
     for (const id of created.splice(0)) deleteArchive(id)
     vi.restoreAllMocks()
