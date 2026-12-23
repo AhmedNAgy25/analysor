@@ -4,7 +4,7 @@
 > **Product Name:** Analysor (HAR Analysis, Performance Profiling & Optimization Suite)  
 > **Target Version:** v1.0.0  
 > **Architectural Pillars:** React 19 Offline-First Web UI, Standalone Developer CLI, AI-Native MCP Server, Chrome DevTools Extension (Manifest V3)  
-> **Repository Workspace:** `/home/ahmed/analysor`
+> **Repository Workspace:** `/path/to/analysor`
 
 ---
 

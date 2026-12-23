@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_HAR_BYTES, MAX_HAR_ENTRIES, parseHar, parseArchive } from '../../src/features/ingest/lib/har'
+import { parseHar, parseArchive } from '../../src/features/ingest/lib/har'
 
 const entry = (over: Record<string, unknown> = {}) => ({
   startedDateTime: '2024-01-01T00:00:00.000Z',
@@ -142,11 +142,6 @@ describe('parseHar', () => {
     expect(() => parseHar(text, 'many.har', text.length, { maxEntries: 2 })).toThrow(
       /too many entries/,
     )
-  })
-
-  it('exposes sane default limits', () => {
-    expect(MAX_HAR_BYTES).toBeGreaterThan(0)
-    expect(MAX_HAR_ENTRIES).toBeGreaterThan(1000)
   })
 
   it('computes the time span without spreading huge arrays', () => {

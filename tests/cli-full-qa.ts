@@ -262,21 +262,24 @@ async function runQa() {
             {
               startedDateTime: '2026-09-06T00:00:00.000Z',
               time: 42,
-              request: { method: 'GET', url: 'https://example.com/test-endpoint' },
+              request: {
+                method: 'GET',
+                url: 'https://example.com/test-endpoint',
+                headers: [{ name: 'Authorization', value: 'Bearer QA_SECRET_TOKEN' }],
+              },
               response: { status: 200 },
             },
           ],
         },
       })
-      const uploadRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: 'rest-api-test.har',
-          content: uploadSample,
-          tags: ['qa-rest-tag'],
-        }),
-      })
+      const uploadRes = await fetch(
+        `http://127.0.0.1:${assignedPort}/api/archives?fileName=${encodeURIComponent('rest-api-test.har')}&tag=${encodeURIComponent('qa-rest-tag')}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: uploadSample,
+        },
+      )
       assert.strictEqual(uploadRes.status, 201)
       const uploadData = (await uploadRes.json()) as { ok: boolean; id: string; meta: { tags: string[] } }
       assert(uploadData.ok && uploadData.id)
@@ -298,6 +301,42 @@ async function runQa() {
       const stats = (await statsRes.json()) as { totalBytes: number; archiveCount: number }
       assert(stats.totalBytes > 0)
       assert(stats.archiveCount > 0)
+
+      // C2. PUT /api/archives/:id replaces the stored content (sanitize-in-place round trip)
+      const redactedSample = uploadSample.replaceAll('QA_SECRET_TOKEN', '[REDACTED]')
+      const putRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: redactedSample,
+      })
+      assert.strictEqual(putRes.status, 200)
+      const putData = (await putRes.json()) as { ok: boolean; meta: { fileSizeBytes: number; tags: string[] } }
+      assert(putData.ok)
+      assert.strictEqual(putData.meta.fileSizeBytes, Buffer.byteLength(redactedSample))
+      assert(putData.meta.tags.includes('tagged-via-api'))
+
+      const replacedRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`)
+      assert.strictEqual(replacedRes.status, 200)
+      const replacedHar = await replacedRes.text()
+      assert(!replacedHar.includes('QA_SECRET_TOKEN'), 'stored archive still contains the secret after PUT')
+      assert(replacedHar.includes('[REDACTED]'))
+
+      // Unknown id and invalid content are rejected without touching the stored archive
+      const putMissingRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/no-such-archive`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: redactedSample,
+      })
+      assert.strictEqual(putMissingRes.status, 404)
+
+      const putInvalidRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"not":"a har"}',
+      })
+      assert.strictEqual(putInvalidRes.status, 400)
+      const intactRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`)
+      assert.strictEqual(await intactRes.text(), replacedHar)
 
       // D. DELETE /api/archives/:id
       const delRes = await fetch(`http://127.0.0.1:${assignedPort}/api/archives/${encodeURIComponent(newArchiveId)}`, {

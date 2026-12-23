@@ -250,11 +250,11 @@ export const TIMEOUT_RE = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/;
  */
 export const MODEL_TOKEN = Object.freeze({
   /** Keep in lockstep with claude-delegate SAFE_MODEL. */
-  claude: /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]-]*$/,
+  claude: /^[A-Za-z0-9][A-Za-z0-9._:@/[\]-]*$/,
   /** Keep in lockstep with cursor-delegate SAFE_MODEL. */
-  cursor: /^[A-Za-z0-9][A-Za-z0-9._:@\/\[\]\,=-]*$/,
+  cursor: /^[A-Za-z0-9][A-Za-z0-9._:@/[\],=-]*$/,
   /** Shell-safe model/provider token (used for opencode and codex lanes). */
-  shellSafe: /^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/,
+  shellSafe: /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/,
 });
 
 export const CONFIG_VERSION = "delegate-fleet.v1";

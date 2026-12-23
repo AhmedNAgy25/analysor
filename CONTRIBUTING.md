@@ -8,6 +8,15 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 - Proposing new features
 - Becoming a maintainer
 
+## Picking an Issue
+
+Issues labeled `good first issue` or `help wanted` are open to anyone.
+
+- **The first pull request wins, not the first comment.** A comment such as "I'm on it" does not reserve an issue. To claim one, open a pull request, even a draft, and link the issue (`Fixes #123`).
+- **It is fine to comment first** to say how you plan to fix it, especially for larger changes. That helps others avoid duplicate work, but it is not a reservation.
+- **If two pull requests fix the same issue,** the maintainer reviews them in the order they were opened and merges the first one that is complete and correct.
+- **If you can no longer work on something,** a short comment helps others pick it up.
+
 ## Development Setup
 
 1. Fork the repo and clone your fork
@@ -23,7 +32,7 @@ We love your input! We want to make contributing to Analysor as easy and transpa
 - **State Management**: We use one Zustand store composed in `src/store/index.ts` from feature-owned slices (`src/features/ingest/state/fileSlice.ts`, `src/features/requests/state/filterSlice.ts`, `src/features/shell/state/uiSlice.ts`). Do not create monolithic store files.
 - **Linting & Formatting**: Ensure your code passes `npm run lint`. We use oxlint for fast, strict linting.
 - **Type Checking**: `npx tsc -p tsconfig.cli.json --noEmit && npx tsc -p tsconfig.app.json --noEmit` (browser and Node targets).
-- **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176). GitHub Actions runs the same gates, plus the CLI/MCP QA suites, on every push to `dev` or `master` and every pull request (`.github/workflows/ci.yml`).
+- **Testing**: Run `npm run verify:all` before submitting a PR. It runs the theme token check, lint, build, the Playwright smoke tests (`verify`, `test:all`), Vitest unit tests, and the CLI and MCP smoke tests. The Playwright smoke tests need a running server (`npm run dev` or `analysor view`) and read `PORT` (default 5176). GitHub Actions runs the same gates, plus the CLI/MCP QA suites, on every push to `dev` or `master` and every pull request (`.github/workflows/ci.yml`). A change that only touches documentation (Markdown files other than `CHANGELOG.md`, `docs/`, `LICENSE`, issue templates, `CODEOWNERS`) skips the build and tests and passes in seconds; `scripts/ci/docs-only.sh` decides. Releases always run every gate.
 
 ## Branches and Releases
 

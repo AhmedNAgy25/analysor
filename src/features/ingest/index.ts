@@ -1,5 +1,4 @@
 export * from './lib/har'
-export * from './lib/limits'
 export * from './lib/decompress'
 export * from './lib/parseClient'
 export * from './lib/storage'

@@ -174,9 +174,11 @@ function runProbe(launch, args, useShell) {
   });
 }
 
+const ANSI_SGR_RE = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*m`, "g");
+
 /** Probe output is colorized (opencode); patterns match the plain text. */
 function stripAnsi(text) {
-  return text.replace(/\x1b\[[0-9;]*m/g, "");
+  return text.replace(ANSI_SGR_RE, "");
 }
 
 /** spawnSync, not runProbe: success-path stderr matters (codex prints login status there). */

@@ -41,21 +41,21 @@ Either way, the server initializes on `stdio` and waits for JSON-RPC 2.0 message
 Analysor is configured for Anti-Gravity both at the **workspace level** and at the **global level**:
 
 ### Workspace Level (Pre-configured in repository)
-- **Plugin Manifest**: [`.agents/plugins/analysor/plugin.json`](file:///home/ahmed/analysor/.agents/plugins/analysor/plugin.json)
-- **Plugin MCP Config**: [`.agents/plugins/analysor/mcp_config.json`](file:///home/ahmed/analysor/.agents/plugins/analysor/mcp_config.json)
-- **Dedicated Skill**: [`.agents/skills/analysor/SKILL.md`](file:///home/ahmed/analysor/.agents/skills/analysor/SKILL.md)
-- **Agent Rules**: [`AGENTS.md`](file:///home/ahmed/analysor/AGENTS.md)
+- **Plugin Manifest**: [`.agents/plugins/analysor/plugin.json`](../.agents/plugins/analysor/plugin.json)
+- **Plugin MCP Config**: [`.agents/plugins/analysor/mcp_config.json`](../.agents/plugins/analysor/mcp_config.json)
+- **Dedicated Skill**: [`.agents/skills/analysor/SKILL.md`](../.agents/skills/analysor/SKILL.md)
+- **Agent Rules**: [`AGENTS.md`](../AGENTS.md)
 
 When you open this repository in Anti-Gravity, the `analysor` plugin, skill, and MCP server are **automatically discovered and mounted**.
 
 ### Global Level (`~/.gemini/config/mcp_config.json`)
-For availability across any workspace on this machine, the server is registered in your user config:
+For availability across any workspace on your machine, register the server in your user config. Replace `/path/to/analysor` with the absolute path to your local checkout:
 ```json
 {
   "mcpServers": {
     "analysor": {
       "command": "npx",
-      "args": ["tsx", "/home/ahmed/analysor/bin/mcp.ts"],
+      "args": ["tsx", "/path/to/analysor/bin/mcp.ts"],
       "env": {
         "NODE_ENV": "development"
       }

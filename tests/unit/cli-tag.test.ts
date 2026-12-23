@@ -1,12 +1,19 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteArchive, ensureImported, importArchive, readIndex } from '../../src/adapters/cli/storage'
+import { deleteArchive, ensureImported, importArchive, readArchiveRaw, readIndex } from '../../src/adapters/cli/storage'
 import { run as runTag } from '../../src/adapters/cli/commands/tag'
+import { useTempCwd } from './helpers'
 
-const SAMPLE = 'sample-hars/nezuko-system.vercel.app-baseEmp.har'
+const SAMPLE = resolve('sample-hars/nezuko-system.vercel.app-baseEmp.har')
 const tagsOf = (id: string) => readIndex().archives.find((a) => a.id === id)?.tags ?? []
 
 describe('CLI tag / untag and view imports', () => {
   const created: string[] = []
+
+  useTempCwd()
+
   afterEach(() => {
     for (const id of created.splice(0)) deleteArchive(id)
     vi.restoreAllMocks()
@@ -39,5 +46,28 @@ describe('CLI tag / untag and view imports', () => {
     const second = ensureImported(SAMPLE)
     expect(second.id).toBe(first.id)
     expect(readIndex().archives.filter((a) => a.id === first.id)).toHaveLength(1)
+  })
+
+  it('ensureImported opens a same-size edit as a new capture', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'analysor-view-'))
+    const file = join(directory, `${basename(directory)}.har`)
+    const original = '{"log":{"comment":"aa","entries":[]}}'
+    const edited = '{"log":{"comment":"bb","entries":[]}}'
+
+    try {
+      writeFileSync(file, original)
+      const first = ensureImported(file)
+      created.push(first.id)
+
+      writeFileSync(file, edited)
+      const second = ensureImported(file)
+      created.push(second.id)
+
+      expect(second.id).not.toBe(first.id)
+      expect(readArchiveRaw(second.id)).toBe(edited)
+      expect(ensureImported(file).id).toBe(second.id)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   })
 })

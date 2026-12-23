@@ -1,14 +1,10 @@
 import { Gunzip, Unzip, UnzipInflate, UnzipPassThrough } from 'fflate'
 import { formatLimit } from '../../../shared/lib/format.js'
-import { MAX_HAR_BYTES } from './limits.js'
 
 /*
  * Byte-level decompression shared by the browser upload path and the Node
  * CLI/MCP. No DOM APIs here (see ADR 0005); `decompress.ts` adds the File wrapper.
  */
-
-/** Refuse ZIP archives containing more than this many files. */
-export const MAX_ARCHIVE_FILES = 100
 
 function concat(chunks: Uint8Array[], total: number): Uint8Array {
   const out = new Uint8Array(total)
@@ -23,14 +19,14 @@ function concat(chunks: Uint8Array[], total: number): Uint8Array {
 export function gunzipCapped(
   buffer: Uint8Array,
   displayName: string,
-  maxBytes: number = MAX_HAR_BYTES,
+  maxBytes?: number,
 ): Uint8Array {
   const gunzip = new Gunzip()
   const chunks: Uint8Array[] = []
   let total = 0
   gunzip.ondata = (data) => {
     total += data.length
-    if (total > maxBytes) {
+    if (maxBytes !== undefined && total > maxBytes) {
       throw new Error(
         `"${displayName}" inflates beyond the ${formatLimit(maxBytes)} size limit`,
       )
@@ -54,8 +50,8 @@ export function gunzipCapped(
 export function unzipCapped(
   buffer: Uint8Array,
   displayName: string,
-  maxBytes: number = MAX_HAR_BYTES,
-  maxFiles: number = MAX_ARCHIVE_FILES,
+  maxBytes?: number,
+  maxFiles?: number,
 ): { name: string; data: Uint8Array }[] {
   const unzipper = new Unzip()
   unzipper.register(UnzipInflate)
@@ -68,7 +64,7 @@ export function unzipCapped(
   unzipper.onfile = (file) => {
     if (!file.name.toLowerCase().endsWith('.har')) return
     fileCount += 1
-    if (fileCount > maxFiles) {
+    if (maxFiles !== undefined && fileCount > maxFiles) {
       throw new Error(`"${displayName}" contains more than ${maxFiles} files`)
     }
     const chunks: Uint8Array[] = []
@@ -77,7 +73,7 @@ export function unzipCapped(
       if (err) throw err
       fileTotal += data.length
       totalInflated += data.length
-      if (fileTotal > maxBytes || totalInflated > maxBytes) {
+      if (maxBytes !== undefined && (fileTotal > maxBytes || totalInflated > maxBytes)) {
         throw new Error(
           `"${displayName}" inflates beyond the ${formatLimit(maxBytes)} size limit`,
         )

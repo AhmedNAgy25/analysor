@@ -1,4 +1,30 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach } from 'vitest'
 import type { NormalizedEntry } from '../../src/shared/types/har'
+
+/**
+ * Runs each test in its own temporary working directory. Archive storage lives
+ * under the current directory, so without this a test that prunes or deletes
+ * would remove the developer's real captures. Call it before any other hook, and
+ * resolve paths to repo files at module load, while the repo is still current.
+ */
+export function useTempCwd(): void {
+  let original = ''
+  let directory = ''
+
+  beforeEach(() => {
+    original = process.cwd()
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'analysor-unit-'))
+    process.chdir(directory)
+  })
+
+  afterEach(() => {
+    process.chdir(original)
+    fs.rmSync(directory, { recursive: true, force: true })
+  })
+}
 
 export function makeEntry(over: Partial<NormalizedEntry> = {}): NormalizedEntry {
   return {

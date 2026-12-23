@@ -10,12 +10,10 @@ import type {
 } from '../../../shared/types/har'
 import { splitUrl, type UrlParts } from '../../../shared/lib/url'
 import { guessResourceType } from '../../../shared/lib/mime'
-import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from './limits'
 import { detectFormat } from './detect-format.js'
 import { convertExtensionJsonToHar, type ExtensionJsonDoc } from './convert-extension-json.js'
 
 export type { UrlParts, ParseLimits, NormalizedEntry, NormalizedHar }
-export { MAX_HAR_BYTES, MAX_HAR_ENTRIES }
 
 
 function toNumber(v: unknown, fallback = 0): number {
@@ -72,12 +70,12 @@ export function normalizeHarDoc(
   fileSize: number,
   limits: ParseLimits = {},
 ): NormalizedHar {
-  const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
+  const maxEntries = limits.maxEntries
   const log = raw?.log
   if (!log || !Array.isArray(log.entries)) {
     throw new Error(`"${fileName}" is not a valid HAR file (missing log.entries)`)
   }
-  if (log.entries.length > maxEntries) {
+  if (maxEntries !== undefined && log.entries.length > maxEntries) {
     throw new Error(
       `"${fileName}" has too many entries (${log.entries.length.toLocaleString()} > ${maxEntries.toLocaleString()})`,
     )
@@ -201,8 +199,8 @@ export function parseHar(
   fileSize: number,
   limits: ParseLimits = {},
 ): NormalizedHar {
-  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
-  if (rawText.length > maxBytes) {
+  const maxBytes = limits.maxBytes
+  if (maxBytes !== undefined && rawText.length > maxBytes) {
     throw new Error(
       `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
     )
@@ -226,8 +224,8 @@ export function parseArchive(
   fileSize: number,
   limits: ParseLimits = {},
 ): NormalizedHar {
-  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
-  if (rawText.length > maxBytes) {
+  const maxBytes = limits.maxBytes
+  if (maxBytes !== undefined && rawText.length > maxBytes) {
     throw new Error(
       `"${fileName}" exceeds the size limit (${(rawText.length / 1024 / 1024).toFixed(1)} MB > ${(maxBytes / 1024 / 1024).toFixed(0)} MB)`,
     )

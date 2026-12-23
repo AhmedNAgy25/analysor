@@ -10,9 +10,9 @@ The Analysor Chrome Extension captures complete, authenticated HTTP/HTTPS networ
 2. Navigate to `chrome://extensions/`.
 3. Toggle on **Developer mode** in the top-right corner.
 4. Click **Load unpacked** in the top-left corner.
-5. Select the `extension/` folder located in your Analysor repository:
+5. Select the `extension/` folder located in your local Analysor checkout (replace `/path/to/analysor` with its actual path):
    ```
-   /home/ahmed/analysor/extension
+   /path/to/analysor/extension
    ```
 6. The **Analysor - Network Capture** icon will appear in your browser toolbar.
 

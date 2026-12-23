@@ -1,6 +1,5 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { MAX_HAR_BYTES, MAX_HAR_ENTRIES } from '../../features/ingest/lib/limits.js'
 import { formatLimit } from '../../shared/lib/format.js'
 import { detectFormatFromText } from '../../features/ingest/lib/detect-format.js'
 import { convertExtensionJsonToHar, type ExtensionJsonDoc } from '../../features/ingest/lib/convert-extension-json.js'
@@ -190,9 +189,9 @@ export function importRawArchive(
   limits: ImportLimits = {},
 ): ArchiveMetadata {
   const processedText = toStoredText(rawText)
-  const maxBytes = limits.maxBytes ?? MAX_HAR_BYTES
-  const maxEntries = limits.maxEntries ?? MAX_HAR_ENTRIES
-  if (processedText.length > maxBytes) {
+  const maxBytes = limits.maxBytes
+  const maxEntries = limits.maxEntries
+  if (maxBytes !== undefined && processedText.length > maxBytes) {
     throw new Error(
       `HAR_INVALID: Archive exceeds the size limit (${formatLimit(processedText.length)} > ${formatLimit(maxBytes)})`,
     )
@@ -206,7 +205,7 @@ export function importRawArchive(
       throw new Error("Missing 'log.entries' array. File is not a valid HAR archive.")
     }
     entryCount = doc.log.entries.length
-    if (entryCount > maxEntries) {
+    if (maxEntries !== undefined && entryCount > maxEntries) {
       throw new Error(
         `Archive has too many entries (${entryCount.toLocaleString()} > ${maxEntries.toLocaleString()})`,
       )
@@ -254,29 +253,32 @@ export function importRawArchive(
   return meta!
 }
 
-export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
+function readArchiveFile(filePath: string): { rawText: string; fileName: string } {
   const resolvedPath = path.resolve(process.cwd(), filePath)
   if (!fs.existsSync(resolvedPath)) {
     throw new Error(`ARCHIVE_NOT_FOUND: Archive file not found at: ${filePath}`)
   }
 
-  // Fail fast on oversized files instead of reading them fully into memory
-  // (importRawArchive re-checks after read; parseHar enforces again on use).
-  const stat = fs.statSync(resolvedPath)
-  if (stat.isFile() && stat.size > MAX_HAR_BYTES) {
-    throw new Error(
-      `HAR_INVALID: Archive exceeds the size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})`,
-    )
-  }
-
   const rawText = harTextFromBytes(fs.readFileSync(resolvedPath), path.basename(resolvedPath))
   const fileName = path.basename(resolvedPath).replace(/\.gz$/i, '')
+  return { rawText, fileName }
+}
+
+export function importArchive(filePath: string, tags: string[] = []): ArchiveMetadata {
+  const { rawText, fileName } = readArchiveFile(filePath)
   return importRawArchive(rawText, fileName, tags)
 }
 
 function hasStoredText(archive: ArchiveMetadata, text: string): boolean {
   const filePath = getArchivePath(archive.id)
   return fs.existsSync(filePath) && fs.readFileSync(filePath, 'utf-8') === text
+}
+
+function findMatchingArchive(fileName: string, text: string): ArchiveMetadata | undefined {
+  const size = Buffer.byteLength(text, 'utf-8')
+  return readIndex().archives.find(
+    (a) => a.fileName === fileName && a.fileSizeBytes === size && hasStoredText(a, text),
+  )
 }
 
 export interface UploadResult {
@@ -292,25 +294,132 @@ export interface UploadResult {
 export function importUpload(rawText: string, originalName: string, tags: string[] = []): UploadResult {
   const text = toStoredText(rawText)
   const fileName = path.basename(originalName)
-  const size = Buffer.byteLength(text, 'utf-8')
-  const existing = readIndex().archives.find(
-    (a) => a.fileName === fileName && a.fileSizeBytes === size && hasStoredText(a, text),
-  )
+  const existing = findMatchingArchive(fileName, text)
   if (!existing) return { meta: importRawArchive(text, fileName, tags), reused: false }
   return { meta: tags.length > 0 ? tagArchive(existing.id, tags) : existing, reused: true }
 }
 
 /**
- * Returns the stored archive for a HAR file on disk, importing it on first use.
- * A previous import with the same file name and byte size is reused, so running
- * `analysor view file.har` repeatedly does not pile up duplicate archives.
+ * Reuses a stored archive when its name and content match the file on disk.
  */
 export function ensureImported(filePath: string, tags: string[] = []): ArchiveMetadata {
-  const resolved = path.resolve(process.cwd(), filePath)
-  const fileName = path.basename(resolved)
-  const size = fs.statSync(resolved).size
-  const existing = readIndex().archives.find((a) => a.fileName === fileName && a.fileSizeBytes === size)
-  return existing ?? importArchive(resolved, tags)
+  const { rawText, fileName } = readArchiveFile(filePath)
+  const text = toStoredText(rawText)
+  return findMatchingArchive(fileName, text) ?? importRawArchive(text, fileName, tags)
+}
+
+/** Removes a staged upload temp file if it is still there. */
+function discardStagedFile(tempPath: string): void {
+  try {
+    fs.unlinkSync(tempPath)
+  } catch {}
+}
+
+interface StagedHarInfo {
+  entryCount: number
+  url?: string
+  fileSizeBytes: number
+}
+
+/**
+ * Validates a staged upload file and normalizes it in place (extension JSON
+ * exports are converted to HAR). Throws HAR_INVALID for anything that is not
+ * a HAR document with a log.entries array. The caller owns tempPath cleanup
+ * on failure paths that do not go through the staged import/replace helpers.
+ */
+function validateStagedFile(tempPath: string): StagedHarInfo {
+  const rawText = fs.readFileSync(tempPath, 'utf-8')
+  const text = toStoredText(rawText)
+  if (text !== rawText) fs.writeFileSync(tempPath, text, 'utf-8')
+
+  let doc: { log?: { entries?: unknown[]; pages?: { title?: string }[] } }
+  try {
+    doc = JSON.parse(text) as typeof doc
+  } catch (err) {
+    throw new Error(
+      `HAR_INVALID: Invalid HAR file content: ${err instanceof Error ? err.message : String(err)}`,
+    )
+  }
+  if (!doc?.log || !Array.isArray(doc.log.entries)) {
+    throw new Error(`HAR_INVALID: Invalid HAR file content: Missing 'log.entries' array. File is not a valid HAR archive.`)
+  }
+
+  const firstEntry = doc.log.entries[0] as { request?: { url?: string } } | undefined
+  let url = firstEntry?.request?.url
+  if (!url && doc.log.pages?.[0]?.title) {
+    url = doc.log.pages[0].title
+  }
+  return { entryCount: doc.log.entries.length, url, fileSizeBytes: Buffer.byteLength(text, 'utf-8') }
+}
+
+/**
+ * Stores a streamed upload from a staged temp file, or returns the stored
+ * archive already matching it. Consumes tempPath (renamed into place, or
+ * discarded when reused or invalid).
+ */
+export function importStagedUpload(tempPath: string, originalName: string, tags: string[] = []): UploadResult {
+  const fileName = path.basename(originalName)
+  try {
+    const info = validateStagedFile(tempPath)
+    const existing = findMatchingArchive(fileName, fs.readFileSync(tempPath, 'utf-8'))
+    if (existing) {
+      discardStagedFile(tempPath)
+      return { meta: tags.length > 0 ? tagArchive(existing.id, tags) : existing, reused: true }
+    }
+
+    let meta!: ArchiveMetadata
+    withIndexLock((index) => {
+      const id = generateIdWithIndex(fileName, index)
+      fs.renameSync(tempPath, path.join(getArchivesDir(), `${id}.har`))
+      const cleanTags = (Array.isArray(tags) ? tags : [])
+        .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+        .map((t) => t.trim())
+      meta = {
+        id,
+        fileName,
+        capturedAt: new Date().toISOString(),
+        url: info.url,
+        entryCount: info.entryCount,
+        fileSizeBytes: info.fileSizeBytes,
+        tags: cleanTags,
+      }
+      index.archives.unshift(meta)
+    })
+    return { meta, reused: false }
+  } catch (err) {
+    discardStagedFile(tempPath)
+    throw err
+  }
+}
+
+/**
+ * Replaces a stored archive's content with a staged file (e.g. the redacted
+ * copy after an in-place sanitize), refreshing size/entry count/URL while
+ * preserving id, file name, tags, and capture time. Consumes tempPath; on
+ * any failure the staged file is discarded and the archive is untouched.
+ */
+export function replaceArchiveContent(id: string, tempPath: string): ArchiveMetadata {
+  const cleanId = path.basename(id)
+  const targetPath = getArchivePath(cleanId)
+  try {
+    const info = validateStagedFile(tempPath)
+    let result!: ArchiveMetadata
+    withIndexLock((index) => {
+      const target = index.archives.find((a) => a.id === cleanId)
+      if (!target) {
+        throw new Error(`ARCHIVE_NOT_FOUND: Archive not found: ${cleanId}`)
+      }
+      fs.renameSync(tempPath, targetPath)
+      target.entryCount = info.entryCount
+      target.fileSizeBytes = info.fileSizeBytes
+      target.url = info.url
+      result = target
+    })
+    return result
+  } catch (err) {
+    discardStagedFile(tempPath)
+    throw err
+  }
 }
 
 export function listArchives(filter?: { tag?: string }): ArchiveMetadata[] {
@@ -459,13 +568,6 @@ export function resolveArchive(idOrPath: string): { id: string; raw: string } {
   if (fs.existsSync(directPath)) {
     const stat = fs.statSync(directPath)
     if (stat.isFile()) {
-      // Fail fast on oversized files instead of reading them fully into memory
-      // (parseHar re-checks after read as the final backstop).
-      if (stat.size > MAX_HAR_BYTES) {
-        throw new Error(
-          `HAR_INVALID: Archive exceeds the size limit (${formatLimit(stat.size)} > ${formatLimit(MAX_HAR_BYTES)})`,
-        )
-      }
       const base = path.basename(directPath).replace(/\.(har\.gz|gz|zip|har|json)$/i, '')
       let raw = harTextFromBytes(fs.readFileSync(directPath), path.basename(directPath))
       const format = detectFormatFromText(raw)

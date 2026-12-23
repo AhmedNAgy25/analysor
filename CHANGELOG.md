@@ -6,9 +6,22 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
 
 - The README shows screenshots of the Summary, Requests, Waterfall and Diff views and of `analysor roi`.
+
+### Changed
+
+- The Chrome extension and the README use the Analysor logo, the same waterfall bars as the web UI's tab icon.
+- Large captures are no longer rejected by a fixed size or entry-count limit when loading, importing, or converting them.
+
+### Fixed
+
+- `analysor view` opens an edited capture even when its filename and size stay the same.
+- The MCP server's bundled dependencies no longer contain known security vulnerabilities.
+- Redact In-Place in `analysor view` now also updates the stored archive, so sanitized secrets no longer come back when the capture is reopened.
 
 ## [1.1.0] - 2026-11-28
 
