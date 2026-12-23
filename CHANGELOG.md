@@ -12,6 +12,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ### Fixed
 
+- Match sensitive query parameter, request body, and header names by word instead of substring so fields like `author`, `keyword`, `keywords`, and `authority` are not flagged or redacted.
 - Exclude failed requests (status `0` or an error) from both cache `hit` and cache `miss` filters.
 - Recover captures from a damaged archive index, preserving a backup of the original index and warning about lost tags.
 
