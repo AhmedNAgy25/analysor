@@ -11,6 +11,11 @@
   <p>
     Load one or more captures and inspect requests, timings, and traffic patterns without uploading anything anywhere.
   </p>
+  <p>
+    <a href="https://ahmednagy25.github.io/analysor-website/"><strong>Website</strong></a> ·
+    <a href="https://ahmednagy25.github.io/analysor-website/guides/">Guides</a> ·
+    <a href="https://ahmednagy25.github.io/analysor-website/docs/">Docs</a>
+  </p>
 </div>
 
 > **Stable version:** install it with `npm install -g analysor`, or download the [latest release](https://github.com/AhmedNAgy25/analysor/releases/latest). On GitHub, the default `dev` branch holds work that is not released yet, and `master` holds the released code.
