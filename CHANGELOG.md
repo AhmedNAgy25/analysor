@@ -6,6 +6,10 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ## [Unreleased]
 
+### Fixed
+
+- Recover captures from a damaged archive index, preserving a backup of the original index and warning about lost tags.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

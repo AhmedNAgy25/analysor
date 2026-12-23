@@ -59,7 +59,7 @@ analysor view --open      # web UI at http://localhost:5176
 analysor summary capture.har
 ```
 
-This installs two commands: `analysor` (the CLI, including `analysor view` for the web UI) and `analysor-mcp` (the MCP server, also available as `analysor mcp`). Archives are stored in `.analysor/archives/` under the folder you run them in.
+This installs two commands: `analysor` (the CLI, including `analysor view` for the web UI) and `analysor-mcp` (the MCP server, also available as `analysor mcp`). Archives are stored in `.analysor/archives/` under the folder you run them in. If the archive index is damaged, Analysor saves a backup and rebuilds it from the readable HAR files. Original filenames, import timestamps and tags cannot be recovered from capture files alone; stored filenames and file modification dates are used instead. Invalid captures are left on disk.
 
 To use the MCP server from an AI assistant, point it at `npx -y analysor mcp`. See [docs/mcp-setup.md](./docs/mcp-setup.md).
 
