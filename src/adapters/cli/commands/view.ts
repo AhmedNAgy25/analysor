@@ -62,10 +62,7 @@ export async function run(args: string[]): Promise<void> {
     hasFlag(flags, 'open') && !hasFlag(flags, 'no-open') && !process.env.CI && !process.env.HEADLESS
 
   if (shouldOpen) {
-    const openCmd =
-      process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open'
-
-    exec(`${openCmd} "${url}"`, (err) => {
+    exec(buildOpenCommand(url), (err) => {
       if (err) {
         // Browser launch failure is non-fatal
       }
@@ -90,4 +87,15 @@ function resolveViewTarget(target: string): string {
     return ensureImported(filePath).id
   }
   return resolveArchive(target).id
+}
+
+/**
+ * Builds the shell command to open `url` in the default browser. On Windows,
+ * `start` treats its first quoted argument as a window title, so an empty title
+ * `""` is required before the URL.
+ */
+export function buildOpenCommand(url: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'darwin') return `open "${url}"`
+  if (platform === 'win32') return `start "" "${url}"`
+  return `xdg-open "${url}"`
 }
