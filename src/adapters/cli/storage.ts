@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { formatLimit } from '../../shared/lib/format.js'
 import { detectFormatFromText } from '../../features/ingest/lib/detect-format.js'
 import { convertExtensionJsonToHar, type ExtensionJsonDoc } from '../../features/ingest/lib/convert-extension-json.js'
@@ -32,21 +33,80 @@ export function getIndexPath(): string {
   return path.join(getArchivesDir(), 'index.json')
 }
 
-export function readIndex(): ArchiveIndex {
-  const indexPath = getIndexPath()
-  if (!fs.existsSync(indexPath)) {
-    return { version: 1, archives: [] }
+// Null distinguishes a damaged index from a valid, empty archive store.
+// Filesystem errors must propagate instead of being treated as data corruption.
+function readIndexFile(): ArchiveIndex | null {
+  let text: string
+  try {
+    text = fs.readFileSync(getIndexPath(), 'utf-8')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { version: 1, archives: [] }
+    throw err
   }
   try {
-    const text = fs.readFileSync(indexPath, 'utf-8')
     const parsed = JSON.parse(text) as ArchiveIndex
-    if (parsed && Array.isArray(parsed.archives)) {
-      return parsed
-    }
-  } catch (err) {
-    console.error('Failed to parse index.json:', err)
+    return parsed && Array.isArray(parsed.archives) ? parsed : null
+  } catch {
+    return null
   }
-  return { version: 1, archives: [] }
+}
+
+function rebuildIndex(): ArchiveIndex {
+  const archives: ArchiveMetadata[] = []
+  const dir = getArchivesDir()
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.har')) continue
+    const filePath = path.join(dir, entry.name)
+    const text = fs.readFileSync(filePath, 'utf-8')
+    let doc: { log?: { entries?: { request?: { url?: string } }[]; pages?: { title?: string }[] } }
+    try {
+      doc = JSON.parse(text)
+    } catch {
+      console.error(`Skipping unreadable HAR during index recovery: ${entry.name}`)
+      continue
+    }
+    if (!Array.isArray(doc?.log?.entries)) {
+      console.error(`Skipping invalid HAR during index recovery: ${entry.name}`)
+      continue
+    }
+    const stat = fs.statSync(filePath)
+    archives.push({
+      id: path.basename(entry.name, '.har'),
+      // Original names, tags and import timestamps only existed in the index.
+      fileName: entry.name,
+      capturedAt: stat.mtime.toISOString(),
+      url: doc.log.entries[0]?.request?.url || doc.log.pages?.[0]?.title,
+      entryCount: doc.log.entries.length,
+      fileSizeBytes: stat.size,
+      tags: [],
+    })
+  }
+  archives.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt) || a.id.localeCompare(b.id))
+  return { version: 1, archives }
+}
+
+// Caller owns the existing storage lock. Recheck the file after acquiring it
+// so a second reader cannot replace a repair that has already succeeded.
+function readIndexLocked(): ArchiveIndex {
+  const index = readIndexFile()
+  if (index) return index
+  const backup = `${getIndexPath()}.corrupt-${randomUUID()}`
+  fs.copyFileSync(getIndexPath(), backup, fs.constants.COPYFILE_EXCL)
+  const recovered = rebuildIndex()
+  writeIndexInternal(recovered)
+  console.error(`Recovered ${recovered.archives.length} archives; damaged index saved to ${backup}. Original filenames, import dates and tags cannot be recovered from the HAR files.`)
+  return recovered
+}
+
+export function readIndex(): ArchiveIndex {
+  const index = readIndexFile()
+  if (index) return index
+  acquireLock()
+  try {
+    return readIndexLocked()
+  } finally {
+    releaseLock()
+  }
 }
 
 function getLockPath(): string {
@@ -113,7 +173,7 @@ function writeIndexInternal(index: ArchiveIndex): void {
 export function withIndexLock<T>(fn: (index: ArchiveIndex) => T): T {
   acquireLock()
   try {
-    const index = readIndex()
+    const index = readIndexLocked()
     const result = fn(index)
     writeIndexInternal(index)
     return result
@@ -125,6 +185,12 @@ export function withIndexLock<T>(fn: (index: ArchiveIndex) => T): T {
 export function writeIndex(index: ArchiveIndex): void {
   acquireLock()
   try {
+    if (readIndexFile() === null) {
+      readIndexLocked()
+      // The caller's snapshot may predate recovery; don't replace the rebuilt
+      // metadata with that stale snapshot.
+      throw new Error('Damaged index recovered; read the current index before writing it.')
+    }
     writeIndexInternal(index)
   } finally {
     releaseLock()
@@ -142,13 +208,16 @@ function generateIdWithIndex(fileName: string, index: ArchiveIndex): string {
   const baseId = `${today}-${cleanSlug || 'archive'}`
 
   const existingIds = new Set(index.archives.map((a) => a.id))
+  // An unindexed HAR (for example, an invalid capture skipped in recovery)
+  // must not be overwritten by a later import with the same name.
+  const exists = (id: string) => existingIds.has(id) || fs.existsSync(getArchivePath(id))
 
-  if (!existingIds.has(baseId)) {
+  if (!exists(baseId)) {
     return baseId
   }
 
   let counter = 2
-  while (existingIds.has(`${baseId}-${counter}`)) {
+  while (exists(`${baseId}-${counter}`)) {
     counter++
   }
   return `${baseId}-${counter}`
