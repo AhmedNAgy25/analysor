@@ -12,6 +12,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 ### Fixed
 
+- The secret scan and redaction now recognise GitHub App, user and refresh tokens (`ghs_`, `ghu_`, `ghr_`) in headers, query parameters, payloads and response bodies.
 - Exclude failed requests (status `0` or an error) from both cache `hit` and cache `miss` filters.
 - Recover captures from a damaged archive index, preserving a backup of the original index and warning about lost tags.
 
