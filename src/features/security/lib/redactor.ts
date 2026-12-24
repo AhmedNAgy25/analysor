@@ -41,7 +41,7 @@ export function redactHarDoc(rawHar: HarDoc): HarDoc {
     // 5. Redact query string & update raw request.url
     if (Array.isArray(entry.request?.queryString)) {
       for (const q of entry.request.queryString) {
-        if (isSensitiveParam(q.name)) {
+        if (isSensitiveParam(q.name, q.value)) {
           q.value = '[REDACTED]'
         }
       }
@@ -108,8 +108,8 @@ function redactUrlString(urlStr: string): string {
   try {
     const u = new URL(urlStr)
     let modified = false
-    u.searchParams.forEach((_, key) => {
-      if (isSensitiveParam(key)) {
+    u.searchParams.forEach((value, key) => {
+      if (isSensitiveParam(key, value)) {
         u.searchParams.set(key, '[REDACTED]')
         modified = true
       }

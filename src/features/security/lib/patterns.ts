@@ -49,6 +49,7 @@ export const JWT_REGEX = /^eyJ[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_=]*
 export const SECRET_REGEXES: RegExp[] = [
   /ghp_[A-Za-z0-9]{36,}/,
   /gho_[A-Za-z0-9]{36,}/,
+  /gh[sru]_[A-Za-z0-9]{36,}/,
   /github_pat_[A-Za-z0-9_]{22,}/,
   /sk-(proj-)?[A-Za-z0-9]{20,}/,
   /sk_live_[A-Za-z0-9]{24,}/,

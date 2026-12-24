@@ -138,7 +138,7 @@ function scanPayload(e: NormalizedEntry, out: FindingCollector): void {
 }
 
 /** Cheap pre-check so large captures only JSON-parse bodies that might hold a credential. */
-const RESPONSE_SECRET_HINT = /token|secret|password|jwt|api[_-]?key|private[_-]?key|AKIA|ghp_|github_pat_|sk[-_]|AIza|xox[bpras]-|eyJ/i
+const RESPONSE_SECRET_HINT = /token|secret|password|jwt|api[_-]?key|private[_-]?key|AKIA|ghp_|gh[sru]_|github_pat_|sk[-_]|AIza|xox[bpras]-|eyJ/i
 
 function responseObjectHasSecret(value: unknown): boolean {
   if (typeof value === 'string') return containsSecret(value) || textContainsSecret(value)
