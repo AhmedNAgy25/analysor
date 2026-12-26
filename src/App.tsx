@@ -19,7 +19,7 @@ import { DiffView } from './features/compare'
 import { SecurityAuditModal } from './features/security'
 import { StorageManagerModal, DevToolsModal } from './features/ingest'
 import { WhatsNewModal, useWhatsNew } from './features/whats-new'
-import { ToastContainer, LoadingOverlay, Icon } from './shared'
+import { ToastContainer, LoadingOverlay, Icon, announce } from './shared'
 import { clearError, dismissSecurityNotice, useActiveHar, useStore } from './store/index'
 
 function App() {
@@ -39,6 +39,11 @@ function App() {
   useEffect(() => {
     useStore.getState().initStorage()
   }, [])
+
+  // Every store error is a capture that could not be loaded
+  useEffect(() => {
+    if (error) announce(`Could not load the capture: ${error}`)
+  }, [error])
 
   useHashRouter()
   useAutoLoadArchive()

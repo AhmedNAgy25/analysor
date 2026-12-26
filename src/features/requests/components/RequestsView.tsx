@@ -17,6 +17,7 @@ import {
   useActiveHar,
   useStore,
 } from '../../../store'
+import { announce } from '../../../shared/lib/announce'
 import { cx } from '../../../shared/lib/cx'
 import { Empty } from '../../../shared/ui/ui'
 import { UploadButton } from '../../ingest/components/UploadButton'
@@ -33,6 +34,9 @@ import {
 } from '../../../shared/lib/noise-filter.js'
 
 const clearHover = () => setHoveredEntry(null)
+
+/** How long the filter must stay unchanged before its result count is announced. */
+const ANNOUNCE_DELAY_MS = 600
 
 export function RequestsView() {
   const active = useActiveHar()
@@ -83,6 +87,17 @@ export function RequestsView() {
     () => (active ? filterEntries(baseEntries, filter) : []),
     [active, baseEntries, filter],
   )
+  const resultCount = filtered.length
+  const totalCount = active?.har.entries.length ?? 0
+  const announcedFilter = useRef(filter)
+  useEffect(() => {
+    if (announcedFilter.current === filter) return
+    const timer = setTimeout(() => {
+      announcedFilter.current = filter
+      announce(`Showing ${resultCount} of ${totalCount} requests`)
+    }, ANNOUNCE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [filter, resultCount, totalCount])
   const sorted = useMemo(() => {
     if (roiMode && roiMap) {
       return [...filtered].sort((a, b) => {
@@ -154,8 +169,8 @@ export function RequestsView() {
         filteredEntries={sorted}
         filter={filter}
         onChange={setFilter}
-        resultCount={filtered.length}
-        totalCount={active.har.entries.length}
+        resultCount={resultCount}
+        totalCount={totalCount}
         filterDevNoise={filterDevNoise}
         onToggleDevNoise={toggleDevNoise}
         noiseCount={noiseTotal}

@@ -1,6 +1,7 @@
 import { type StateCreator } from 'zustand'
 import type { StoreState, FileState, FileActions, HarFile, StorageStatsInfo } from '../../../store/types'
 import { parseHar } from '../lib/har'
+import { announce } from '../../../shared/lib/announce'
 import { showToast } from '../../../shared/lib/toast'
 import { DEFAULT_FILTER } from '../../../shared/lib/filter'
 import { computeStats } from '../../summary/lib/stats'
@@ -17,6 +18,12 @@ import { decompressFile } from '../lib/decompress'
 const SUPPORTED_UPLOAD = /\.(har|json|har\.gz|gz|zip)$/i
 
 let uid = 0
+
+/** One message for both facts: a second announcement would replace the first before it is read. */
+function announceLoaded(name: string, secrets: number) {
+  const found = secrets > 0 ? ` ${secrets} possible secret${secrets === 1 ? '' : 's'} found.` : ''
+  announce(`Loaded ${name}.${found}`)
+}
 
 export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileActions> = (set, get) => ({
   files: [],
@@ -124,6 +131,7 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
         securityNotice: nextNotice,
       })
       showToast(`✓ Opened ${fileName}`, 'success')
+      announceLoaded(fileName, security.totalFindings)
     } catch (err) {
       set({
         error: err instanceof Error ? err.message : `Failed to load archive ${id}`,
@@ -244,6 +252,7 @@ export const createFileSlice: StateCreator<StoreState, [], [], FileState & FileA
             securityNotice: nextNotice,
           })
           showToast(isOpen ? `✓ ${name} is already open` : `✓ Loaded ${name}`, 'success')
+          announceLoaded(name, security.totalFindings)
         }
       } catch (e) {
         set({
