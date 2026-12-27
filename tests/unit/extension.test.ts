@@ -142,6 +142,18 @@ describe('Chrome Extension Background Logic', () => {
       expect(entry.time).toBe(120)
     })
 
+    it.each([
+      ['a new connection', { dnsStart: 200, dnsEnd: 210, connectStart: 210, connectEnd: 230, sendStart: 230, sendEnd: 231, receiveHeadersEnd: 330 }, 340],
+      ['a new connection without a DNS lookup', { dnsStart: -1, dnsEnd: -1, connectStart: 200, connectEnd: 230, sendStart: 230, sendEnd: 231, receiveHeadersEnd: 330 }, 340],
+      ['a reused connection', { dnsStart: -1, dnsEnd: -1, connectStart: -1, connectEnd: -1, sendStart: 200, sendEnd: 201, receiveHeadersEnd: 300 }, 310],
+    ])('counts the wait for %s as blocked, not as receive', (_name, timing, total) => {
+      const entry = buildHarEntry({ response: { timing }, cdpTimestamp: 100, endTimestamp: 100 + total / 1000 })
+      expect(entry.time).toBe(total)
+      expect(entry.timings.blocked).toBe(200)
+      expect(entry.timings.wait).toBe(99)
+      expect(entry.timings.receive).toBeCloseTo(10)
+    })
+
     it('assembles a full HAR 1.2 document with pages and entries', () => {
       const rawList = [
         {

@@ -155,7 +155,10 @@ export function convertEntry(raw: ExtensionRawEntry): HarEntry {
   const response = raw.response ?? {}
   const timing = response.timing ?? {}
 
-  const blocked = Math.max(0, timing.dnsStart ?? -1)
+  // Queueing lasts until the first phase that happened. A reused connection has no DNS or
+  // connect phase (-1), so its first phase is sending the request.
+  const blocked =
+    [timing.dnsStart, timing.connectStart, timing.sendStart].find((start) => (start ?? -1) >= 0) ?? 0
   const dns =
     (timing.dnsEnd ?? -1) >= 0 && (timing.dnsStart ?? -1) >= 0
       ? Math.max(0, (timing.dnsEnd ?? 0) - (timing.dnsStart ?? 0))

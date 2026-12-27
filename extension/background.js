@@ -68,7 +68,9 @@ function buildHarEntry(raw) {
   const response = raw.response || {}
   const timing = response.timing || {}
 
-  const blocked = Math.max(0, timing.dnsStart ?? -1)
+  // Queueing lasts until the first phase that happened. A reused connection has no DNS or
+  // connect phase (-1), so its first phase is sending the request.
+  const blocked = [timing.dnsStart, timing.connectStart, timing.sendStart].find((start) => start >= 0) ?? 0
   const dns = timing.dnsEnd >= 0 && timing.dnsStart >= 0 ? Math.max(0, timing.dnsEnd - timing.dnsStart) : -1
   const connect =
     timing.connectEnd >= 0 && timing.connectStart >= 0 ? Math.max(0, timing.connectEnd - timing.connectStart) : -1
