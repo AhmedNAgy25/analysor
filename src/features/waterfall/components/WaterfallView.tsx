@@ -1,87 +1,18 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { type KeyboardEvent, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { defaultRangeExtractor, type Range, useVirtualizer } from '@tanstack/react-virtual'
 import { Zap } from 'lucide-react'
 import type { NormalizedEntry } from '../../../shared/types/har'
 import { useActiveHar, selectEntry, setHoveredEntry, useStore } from '../../../store'
 import { cx } from '../../../shared/lib/cx'
-import { Empty, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
-import { formatMs, formatRelative } from '../../../shared/lib/format'
-import { displayHost } from '../../../shared/lib/url'
-import { TIMING_SEGMENTS } from '../lib/timings'
+import { Empty } from '../../../shared/ui/ui'
+import { formatRelative } from '../../../shared/lib/format'
+import { WaterfallRow } from './WaterfallRow'
 import { computeTicks, fitScale, timelineSpan, timelineWidth, zoomScale } from '../lib/waterfall'
 import {
   detectPrimaryOrigin,
   filterNoise,
   countNoiseByType,
 } from '../../../shared/lib/noise-filter.js'
-
-function WaterfallRow({
-  e,
-  startMs,
-  msPerPx,
-  selected,
-  hovered,
-  onSelect,
-  onHover,
-}: {
-  e: NormalizedEntry
-  startMs: number
-  msPerPx: number
-  selected: boolean
-  hovered: boolean
-  onSelect: () => void
-  onHover: (index: number | null) => void
-}) {
-  const offset = Math.max((e.startedAt - startMs) / msPerPx, 0)
-  const segments: { key: string; ms: number; left: number; color: string }[] = []
-  {
-    let cursor = offset
-    for (const s of TIMING_SEGMENTS) {
-      const ms = e.timings[s.key]
-      if (ms <= 0) continue
-      segments.push({ key: s.key, ms, left: cursor, color: s.color })
-      cursor += ms / msPerPx
-    }
-  }
-  return (
-    <div
-      className={cx(
-        'grid grid-cols-[250px_1fr] border-b border-border/40 hover:bg-surface-2 cursor-pointer',
-        selected && 'bg-accent-dim/10',
-        hovered && !selected && 'bg-accent-dim/20',
-        e.status >= 400 || e.error ? 'bg-err/[0.05]' : 'bg-surface',
-      )}
-      onClick={onSelect}
-      onMouseEnter={() => onHover(e.index)}
-      onMouseLeave={() => onHover(null)}
-    >
-      <div className="sticky left-0 z-10 flex min-w-0 items-center gap-1 border-r border-border bg-surface px-1.5" style={{ zIndex: 1 }}>
-        <MethodBadge method={e.method} />
-        <StatusBadge status={e.status} />
-        <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-text-dim" dir="ltr" title={e.url.full}>
-          <span className="text-text-faint">{displayHost(e.url)}</span>
-          {e.url.pathname}
-        </span>
-        <span className="shrink-0 font-mono text-[9.5px] text-text-faint">{formatMs(e.time)}</span>
-      </div>
-      <div className="relative h-[22px] min-w-[400px]">
-        {segments.map((s) => (
-          <div
-            key={s.key}
-            className="absolute top-1 h-[14px] rounded-[2px]"
-            style={{
-              left: s.left,
-              width: Math.max(s.ms / msPerPx, 1.5),
-              background: s.color,
-              opacity: 0.85,
-            }}
-            title={`${s.key}: ${formatMs(s.ms)}`}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
 
 export function WaterfallView() {
   const active = useActiveHar()
@@ -127,12 +58,49 @@ export function WaterfallView() {
     return () => ro.disconnect()
   }, [])
 
+  const [cursor, setCursor] = useState(0)
+  const tabStop = Math.min(cursor, rows.length - 1)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const movingFocus = useRef(false)
+
+  // Keep the tab stop mounted even when a wheel scroll takes it outside the virtual window.
+  const rangeExtractor = useCallback((range: Range) => {
+    const indexes = defaultRangeExtractor(range)
+    if (tabStop < 0 || indexes.includes(tabStop)) return indexes
+    return tabStop < indexes[0] ? [tabStop, ...indexes] : [...indexes, tabStop]
+  }, [tabStop])
+
   const virtualizer = useVirtualizer({
+    rangeExtractor,
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => 23,
     overscan: 12,
   })
+
+  useLayoutEffect(() => {
+    if (!movingFocus.current) return
+    movingFocus.current = false
+    buttonRef.current?.focus({ preventScroll: true })
+  }, [tabStop])
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !rows.length) return
+    let next: number
+    const { key } = event
+    if (key === 'ArrowDown' || key === 'j') next = Math.min(tabStop + 1, rows.length - 1)
+    else if (key === 'ArrowUp' || key === 'k') next = Math.max(tabStop - 1, 0)
+    else if (key === 'Home') next = 0
+    else if (key === 'End') next = rows.length - 1
+    else return
+
+    event.preventDefault()
+    virtualizer.scrollToIndex(next, { align: 'auto' })
+    if (next !== tabStop) {
+      movingFocus.current = true
+      setCursor(next)
+    }
+  }
 
   if (!active) return <Empty message="Load a HAR file to see the waterfall" />
 
@@ -227,6 +195,10 @@ export function WaterfallView() {
 
       <div
         ref={scrollRef}
+        role="toolbar"
+        aria-label="Waterfall requests"
+        aria-orientation="vertical"
+        onKeyDown={onKeyDown}
         className="min-h-0 flex-1 overflow-auto"
         onScroll={(e) => {
           if (headerRef.current) {
@@ -246,6 +218,9 @@ export function WaterfallView() {
                 style={{ transform: `translateY(${vi.start}px)` }}
               >
                 <WaterfallRow
+                  ref={tabStop === vi.index ? buttonRef : undefined}
+                  tabIndex={tabStop === vi.index ? 0 : -1}
+                  onFocus={() => setCursor(vi.index)}
                   e={e}
                   startMs={startMs}
                   msPerPx={scale}
