@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 // @ts-expect-error - testing plain JS background script
 import {
   formatBytes,
@@ -196,6 +196,164 @@ describe('Chrome Extension Background Logic', () => {
       expect(e.endTimestamp).toBe(123.789)
       expect(e.responseBase64).toBe(true)
       expect(e.resourceType).toBe('XHR')
+    })
+  })
+
+  describe('recording session', () => {
+    type Listener = (...args: unknown[]) => unknown
+    type HarEntry = {
+      time: number
+      request: { method: string; url: string }
+      response: {
+        status: number
+        redirectURL: string
+        _transferSize: number
+        _error?: string
+        content: { text: string }
+      }
+    }
+
+    const TAB = 7
+    const START_MS = 1700000000000
+    let exportFormat: string
+    let downloads: string[]
+    let onEvent: Listener
+    let onDetach: Listener
+    let onMessage: Listener
+    let readBody: () => Promise<unknown>
+
+    const send = (action: string) =>
+      new Promise((resolve) => onMessage({ action, tabId: TAB }, {}, resolve))
+    const cdp = (method: string, params: object) =>
+      onEvent({ tabId: TAB }, `Network.${method}`, params) as Promise<void>
+    const request = (requestId: string, url: string, at: number, redirectResponse?: object) =>
+      cdp('requestWillBeSent', {
+        requestId,
+        request: { method: 'GET', url, headers: {} },
+        timestamp: 100 + at,
+        wallTime: START_MS / 1000 + at,
+        type: 'Document',
+        redirectResponse,
+      })
+    const response = (requestId: string, status: number) =>
+      cdp('responseReceived', { requestId, response: { status, statusText: '', headers: {} } })
+    const finish = (requestId: string, at: number) =>
+      cdp('loadingFinished', { requestId, timestamp: 100 + at, encodedDataLength: 10 })
+    const redirect = (status: number, location: string) => ({
+      status,
+      statusText: 'Found',
+      headers: { Location: location },
+      encodedDataLength: 321,
+    })
+    const exported = (index = 0) =>
+      JSON.parse(Buffer.from(downloads[index].split(',')[1], 'base64').toString('utf-8'))
+    const harEntries = (index = 0): HarEntry[] => exported(index).log.entries
+
+    beforeEach(async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: START_MS })
+      exportFormat = 'har'
+      downloads = []
+      readBody = async () => ({ body: 'ok', base64Encoded: false })
+      const event = (keep: (listener: Listener) => void) => ({ addListener: keep })
+      vi.stubGlobal('chrome', {
+        action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn() },
+        storage: { local: { get: async () => ({ exportFormat }) } },
+        downloads: { download: ({ url }: { url: string }) => downloads.push(url) },
+        tabs: { onRemoved: event(() => {}) },
+        runtime: { onMessage: event((listener) => (onMessage = listener)) },
+        debugger: {
+          attach: async () => {},
+          detach: async () => {},
+          sendCommand: async (_target: unknown, method: string) =>
+            method === 'Network.getResponseBody' ? readBody() : undefined,
+          onEvent: event((listener) => (onEvent = listener)),
+          onDetach: event((listener) => (onDetach = listener)),
+        },
+      })
+      vi.resetModules()
+      await import('../../extension/background.js')
+      await send('startRecording')
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    })
+
+    it('exports every hop of a redirect as its own entry', async () => {
+      await request('1', 'https://example.com/old', 0)
+      await request('1', 'https://example.com/mid', 0.1, redirect(301, '/mid'))
+      await request('1', 'https://example.com/new', 0.3, redirect(302, '/new'))
+      await response('1', 200)
+      await finish('1', 0.6)
+      await send('stopRecording')
+
+      const entries = harEntries()
+      expect(
+        entries.map((e) => [e.request.url, e.response.status, e.response.redirectURL, e.time]),
+      ).toEqual([
+        ['https://example.com/old', 301, '/mid', 100],
+        ['https://example.com/mid', 302, '/new', 200],
+        ['https://example.com/new', 200, '', 300],
+      ])
+      expect(entries.map((e) => e.response._transferSize)).toEqual([321, 321, 10])
+      expect(entries.map((e) => e.response.content.text)).toEqual(['', '', 'ok'])
+      expect(entries.every((e) => e.response._error === undefined)).toBe(true)
+    })
+
+    it('exports requests that are still loading, marked as unfinished', async () => {
+      exportFormat = 'both'
+      await request('done', 'https://example.com/done', 0)
+      await response('done', 200)
+      await finish('done', 0.1)
+      await request('stream', 'https://example.com/stream', 0.5)
+      await response('stream', 200)
+      await request('silent', 'https://example.com/silent', 1)
+      vi.setSystemTime(START_MS + 3000)
+      await send('stopRecording')
+
+      const entries = harEntries()
+      expect(entries.map((e) => [e.request.url, e.response.status, e.time])).toEqual([
+        ['https://example.com/done', 200, 100],
+        ['https://example.com/stream', 200, 2500],
+        ['https://example.com/silent', 0, 2000],
+      ])
+      expect(entries[0].response._error).toBeUndefined()
+      expect(entries[1].response._error).toMatch(/^unfinished/)
+      expect(entries[2].response._error).toMatch(/^unfinished/)
+
+      const errors = exported(1).entries.map((e: { error: string | null }) => e.error)
+      expect(errors).toEqual([null, entries[1].response._error, entries[2].response._error])
+    })
+
+    it('exports a loaded request once when recording stops while its body is read', async () => {
+      let deliverBody: (body: unknown) => void = () => {}
+      readBody = () => new Promise((resolve) => (deliverBody = resolve))
+      await request('1', 'https://example.com/data', 0)
+      await response('1', 200)
+      const finished = finish('1', 0.1)
+      await send('stopRecording')
+
+      const entries = harEntries()
+      expect(entries).toHaveLength(1)
+      expect(entries[0].time).toBe(100)
+      expect(entries[0].response._error).toBeUndefined()
+
+      // The late body must not leak into the next recording
+      await send('startRecording')
+      deliverBody({ body: 'late', base64Encoded: false })
+      await finished
+      await send('stopRecording')
+      expect(harEntries(1)).toEqual([])
+    })
+
+    it('exports unfinished requests when the debugger is detached', async () => {
+      await request('1', 'https://example.com/slow', 0)
+      onDetach({ tabId: TAB })
+      await vi.waitFor(() => expect(downloads).toHaveLength(1))
+
+      expect(harEntries()[0].request.url).toBe('https://example.com/slow')
+      expect(harEntries()[0].response._error).toMatch(/^unfinished/)
     })
   })
 })

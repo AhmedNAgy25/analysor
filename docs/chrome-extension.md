@@ -39,6 +39,8 @@ The extension provides two complementary interfaces:
    ```
    depending on the selected format. **Cancel** discards the recording.
 
+Every hop of a redirect is its own request in the capture. Requests that are still loading when you stop are exported too, with the error `unfinished: still loading when the recording stopped`.
+
 ### 2. DevTools Panel (F12)
 *Best when you already have Chrome Developer Tools open.*
 

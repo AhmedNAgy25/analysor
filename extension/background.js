@@ -229,6 +229,31 @@ function assembleExtJson(collectedEntries) {
   }
 }
 
+const UNFINISHED_ERROR = 'unfinished: still loading when the recording stopped'
+
+function pickResponse(response) {
+  return {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    mimeType: response.mimeType,
+    protocol: response.protocol,
+    remoteIPAddress: response.remoteIPAddress,
+    timing: response.timing,
+  }
+}
+
+/** Finished entries plus the requests that were still loading at `stoppedAt`, marked as unfinished */
+function collectEntries(stoppedAt) {
+  const pending = [...requestMap.values()].map((req) => {
+    // Already loaded, only its body was still being read
+    if (req.endTimestamp) return req
+    const elapsedSeconds = Math.max(0, stoppedAt - req.startedAt) / 1000
+    return { ...req, endTimestamp: req.cdpTimestamp + elapsedSeconds, error: UNFINISHED_ERROR }
+  })
+  return [...entries, ...pending]
+}
+
 const DEFAULT_EXPORT_FORMAT = 'har'
 
 async function getExportFormat() {
@@ -276,6 +301,7 @@ async function startRecording(tabId) {
 async function stopRecording() {
   if (!recording) return
   recording = false
+  const stoppedAt = Date.now()
 
   const tabIdToDetach = targetTabId
   targetTabId = null
@@ -291,9 +317,10 @@ async function stopRecording() {
 
   const format = await getExportFormat()
   const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
+  const collected = collectEntries(stoppedAt)
 
   if (format === 'har' || format === 'both') {
-    const har = assembleHar(entries)
+    const har = assembleHar(collected)
     const jsonStr = JSON.stringify(har, null, 2)
     const url = jsonToDataUrl(jsonStr)
     const filename = `analysor-capture-${timestamp}.har`
@@ -306,7 +333,7 @@ async function stopRecording() {
   }
 
   if (format === 'json' || format === 'both') {
-    const extJson = assembleExtJson(entries)
+    const extJson = assembleExtJson(collected)
     const jsonStr = JSON.stringify(extJson, null, 2)
     const url = jsonToDataUrl(jsonStr)
     const filename = `analysor-capture-${timestamp}.analysor.json`
@@ -344,7 +371,17 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
 
     switch (method) {
       case 'Network.requestWillBeSent': {
-        const { requestId, request, timestamp, wallTime, initiator, type } = params
+        const { requestId, request, timestamp, wallTime, initiator, type, redirectResponse } = params
+
+        // A redirect reuses the requestId, so finish the previous hop before it is replaced
+        const previousHop = redirectResponse && requestMap.get(requestId)
+        if (previousHop) {
+          previousHop.response = pickResponse(redirectResponse)
+          previousHop.encodedDataLength = redirectResponse.encodedDataLength
+          previousHop.endTimestamp = timestamp
+          entries.push(previousHop)
+        }
+
         requestMap.set(requestId, {
           requestId,
           startedAt: wallTime ? wallTime * 1000 : Date.now(),
@@ -364,15 +401,7 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
         const { requestId, response } = params
         const req = requestMap.get(requestId)
         if (req) {
-          req.response = {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-            mimeType: response.mimeType,
-            protocol: response.protocol,
-            remoteIPAddress: response.remoteIPAddress,
-            timing: response.timing,
-          }
+          req.response = pickResponse(response)
         }
         break
       }
@@ -401,8 +430,11 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
             }
           }
 
-          entries.push(req)
-          requestMap.delete(requestId)
+          // The recording can stop while the body is read, and its export then has this request already
+          if (requestMap.get(requestId) === req) {
+            entries.push(req)
+            requestMap.delete(requestId)
+          }
         }
         break
       }
@@ -432,11 +464,13 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
   chrome.debugger.onDetach.addListener((source) => {
     if (source.tabId === targetTabId && recording) {
       recording = false
-      if (entries.length > 0) {
+      const stoppedAt = Date.now()
+      if (entries.length > 0 || requestMap.size > 0) {
         getExportFormat().then((format) => {
           const timestamp = Date.now()
+          const collected = collectEntries(stoppedAt)
           if (format === 'har' || format === 'both') {
-            const har = assembleHar(entries)
+            const har = assembleHar(collected)
             const url = jsonToDataUrl(JSON.stringify(har, null, 2))
             chrome.downloads.download({
               url,
@@ -445,7 +479,7 @@ if (typeof chrome !== 'undefined' && chrome.debugger) {
             })
           }
           if (format === 'json' || format === 'both') {
-            const extJson = assembleExtJson(entries)
+            const extJson = assembleExtJson(collected)
             const url = jsonToDataUrl(JSON.stringify(extJson, null, 2))
             chrome.downloads.download({
               url,
