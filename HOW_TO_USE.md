@@ -443,7 +443,7 @@ Analysor equips AI assistants with 11 specialized tools:
 | `get_archive_summary` | Summary metrics, timing median/p90/p95/p99, domain and status breakouts. |
 | `get_roi_analysis` | Identifies 80/20 optimization targets and duration outliers (`topN` 1-50, default 10). |
 | `query_requests` | Search/filter requests by status, method, domain, type, or query (`limit` 1-200, default 30; `offset` >= 0). |
-| `inspect_request` | Complete request/response headers, cookies, timings, and truncated bodies (`entryIndex` >= 0). |
+| `inspect_request` | Complete request/response headers, cookies, timings, and bodies (`entryIndex` >= 0; long bodies in parts with `bodyOffset` >= 0 and `bodyLimit` 1-50000, default 10000). |
 | `analyze_waterfall` | Four-pillar health score (server speed, latency profile, transfer efficiency, reliability) and an issue list (slow TTFB, DNS, TLS, uncompressed responses). |
 | `compare_archives` | Side-by-side diff between baseline and current captures. |
 | `security_scan` | Scans for exposed API keys, bearer tokens, passwords, and session cookies; merges repeats and lists the most harmful first. |
