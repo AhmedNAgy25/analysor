@@ -14,7 +14,7 @@ Welcome to the **Analysor** repository. Analysor is a privacy-first, offline HTT
   - **OpenCode**: `.opencode/opencode.json`
   - **Claude Code**: `.mcp.json`, `.claude/settings.json`, `.claude/skills/analysor` → `.agents/skills/analysor`, `CLAUDE.md` → `@AGENTS.md`
 - **11 Registered Tools**: `list_archives`, `get_archive_summary`, `get_roi_analysis`, `query_requests`, `inspect_request`, `analyze_waterfall`, `compare_archives`, `security_scan`, `import_archive`, `manage_storage`, `open_in_ui`.
-- **Input bounds** (out-of-range values return a validation error): `query_requests` limit 1-200 (default 30), offset >= 0; `get_roi_analysis` topN 1-50 (default 10); `list_archives` limit 1-200 (default 50); `inspect_request` entryIndex >= 0; `manage_storage` keepCount >= 0; `open_in_ui` port 1024-65535 (default 5176).
+- **Input bounds** (out-of-range values return a validation error): `query_requests` limit 1-200 (default 30), offset >= 0; `get_roi_analysis` topN 1-50 (default 10); `list_archives` limit 1-200 (default 50); `inspect_request` entryIndex >= 0, bodyOffset >= 0, bodyLimit 1-50000 (default 10000); `manage_storage` keepCount >= 0; `open_in_ui` port 1024-65535 (default 5176).
 - **Errors** are returned as `CODE: message` (e.g. `ARCHIVE_NOT_FOUND`, `PORT_IN_USE`).
 
 ### 2. Standalone CLI (`analysor`)

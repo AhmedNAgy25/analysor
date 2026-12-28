@@ -90,7 +90,7 @@ Then `security_scan` for leaks, or `compare_archives` for before/after.
 ## 5. Limits
 
 - Accepted inputs: `.har`, `.json` (Chrome extension export), `.har.gz`/`.gz`, and a `.zip` containing exactly one `.har`.
-- `query_requests`: `limit` 1–200 (default 30), `offset` >= 0. `list_archives`: `limit` 1–200 (default 50). `get_roi_analysis`: `topN` 1–50. `inspect_request`: `entryIndex` integer >= 0. `open_in_ui`: `port` 1024–65535. Out-of-range values return a validation error.
-- `inspect_request` truncates request and response bodies to the first 10,000 characters (`truncated: true`).
+- `query_requests`: `limit` 1–200 (default 30), `offset` >= 0. `list_archives`: `limit` 1–200 (default 50). `get_roi_analysis`: `topN` 1–50. `inspect_request`: `entryIndex` integer >= 0, `bodyOffset` >= 0, `bodyLimit` 1–50,000 (default 10,000). `open_in_ui`: `port` 1024–65535. Out-of-range values return a validation error.
+- `inspect_request` truncates request and response bodies to the first 10,000 characters (`truncated: true`). Read the rest with `bodyOffset` and `bodyLimit`; the result then gives `fullLength`.
 - Dev noise is filtered by default in the summary, ROI, waterfall and `query_requests` tools (`excludeNoise: false` / `--include-noise` to disable). A local frontend's own API on another port is kept. `compare_archives` does not filter noise.
 - Errors are `CODE: message`, e.g. `ARCHIVE_NOT_FOUND`, `ENTRY_NOT_FOUND`, `PORT_IN_USE`.

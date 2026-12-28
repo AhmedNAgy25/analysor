@@ -9,6 +9,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 ### Added
 
 - The README links to the new website, with guides for finding slow requests, comparing HAR files, removing tokens before sharing, and connecting an AI assistant.
+- MCP `inspect_request` reads long request and response bodies in parts with `bodyOffset` and `bodyLimit`, and then reports the full length.
 
 ### Fixed
 
