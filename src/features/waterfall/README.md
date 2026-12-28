@@ -12,7 +12,7 @@ flowchart LR
     B --> C["computeTicks() & fitScale()"]
     C --> D["Virtualizer (TanStack Virtual)"]
     D --> E["WaterfallView (SVG / Canvas / Rows)"]
-    E -->|"User clicks row"| F["selectEntry(entry)"]
+    E -->|"User activates row"| F["selectEntry(entry)"]
 ```
 
 ### Key Files & Functions
@@ -28,6 +28,9 @@ flowchart LR
 ```ts
 import { WaterfallView, TIMING_SEGMENTS, timelineSpan } from '@/features/waterfall'
 ```
+
+### Keyboard
+Tab from **Fit** to the request list. Use ↑ and ↓ (or `k` and `j`) to move between requests, Home and End to jump to the first and last, and Enter or Space to open the focused request in Requests. Tab leaves the list.
 
 ### UI Routes / Commands
 - **Web GUI**: Navigated via tab `#waterfall`

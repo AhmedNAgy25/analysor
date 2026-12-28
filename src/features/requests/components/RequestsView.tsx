@@ -108,6 +108,8 @@ export function RequestsView() {
 
   useEffect(() => {
     if (pendingSelect === null || !active) return
+    // Strict Mode can replay this effect after the first pass consumed the selection.
+    if (useStore.getState().pendingSelect !== pendingSelect) return
     const pos = indexOfEntry.get(pendingSelect)
     if (pos !== undefined) {
       if (!expanded.has(pendingSelect)) toggleExpand(pendingSelect)
