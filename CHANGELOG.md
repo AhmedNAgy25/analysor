@@ -14,6 +14,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 
 - Exclude failed requests (status `0` or an error) from both cache `hit` and cache `miss` filters.
 - Recover captures from a damaged archive index, preserving a backup of the original index and warning about lost tags.
+- The Chrome extension records every hop of a redirect as its own request, and exports requests that were still loading when the recording stopped, marked as unfinished.
 
 ## [1.2.0] - 2026-12-23
 
