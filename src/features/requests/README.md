@@ -23,6 +23,8 @@ flowchart LR
 | `components/ColumnResizer.tsx` | Column border handle: pointer drag (mouse, touch, pen) writes the live width to a CSS variable and saves once on release; arrow keys resize by 10 px; double-click resets | `ColumnResizer` |
 | `state/filterSlice.ts` | Zustand slice for filter criteria, sorting, selection, and cursor | `createFilterSlice()` |
 | `hooks/useRequestShortcuts.ts` | Keyboard navigation hook (J/K/Enter/Esc/Arrows) | `useRequestShortcuts()` |
+| `hooks/useFilteredEntries.ts` | Filtered entries for the view; a text search runs in short slices so typing stays responsive | `useFilteredEntries()` |
+| `lib/filterInSlices.ts` | `filterEntries` in slices of about 10 ms, can be stopped | `filterInSlices()` |
 | `components/RequestsView.tsx` | Virtualized requests table container | `RequestsView` |
 | `components/RequestsRow.tsx` | Table row component with lazy drawer expansion | `RequestsRow` |
 | `components/RequestCard.tsx` | Mobile-responsive card view for entries | `RequestCard` |
