@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { buildGridTemplate } from '../lib/columns'
-import { DEFAULT_FILTER, filterEntries } from '../../../shared/lib/filter'
+import { DEFAULT_FILTER } from '../../../shared/lib/filter'
 import { sortEntries, type SortKey } from '../lib/requests'
 import { computeRoi } from '../../summary'
 import {
@@ -25,6 +25,7 @@ import { RequestsHeader } from './RequestsHeader'
 import { RequestsRow } from './RequestsRow'
 import { RequestCard } from './RequestCard'
 import { RequestsToolbar } from './RequestsToolbar'
+import { useFilteredEntries } from '../hooks/useFilteredEntries'
 import { useRequestShortcuts } from '../hooks/useRequestShortcuts'
 import {
   detectPrimaryOrigin,
@@ -79,10 +80,7 @@ export function RequestsView() {
     return new Map(roiAnalysis.topRoiTargets.map((t) => [t.entryIndex, t]))
   }, [roiAnalysis])
 
-  const filtered = useMemo(
-    () => (active ? filterEntries(baseEntries, filter) : []),
-    [active, baseEntries, filter],
-  )
+  const filtered = useFilteredEntries(baseEntries, filter)
   const sorted = useMemo(() => {
     if (roiMode && roiMap) {
       return [...filtered].sort((a, b) => {

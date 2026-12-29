@@ -40,6 +40,11 @@ export const DEFAULT_FILTER: FilterState = {
 const RE_QUOTE = /"[^"]*"|\S+/g
 
 export function filterEntries(entries: NormalizedEntry[], f: FilterState): NormalizedEntry[] {
+  return entries.filter(entryMatcher(f))
+}
+
+/** Reads the filter once and returns the check for a single entry. */
+export function entryMatcher(f: FilterState): (e: NormalizedEntry) => boolean {
   const terms = f.q
     ? f.q
         .toLowerCase()
@@ -51,7 +56,7 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
   const maxTimeMs = parseFloat(f.maxTimeMs)
   const minTtfbMs = parseFloat(f.minTtfbMs)
 
-  return entries.filter((e) => {
+  return (e) => {
     if (f.pageRef && e.pageref !== f.pageRef) return false
     if (f.errorsOnly && !(e.status >= 400 || e.error)) return false
     if (f.status) {
@@ -116,5 +121,5 @@ export function filterEntries(entries: NormalizedEntry[], f: FilterState): Norma
       if (!terms.every((t) => hay.includes(t))) return false
     }
     return true
-  })
+  }
 }
