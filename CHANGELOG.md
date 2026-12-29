@@ -9,6 +9,7 @@ Add a line under **Unreleased** in every pull request, written for someone who u
 ### Added
 
 - The README links to the new website, with guides for finding slow requests, comparing HAR files, removing tokens before sharing, and connecting an AI assistant.
+- The waterfall has a legend for the colors of its bars, and can put the requests with the longest total time or wait (TTFB) first.
 
 ### Fixed
 

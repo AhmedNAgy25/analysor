@@ -8,7 +8,17 @@ import { Empty, MethodBadge, StatusBadge } from '../../../shared/ui/ui'
 import { formatMs, formatRelative } from '../../../shared/lib/format'
 import { displayHost } from '../../../shared/lib/url'
 import { TIMING_SEGMENTS } from '../lib/timings'
-import { computeTicks, fitScale, timelineSpan, timelineWidth, zoomScale } from '../lib/waterfall'
+import {
+  WATERFALL_SORTS,
+  computeTicks,
+  fitScale,
+  sortRows,
+  timelineSpan,
+  timelineWidth,
+  zoomScale,
+  type WaterfallSort,
+} from '../lib/waterfall'
+import { TimingLegend } from './TimingLegend'
 import {
   detectPrimaryOrigin,
   filterNoise,
@@ -90,6 +100,7 @@ export function WaterfallView() {
   const toggleDevNoise = useStore((s) => s.toggleDevNoise)
   const [msPerPx, setMsPerPx] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
+  const [sort, setSort] = useState<WaterfallSort>('start')
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const [containerW, setContainerW] = useState(900)
@@ -112,8 +123,8 @@ export function WaterfallView() {
     if (!active) return []
     const raw = active.har.entries
     const entries = filterDevNoise ? filterNoise(raw, {}, primaryOrigin) : raw
-    return [...entries].sort((a, b) => a.startedAt - b.startedAt)
-  }, [active, filterDevNoise, primaryOrigin])
+    return sortRows(entries, sort)
+  }, [active, filterDevNoise, primaryOrigin, sort])
 
   const { startMs, maxSpan } = useMemo(() => timelineSpan(rows), [rows])
 
@@ -142,6 +153,11 @@ export function WaterfallView() {
 
   const zoom = (direction: 'in' | 'out') => setMsPerPx((v) => zoomScale(v ?? scale, direction))
 
+  const changeSort = (next: WaterfallSort) => {
+    setSort(next)
+    scrollRef.current?.scrollTo({ top: 0 })
+  }
+
   const jumpToEntry = (e: NormalizedEntry) => {
     setSelected(e.index)
     selectEntry(e.index)
@@ -149,7 +165,7 @@ export function WaterfallView() {
 
   return (
     <div role="tabpanel" id="tabpanel-waterfall" aria-labelledby="tab-waterfall" className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 py-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-surface px-2 py-1">
         <span className="font-mono text-[10.5px] text-text-faint">
           {rows.length} requests · span {formatRelative(maxSpan)}
         </span>
@@ -174,7 +190,22 @@ export function WaterfallView() {
             {filterDevNoise ? `${noiseTotal} noise filtered` : 'Showing all noise'}
           </button>
         )}
-        <div className="ml-auto flex items-center gap-0.5">
+        <div role="group" aria-label="Sort requests" className="ml-auto flex items-center gap-0.5">
+          <span className="mr-1 font-mono text-[10.5px] text-text-faint">Sort</span>
+          {WATERFALL_SORTS.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              aria-pressed={sort === s.value}
+              onClick={() => changeSort(s.value)}
+              className={sort === s.value ? 'btn-sm-accent' : 'btn-sm'}
+              title={s.title}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={() => zoom('in')}
@@ -201,6 +232,8 @@ export function WaterfallView() {
           </button>
         </div>
       </div>
+
+      <TimingLegend />
 
       <div
         ref={headerRef}

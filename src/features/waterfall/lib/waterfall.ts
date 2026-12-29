@@ -16,6 +16,20 @@ export function timelineSpan(rows: NormalizedEntry[]): TimelineSpan {
   return { startMs: min, maxSpan: Math.max(max - min, 1) }
 }
 
+export const WATERFALL_SORTS = [
+  { value: 'start', label: 'Start', title: 'Sort by start time' },
+  { value: 'total', label: 'Total', title: 'Sort by total time, longest first' },
+  { value: 'wait', label: 'Wait', title: 'Sort by wait (TTFB), longest first' },
+] as const
+
+export type WaterfallSort = (typeof WATERFALL_SORTS)[number]['value']
+
+/** Start order, or the longest total time or wait first. Equal rows stay in start order. */
+export function sortRows(entries: NormalizedEntry[], sort: WaterfallSort): NormalizedEntry[] {
+  const length = (e: NormalizedEntry) => (sort === 'total' ? e.time : sort === 'wait' ? e.timings.wait : 0)
+  return [...entries].sort((a, b) => length(b) - length(a) || a.startedAt - b.startedAt)
+}
+
 export function fitScale(maxSpan: number, containerWidth: number): number {
   return Math.max(maxSpan / Math.max(containerWidth, 100), 0.05)
 }
