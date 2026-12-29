@@ -18,8 +18,9 @@ flowchart LR
 ### Key Files & Functions
 | File | Purpose | Key Exports |
 |:---|:---|:---|
-| `lib/waterfall.ts` | Scaling, ticks, and timeline range calculations | `timelineSpan()`, `computeTicks()`, `fitScale()`, `niceStep()`, `timelineWidth()` |
+| `lib/waterfall.ts` | Scaling, ticks, timeline range and row order (start time, total time, wait) | `timelineSpan()`, `computeTicks()`, `fitScale()`, `niceStep()`, `timelineWidth()`, `sortRows()`, `WATERFALL_SORTS` |
 | `lib/timings.ts` | Timing segments metadata & colors | `TIMING_SEGMENTS`, `TimingKey` |
+| `components/TimingLegend.tsx` | Names the color of each timing phase | `TimingLegend` |
 | `components/WaterfallView.tsx` | Virtualized waterfall timeline view | `WaterfallView` |
 
 ## How to Use

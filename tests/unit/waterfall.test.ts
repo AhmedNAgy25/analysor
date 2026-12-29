@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeTicks, fitScale, niceStep, timelineSpan, timelineWidth, zoomScale } from '../../src/features/waterfall/lib/waterfall'
+import { computeTicks, fitScale, niceStep, sortRows, timelineSpan, timelineWidth, zoomScale } from '../../src/features/waterfall/lib/waterfall'
 import { makeEntry } from './helpers'
 
 describe('fitScale', () => {
@@ -55,5 +55,30 @@ describe('timelineSpan', () => {
 
   it('handles empty input', () => {
     expect(timelineSpan([])).toEqual({ startMs: 0, maxSpan: 0 })
+  })
+})
+
+describe('sortRows', () => {
+  const timings = makeEntry().timings
+  const rows = [
+    makeEntry({ index: 0, startedAt: 30, time: 50, timings: { ...timings, wait: 5 } }),
+    makeEntry({ index: 1, startedAt: 10, time: 20, timings: { ...timings, wait: 15 } }),
+    makeEntry({ index: 2, startedAt: 20, time: 50, timings: { ...timings, wait: -1 } }),
+    makeEntry({ index: 3, startedAt: 40, time: 10, timings: { ...timings, wait: 5 } }),
+  ]
+  const order = (sort: Parameters<typeof sortRows>[1]) => sortRows(rows, sort).map((e) => e.index)
+
+  it('sorts by start time', () => {
+    expect(order('start')).toEqual([1, 2, 0, 3])
+  })
+
+  it('puts the longest total time or wait first and keeps equal rows in start order', () => {
+    expect(order('total')).toEqual([2, 0, 1, 3])
+    expect(order('wait')).toEqual([1, 0, 3, 2])
+  })
+
+  it('leaves the entries of the capture in their order', () => {
+    order('total')
+    expect(rows.map((e) => e.index)).toEqual([0, 1, 2, 3])
   })
 })
