@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import assert from 'node:assert'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -72,6 +72,8 @@ console.log('✓ Diff command passed')
 console.log('Testing: analysor scan...')
 const scanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'analysor-scan-'))
 const scanFixture = path.join(scanDir, 'secret.har')
+const runScan = (...args: string[]) =>
+  spawnSync(process.execPath, ['--import', 'tsx', 'bin/analysor.ts', 'scan', scanFixture, ...args], { encoding: 'utf8' })
 try {
   // AKIAIOSFODNN7EXAMPLE is AWS's documented example key: scanner-tripping but guaranteed fake.
   fs.writeFileSync(
@@ -98,10 +100,34 @@ try {
       },
     }),
   )
-  const scanOut = runCli(`scan ${scanFixture} --json`)
-  const scan = JSON.parse(scanOut)
+  const report = runScan('--json')
+  assert.strictEqual(report.status, 0, report.stderr)
+  const scan = JSON.parse(report.stdout)
   assert(scan.totalFindings > 0, 'Scan should detect findings in secret-bearing payload')
   assert(scan.bodySecretsCount > 0, 'Scan should detect sensitive payload data')
+
+  const blocked = runScan('--fail-on', 'high', '--json')
+  assert.strictEqual(blocked.status, 2, blocked.stderr)
+  assert.strictEqual(blocked.stdout, report.stdout)
+  assert.strictEqual(runScan('--fail-on', 'medium').status, 2, 'High findings also meet the medium threshold')
+
+  const request = { method: 'GET', url: 'https://example.com/', cookies: [{ name: '_ga', value: 'example' }] }
+  fs.writeFileSync(scanFixture, JSON.stringify({ log: { entries: [{ request, response: { status: 200 } }] } }))
+  const below = runScan('--fail-on', 'medium', '--json')
+  assert.strictEqual(below.status, 0, below.stderr)
+  assert.strictEqual(JSON.parse(below.stdout).findings[0].severity, 'low')
+  const low = runScan('--fail-on=low')
+  assert.strictEqual(low.status, 2, low.stderr)
+  assert.match(low.stdout, /Total Findings/)
+
+  fs.writeFileSync(scanFixture, JSON.stringify({ log: { entries: [] } }))
+  assert.strictEqual(runScan('--fail-on', 'low').status, 0, 'A clean scan should pass at every threshold')
+
+  for (const args of [['--fail-on'], ['--fail-on', 'critical']]) {
+    const invalid = runScan(...args)
+    assert.strictEqual(invalid.status, 1)
+    assert.match(invalid.stderr, /--fail-on/)
+  }
 } finally {
   fs.rmSync(scanDir, { recursive: true, force: true })
 }

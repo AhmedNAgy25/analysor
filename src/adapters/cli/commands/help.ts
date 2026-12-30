@@ -13,7 +13,7 @@ export async function run(): Promise<void> {
     ${cyan('summary')} <archive> [--include-noise] [--json] Display summary metrics, status/domain breakouts & slowest requests
     ${cyan('roi')} <archive> [--top <n>] [--include-noise] [--json] Hunt high-impact performance bottlenecks (ROI Mode)
     ${cyan('diff')} <base> <target> [--include-noise] [--json] Compare two captures and report latency/size regressions
-    ${cyan('scan')} <archive> [--json]                Security audit for leaked tokens, secrets, and credentials
+    ${cyan('scan')} <archive> [--fail-on high|medium|low] [--json] Audit for leaked credentials
     ${cyan('delete')} <archive>                       Delete an archive from project storage (alias: rm)
     ${cyan('tag')} <archive> <tags...>                Add tags to an archive (--remove <tag> removes one)
     ${cyan('untag')} <archive> <tags...>              Remove the listed tags from an archive
@@ -28,6 +28,7 @@ export async function run(): Promise<void> {
     <archive> is a stored archive id or a file path.
     --json, --include-noise (alias --raw), --open and --no-open never take a value,
     so ${dim('analysor summary --json <id>')} works. ${dim('--key=value')} is also accepted.
+    scan --fail-on exits 2 if any finding meets or exceeds the chosen severity.
     Errors print one line and exit 1; set ${dim('DEBUG=analysor')} to include the stack trace.
 
   ${bold('EXAMPLES')}

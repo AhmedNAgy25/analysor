@@ -294,8 +294,11 @@ Reports added, removed, and regressed endpoints with latency and size deltas. Re
 #### 6. `scan` — Security audit for leaked credentials
 ```bash
 npm run analysor -- scan capture.har
+npm run analysor -- scan capture.har --fail-on high
 ```
-Scans headers, cookies, query strings, request bodies, and response bodies for Bearer tokens, passwords, and secret keys. Pass `--json` for the full findings list. The command exits with code 0 even when it finds secrets, so to fail a CI job, check `totalFindings` in the `--json` output.
+Scans headers, cookies, query strings, request bodies, and response bodies for Bearer tokens, passwords, and secret keys. Pass `--json` for the full findings list.
+
+By default, a completed scan exits with code `0` even when it finds secrets. Use `--fail-on high` to exit with code `2` for high-severity findings, `--fail-on medium` for medium or high findings, or `--fail-on low` for any finding. If nothing meets the threshold, the exit code is `0`. The flag leaves the report unchanged, including with `--json`. Invalid arguments and scan errors exit with code `1`.
 
 #### 7. `view` — Launch the Web GUI with an archive pre-loaded
 ```bash
@@ -355,10 +358,8 @@ jobs:
           node-version: 20
 
       - name: Audit for Leaked Credentials
-        # scan exits 0 even with findings; fail the job on totalFindings > 0
-        run: |
-          npx -y analysor scan captures/release.har --json > scan.json
-          node -e "process.exit(require('./scan.json').totalFindings > 0 ? 1 : 0)"
+        # Fail the job on any finding.
+        run: npx -y analysor scan captures/release.har --fail-on low
 
       - name: Check ROI Bottlenecks
         run: npx -y analysor roi captures/release.har --top 5

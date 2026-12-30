@@ -1,7 +1,7 @@
 import { parseArgs, hasFlag } from '../args'
 import { resolveArchive } from '../storage'
 import { parseHar } from '../../../features/ingest/lib/har'
-import { scanHarForSecrets, type SecuritySeverity } from '../../../features/security/lib/index'
+import { meetsSeverityThreshold, scanHarForSecrets, type SecuritySeverity } from '../../../features/security/lib/index'
 import { bold, dim, cyan, green, red, yellow, printTable } from '../formatters'
 
 function severityLabel(severity: SecuritySeverity): string {
@@ -12,15 +12,23 @@ function severityLabel(severity: SecuritySeverity): string {
 export async function run(args: string[]): Promise<void> {
   const { positional, flags } = parseArgs(args)
   const target = positional[0]
+  const failOn = flags['fail-on']
 
   if (!target) {
-    console.error('Usage: analysor scan <archive-id | file.har> [--json]')
+    console.error('Usage: analysor scan <archive-id | file.har> [--fail-on high|medium|low] [--json]')
     process.exit(1)
+  }
+  if (failOn !== undefined && failOn !== 'high' && failOn !== 'medium' && failOn !== 'low') {
+    throw new Error('--fail-on requires high, medium, or low')
   }
 
   const { id, raw } = resolveArchive(target)
   const har = parseHar(raw, id, raw.length)
   const result = scanHarForSecrets(har.entries)
+
+  if (failOn && result.findings.some((finding) => meetsSeverityThreshold(finding.severity, failOn))) {
+    process.exitCode = 2
+  }
 
   if (hasFlag(flags, 'json')) {
     console.log(JSON.stringify(result, null, 2))
