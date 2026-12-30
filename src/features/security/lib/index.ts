@@ -1,4 +1,5 @@
 export * from './types'
 export * from './patterns'
 export * from './scanner'
+export { meetsSeverityThreshold } from './severity'
 export * from './redactor'

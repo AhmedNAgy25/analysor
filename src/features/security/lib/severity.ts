@@ -28,6 +28,10 @@ export function rateFinding(
   return location === 'Cookie' ? 'low' : 'medium'
 }
 
+export function meetsSeverityThreshold(severity: SecuritySeverity, threshold: SecuritySeverity): boolean {
+  return RANK[severity] <= RANK[threshold]
+}
+
 /** Most harmful first; capture order is kept within the same rank. */
 export function compareFindings(a: SecurityFinding, b: SecurityFinding): number {
   return RANK[a.severity] - RANK[b.severity] || LOCATION_RANK[a.location] - LOCATION_RANK[b.location]

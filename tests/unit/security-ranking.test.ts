@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scanHarForSecrets } from '../../src/features/security/lib/index'
+import { meetsSeverityThreshold, scanHarForSecrets } from '../../src/features/security/lib/index'
 import { makeEntry } from './helpers'
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJl'
@@ -11,6 +11,15 @@ const login = makeEntry({
 })
 
 describe('security finding ranking', () => {
+  it.each([
+    ['high', ['high']],
+    ['medium', ['high', 'medium']],
+    ['low', ['high', 'medium', 'low']],
+  ] as const)('includes findings at or above %s', (threshold, expected) => {
+    const levels = ['high', 'medium', 'low'] as const
+    expect(levels.filter((level) => meetsSeverityThreshold(level, threshold))).toEqual(expected)
+  })
+
   it('ignores preference cookies but not a secret hiding under such a name', () => {
     const scan = (name: string, value: string) =>
       scanHarForSecrets([makeEntry({ requestCookies: [cookie(name, value)] })]).totalFindings
